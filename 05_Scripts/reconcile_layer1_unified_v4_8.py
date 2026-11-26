@@ -204,12 +204,13 @@ DEFERRED_RESOLUTION_STATUSES = {
 }
 ALLOWED_RESOLUTION_STATUS_VOCAB = FINAL_RESOLUTION_STATUSES | DEFERRED_RESOLUTION_STATUSES
 
+# F-03 contract: strictly limited to the 2 human_review_status values and 7 combinations
+# present in layer1_gate_anomaly_resolutions_v2_reviewed.csv.
 FINAL_ANOMALY_REVIEW_STATUSES = {
     "REVIEWED_DOCUMENTED_KEEP_RAW",
     "REVIEWED_EXCLUDE_FEATURE_KEEP_RAW",
-    "REVIEWED_FORM_REGIME_ARTIFACT_KEEP_RAW",
 }
-ALLOWED_ANOMALY_REVIEW_STATUSES = FINAL_ANOMALY_REVIEW_STATUSES | {"DEFERRED_NEEDS_REVIEW"}
+ALLOWED_ANOMALY_REVIEW_STATUSES = FINAL_ANOMALY_REVIEW_STATUSES
 
 # Strictly limited to the 7 empirically verified combinations in layer1_gate_anomaly_resolutions_v2_reviewed.csv (F-03).
 # Undocumented statuses (e.g., REVIEWED_FORM_REGIME_ARTIFACT_KEEP_RAW, DEFERRED_NEEDS_REVIEW) are intentionally
@@ -991,11 +992,13 @@ def validate_gate_anomaly_resolutions(
 ) -> tuple[set[tuple[str, str, str]], set[tuple[str, str, str]], list[dict]]:
     """
     EXACT_SCHEMA validation for record-level gate anomaly resolutions (F-03, raw-preserving).
-    Validates:
+    Contract:
       - Key (report_number, parent, child) matches an observed anomaly;
-      - Compatible (human_review_status, resolution_decision) via COMPATIBLE_GATE_DECISION_MAP;
-      - Full raw evidence match: anomaly_type == observed anomaly_status, observed_parent_raw,
-        and observed_child_raw match current run's raw values.
+      - Compatible (human_review_status, resolution_decision) via COMPATIBLE_GATE_DECISION_MAP
+        (strictly limited to the 2 CSV-verified statuses and 7 decision pairs);
+      - Exact (byte/character-preserving, NO whitespace stripping) comparison of
+        `observed_parent_raw` and `observed_child_raw` against current run's raw evidence,
+        plus exact match of `anomaly_type` against observed `anomaly_status`.
     Stale/mismatched raw evidence rows are NEVER auto-applied: they are returned in
     `stale_mismatched_rows` and omitted from `final_keys` so the anomaly remains unresolved.
     Returns (final_resolved_keys, deferred_keys, stale_mismatched_rows).
@@ -1005,8 +1008,9 @@ def validate_gate_anomaly_resolutions(
         return set(), set(), []
 
     df = anom_res_df.copy()
+    raw_evidence_cols = {"observed_parent_raw", "observed_child_raw"}
     for c in df.columns:
-        df[c] = df[c].astype(str).str.strip()
+        df[c] = df[c].astype(str) if c in raw_evidence_cols else df[c].astype(str).str.strip()
 
     observed_map: dict[tuple[str, str, str], dict[str, str]] = {}
     if len(observed_anomalies_df) > 0:
@@ -1014,8 +1018,8 @@ def validate_gate_anomaly_resolutions(
             k = (str(r["report_number"]).strip(), str(r["parent"]).strip(), str(r["child"]).strip())
             observed_map[k] = {
                 "anomaly_type": str(r.get("anomaly_status", "")).strip(),
-                "observed_parent_raw": str(r.get("observed_parent_raw", "")).strip(),
-                "observed_child_raw": str(r.get("observed_child_raw", "")).strip(),
+                "observed_parent_raw": str(r.get("observed_parent_raw", "")),
+                "observed_child_raw": str(r.get("observed_child_raw", "")),
             }
 
     seen_keys = set()
@@ -1031,7 +1035,7 @@ def validate_gate_anomaly_resolutions(
             "evidence_basis", "human_review_status", "uncertainty_or_limitation",
             "reviewer", "resolution_date",
         ]:
-            if not r[req_c]:
+            if not str(r[req_c]).strip():
                 raise ValueError(f"Gate_Anomaly_Resolutions row {idx} {key}: required column '{req_c}' is empty.")
         validate_iso_calendar_date(r["resolution_date"], f"Gate_Anomaly_Resolutions row {idx} {key}")
         hstat = r["human_review_status"]
@@ -1050,11 +1054,11 @@ def validate_gate_anomaly_resolutions(
         obs = observed_map[key]
         mismatches = []
         if r["anomaly_type"] != obs["anomaly_type"]:
-            mismatches.append(f"anomaly_type: res='{r['anomaly_type']}' vs obs='{obs['anomaly_type']}'")
+            mismatches.append(f"anomaly_type: res={r['anomaly_type']!r} vs obs={obs['anomaly_type']!r}")
         if r["observed_parent_raw"] != obs["observed_parent_raw"]:
-            mismatches.append(f"observed_parent_raw: res='{r['observed_parent_raw']}' vs obs='{obs['observed_parent_raw']}'")
+            mismatches.append(f"observed_parent_raw: res={r['observed_parent_raw']!r} vs obs={obs['observed_parent_raw']!r}")
         if r["observed_child_raw"] != obs["observed_child_raw"]:
-            mismatches.append(f"observed_child_raw: res='{r['observed_child_raw']}' vs obs='{obs['observed_child_raw']}'")
+            mismatches.append(f"observed_child_raw: res={r['observed_child_raw']!r} vs obs={obs['observed_child_raw']!r}")
 
         if mismatches:
             stale_mismatched.append({
@@ -2520,6 +2524,9 @@ def run_v4_8_regression_and_integration_tests() -> dict:
         ("F03_T6_incompatible_status_decision_rejected", t_f03_incompatible_dec, False),
         ("F03_T7_undocumented_form_regime_status_rejected", t_f03_undoc_form_regime, False),
         ("F03_T8_undocumented_deferred_gate_decision_rejected", t_f03_undoc_deferred, False),
+        ("F03_T9_whitespace_diff_in_raw_evidence_blocked", lambda: (
+            lambda fin, _, stale: (_ for _ in ()).throw(AssertionError("expected stale")) if (len(fin) or len(stale) != 1) else None
+        )(*validate_gate_anomaly_resolutions(_res_gate(parent_raw="NO "), _obs_gate(parent_raw="NO"))), False),
     ]:
         results.append(_run_case(tid, "F03_Gate_Resolution", fn, pos))
 
@@ -2934,7 +2941,7 @@ def run_v4_8_regression_and_integration_tests() -> dict:
         results.append(_run_case(tid, "F08_Integration_Stage4_5", fn, pos))
 
     return {
-        "suite": "TP-Cause v4.8 regression & integration tests (F-01 through F-08, 56 tests)",
+        "suite": "TP-Cause v4.8 regression & integration tests (F-01 through F-08, 57 tests)",
         "total_tests": len(results),
         "positive_tests": sum(r["type"] == "positive" for r in results),
         "negative_tests": sum(r["type"] == "negative" for r in results),
@@ -2951,7 +2958,7 @@ def run_all_v4_8_unit_tests() -> dict:
     all_results = src_suite["results"] + cr_suite["results"] + v48_suite["results"]
     script_path = Path(__file__).resolve()
     return {
-        "suite": "TP-Cause v4.8 full unit & integration validator suite (34 source + 22 CR-01 + 56 F01-F08)",
+        "suite": "TP-Cause v4.8 full unit & integration validator suite (34 source + 22 CR-01 + 57 F01-F08)",
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "script_name": script_path.name,
         "script_bytes": script_path.stat().st_size,
@@ -2964,7 +2971,7 @@ def run_all_v4_8_unit_tests() -> dict:
         "sub_suites": {
             "source_decision_validator_34": {k: v for k, v in src_suite.items() if k != "results"},
             "conflict_resolution_validator_22": {k: v for k, v in cr_suite.items() if k != "results"},
-            "v4_8_regression_and_integration_56": {k: v for k, v in v48_suite.items() if k != "results"},
+            "v4_8_regression_and_integration_57": {k: v for k, v in v48_suite.items() if k != "results"},
         },
         "results": all_results,
     }
@@ -2974,7 +2981,7 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description="TP-Cause Layer 1 reconciliation v4.8")
-    parser.add_argument("--self-test", action="store_true", help="Run all 112 unit & integration tests and exit")
+    parser.add_argument("--self-test", action="store_true", help="Run all 113 unit & integration tests and exit")
     parser.add_argument("--test-report", default="tp_cause_v4_8_unit_test_report.json")
     args = parser.parse_args()
     test_report = run_all_v4_8_unit_tests()
