@@ -1,0 +1,282 @@
+{
+  "suite": "TP-Cause v4.6 temporal/source/decision validator",
+  "total_tests": 34,
+  "positive_tests": 14,
+  "negative_tests": 20,
+  "passed": 34,
+  "failed": 0,
+  "results": [
+    {
+      "test_id": "P1",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P2",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P3",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P4",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P5",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P6",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P7",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P8",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P9",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P10",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P11",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P12",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P13",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P14",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "N1",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] POST_FIELD: incompatible triple temporal_class='post-event', set_assignment='SET_A_CANDIDATE'."
+    },
+    {
+      "test_id": "N2",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] POST_FIELD: incompatible triple temporal_class='post-event', set_assignment='SET_A_CONDITIONAL'."
+    },
+    {
+      "test_id": "N3",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] VALVE: incompatible triple temporal_class='temporally_unresolved', set_assignment='SET_A_CANDIDATE'."
+    },
+    {
+      "test_id": "N4",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] VALVE: incompatible triple temporal_class='temporally_unresolved', set_assignment='SET_A_CONDITIONAL'."
+    },
+    {
+      "test_id": "N5",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] AT_EVENT: incompatible triple temporal_class='at-event', set_assignment='SET_A_CANDIDATE'."
+    },
+    {
+      "test_id": "N6",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] VALVE: temporal_class 'pre-event_response_gated' is outside source vocabulary."
+    },
+    {
+      "test_id": "N7",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] FREE_TEXT: temporal_class 'mixed_free_text' is outside source vocabulary."
+    },
+    {
+      "test_id": "N8",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] PENDING: PENDING_REVIEW requires unresolved_* or pending_* status."
+    },
+    {
+      "test_id": "N9",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] CONDITIONAL: SET_A_CONDITIONAL requires non-empty rationale_notes (DF_addendum) or evidence_basis (ABC_v2)."
+    },
+    {
+      "test_id": "N10",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] POST_SET_C: SET_C_POST_EVENT requires resolved_set_c* status."
+    },
+    {
+      "test_id": "N11",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[ABC_v2] META: incompatible triple temporal_class='metadata', set_assignment='SET_A_CANDIDATE'."
+    },
+    {
+      "test_id": "N12",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[ABC_v2] FOUND: incompatible triple temporal_class='field_observed_as_found', set_assignment='SET_A_CONDITIONAL'."
+    },
+    {
+      "test_id": "N13",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Batch1_GJKEH] PART_J: incompatible triple temporal_class='pre-event_cause_gated', set_assignment='SET_A_CANDIDATE'."
+    },
+    {
+      "test_id": "N14",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[ABC_v2] ERA: incompatible triple temporal_class='at-event_or_era', set_assignment='SET_B_CANDIDATE'."
+    },
+    {
+      "test_id": "N15",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Batch1_GJKEH] META: incompatible triple temporal_class='metadata', set_assignment='SET_C_POST_EVENT'."
+    },
+    {
+      "test_id": "N16",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Batch1_GJKEH] NOT_CAUSE: TARGET is permitted only for CAUSE with locked_target."
+    },
+    {
+      "test_id": "N17",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] PENDING: PENDING_REVIEW requires unresolved_* or pending_* status."
+    },
+    {
+      "test_id": "N18",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] CONDITIONAL: SET_A_CONDITIONAL has undefined/non-conditional decision_status 'conditional_future_undefined_status'."
+    },
+    {
+      "test_id": "N19",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[ABC_v2] WRONG_SOURCE: temporal_class 'temporally_unresolved' is outside source vocabulary."
+    },
+    {
+      "test_id": "N20",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] WRONG_SOURCE: temporal_class 'metadata' is outside source vocabulary."
+    }
+  ]
+}

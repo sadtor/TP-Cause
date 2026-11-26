@@ -1,0 +1,139 @@
+{
+  "output": "/mnt/data/tp_cause_next_step_20261125/layer1_gate_anomaly_resolutions_v2_reviewed.csv",
+  "bytes": 66772,
+  "sha256": "133d2d7daa07f255b805a3d4be0bedfb1a90c3a615c0537db3385169623d9f4a",
+  "rows": 71,
+  "unique_keys": 71,
+  "resolved_keys": 71,
+  "deferred_keys": 0,
+  "status_counts": {
+    "REVIEWED_DOCUMENTED_KEEP_RAW": 52,
+    "REVIEWED_EXCLUDE_FEATURE_KEEP_RAW": 19
+  },
+  "validator": "reconcile_layer1_unified_v4_5.py::validate_gate_anomaly_resolutions",
+  "validator_result": "PASS",
+  "checks": {
+    "exact_schema": true,
+    "unique_keys": true,
+    "valid_iso_calendar_dates": true,
+    "all_keys_match_observed_71": true,
+    "raw_parent_child_values_match_observed": true,
+    "all_71_resolved": true
+  },
+  "group_counts": [
+    {
+      "parent": "GAS_REQUIRED_ODORIZED_IND",
+      "child": "GAS_ODORIZED_IND",
+      "human_review_status": "REVIEWED_EXCLUDE_FEATURE_KEEP_RAW",
+      "n": 13
+    },
+    {
+      "parent": "ITEM_INVOLVED",
+      "child": "ITEM_INVOLVED_DETAILS",
+      "human_review_status": "REVIEWED_EXCLUDE_FEATURE_KEEP_RAW",
+      "n": 1
+    },
+    {
+      "parent": "ITEM_INVOLVED",
+      "child": "WELD_DETAILS",
+      "human_review_status": "REVIEWED_EXCLUDE_FEATURE_KEEP_RAW",
+      "n": 4
+    },
+    {
+      "parent": "LEAK_TYPE",
+      "child": "LEAK_TYPE_OTHER",
+      "human_review_status": "REVIEWED_DOCUMENTED_KEEP_RAW",
+      "n": 6
+    },
+    {
+      "parent": "MATERIAL_INVOLVED",
+      "child": "PIPE_COATING_TYPE",
+      "human_review_status": "REVIEWED_DOCUMENTED_KEEP_RAW",
+      "n": 1
+    },
+    {
+      "parent": "MATERIAL_INVOLVED",
+      "child": "PIPE_MANUFACTURER",
+      "human_review_status": "REVIEWED_DOCUMENTED_KEEP_RAW",
+      "n": 1
+    },
+    {
+      "parent": "MATERIAL_INVOLVED",
+      "child": "PIPE_SEAM_TYPE",
+      "human_review_status": "REVIEWED_DOCUMENTED_KEEP_RAW",
+      "n": 1
+    },
+    {
+      "parent": "MATERIAL_INVOLVED",
+      "child": "PIPE_SMYS",
+      "human_review_status": "REVIEWED_DOCUMENTED_KEEP_RAW",
+      "n": 1
+    },
+    {
+      "parent": "MATERIAL_INVOLVED",
+      "child": "PIPE_SPECIFICATION",
+      "human_review_status": "REVIEWED_DOCUMENTED_KEEP_RAW",
+      "n": 1
+    },
+    {
+      "parent": "MATERIAL_INVOLVED",
+      "child": "PIPE_WALL_THICKNESS",
+      "human_review_status": "REVIEWED_DOCUMENTED_KEEP_RAW",
+      "n": 1
+    },
+    {
+      "parent": "RELEASE_TYPE",
+      "child": "PUNCTURE_AXIAL",
+      "human_review_status": "REVIEWED_DOCUMENTED_KEEP_RAW",
+      "n": 1
+    },
+    {
+      "parent": "RELEASE_TYPE",
+      "child": "PUNCTURE_CIRCUM",
+      "human_review_status": "REVIEWED_DOCUMENTED_KEEP_RAW",
+      "n": 1
+    },
+    {
+      "parent": "RELEASE_TYPE",
+      "child": "RELEASE_TYPE_DETAILS",
+      "human_review_status": "REVIEWED_EXCLUDE_FEATURE_KEEP_RAW",
+      "n": 1
+    },
+    {
+      "parent": "RELEASE_TYPE",
+      "child": "RUPTURE_LENGTH",
+      "human_review_status": "REVIEWED_DOCUMENTED_KEEP_RAW",
+      "n": 1
+    },
+    {
+      "parent": "RELEASE_TYPE",
+      "child": "RUPTURE_ORIENT",
+      "human_review_status": "REVIEWED_DOCUMENTED_KEEP_RAW",
+      "n": 2
+    },
+    {
+      "parent": "RELEASE_TYPE",
+      "child": "RUPTURE_WIDTH",
+      "human_review_status": "REVIEWED_DOCUMENTED_KEEP_RAW",
+      "n": 1
+    },
+    {
+      "parent": "SYSTEM_PART_INVOLVED",
+      "child": "INTERNAL_INSPECTION_IND",
+      "human_review_status": "REVIEWED_DOCUMENTED_KEEP_RAW",
+      "n": 13
+    },
+    {
+      "parent": "SYSTEM_PART_INVOLVED",
+      "child": "LENGTH_SEGMENT_ISOLATED",
+      "human_review_status": "REVIEWED_DOCUMENTED_KEEP_RAW",
+      "n": 8
+    },
+    {
+      "parent": "SYSTEM_PART_INVOLVED",
+      "child": "OPERATION_COMPLICATIONS_IND",
+      "human_review_status": "REVIEWED_DOCUMENTED_KEEP_RAW",
+      "n": 13
+    }
+  ]
+}
