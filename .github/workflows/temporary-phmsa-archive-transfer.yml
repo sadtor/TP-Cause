@@ -1,0 +1,36 @@
+name: Temporary PHMSA source archive transfer
+
+on:
+  push:
+    branches:
+      - feature/layer1-v4.8
+    paths:
+      - .github/workflows/temporary-phmsa-archive-transfer.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-source-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Verify source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="01_Raw_Data/incident_gas_transmission_gathering_jan2010_present.zip"
+          test -f "$archive"
+          echo "SHA256:"
+          sha256sum "$archive"
+          echo "SIZE:"
+          wc -c < "$archive"
+      - name: Upload source archive as temporary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: phmsa-source-archive
+          path: 01_Raw_Data/incident_gas_transmission_gathering_jan2010_present.zip
+          if-no-files-found: error
+          retention-days: 3
