@@ -1,13 +1,13 @@
 {
-  "suite": "TP-Cause v4.8 full unit & integration validator suite (34 source + 22 CR-01 + 52 F01-F08)",
-  "generated_utc": "2026-11-26T14:52:15.732255+00:00",
+  "suite": "TP-Cause v4.8 full unit & integration validator suite (34 source + 22 CR-01 + 56 F01-F08)",
+  "generated_utc": "2026-11-26T15:21:35.681677+00:00",
   "script_name": "reconcile_layer1_unified_v4_8.py",
-  "script_bytes": 153899,
-  "script_sha256": "0fde0f994ca13580fd43969446150ce044944003a45d9ffe6f8c30f0ecec65f7",
-  "total_tests": 108,
-  "positive_tests": 48,
-  "negative_tests": 60,
-  "passed": 108,
+  "script_bytes": 156398,
+  "script_sha256": "c5bfc92a16e626d7c3c88dd13752c9ef240920b61d23f1a02ccfc5359756752f",
+  "total_tests": 112,
+  "positive_tests": 49,
+  "negative_tests": 63,
+  "passed": 112,
   "failed": 0,
   "sub_suites": {
     "source_decision_validator_34": {
@@ -26,12 +26,12 @@
       "passed": 22,
       "failed": 0
     },
-    "v4_8_regression_and_integration_52": {
-      "suite": "TP-Cause v4.8 regression & integration tests (F-01 through F-08, 52 tests)",
-      "total_tests": 52,
-      "positive_tests": 25,
-      "negative_tests": 27,
-      "passed": 52,
+    "v4_8_regression_and_integration_56": {
+      "suite": "TP-Cause v4.8 regression & integration tests (F-01 through F-08, 56 tests)",
+      "total_tests": 56,
+      "positive_tests": 26,
+      "negative_tests": 30,
+      "passed": 56,
       "failed": 0
     }
   },
@@ -539,6 +539,15 @@
       "message": ""
     },
     {
+      "test_id": "F01_T7_unresolved_no_decision_without_conflict_pending_rejected",
+      "group": "F01_Temporal_Stage4",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
       "test_id": "F02_T1_nan_flagged",
       "group": "F02_PartF_Numeric",
       "type": "negative",
@@ -657,6 +666,24 @@
     },
     {
       "test_id": "F03_T6_incompatible_status_decision_rejected",
+      "group": "F03_Gate_Resolution",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F03_T7_undocumented_form_regime_status_rejected",
+      "group": "F03_Gate_Resolution",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F03_T8_undocumented_deferred_gate_decision_rejected",
       "group": "F03_Gate_Resolution",
       "type": "negative",
       "expected": "PASS",
@@ -819,6 +846,15 @@
     },
     {
       "test_id": "F07_T5_official_domain_valid_passes",
+      "group": "F07_DAG",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F07_T6_report_uses_exact_spec_key_name",
       "group": "F07_DAG",
       "type": "positive",
       "expected": "PASS",

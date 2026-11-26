@@ -211,7 +211,9 @@ FINAL_ANOMALY_REVIEW_STATUSES = {
 }
 ALLOWED_ANOMALY_REVIEW_STATUSES = FINAL_ANOMALY_REVIEW_STATUSES | {"DEFERRED_NEEDS_REVIEW"}
 
-# Exact 7 verified combinations from layer1_gate_anomaly_resolutions_v2_reviewed.csv + form-regime/deferred contracts (F-03)
+# Strictly limited to the 7 empirically verified combinations in layer1_gate_anomaly_resolutions_v2_reviewed.csv (F-03).
+# Undocumented statuses (e.g., REVIEWED_FORM_REGIME_ARTIFACT_KEEP_RAW, DEFERRED_NEEDS_REVIEW) are intentionally
+# excluded until an approved source document defines their controlled resolution_decision vocabulary.
 COMPATIBLE_GATE_DECISION_MAP: dict[str, set[str]] = {
     "REVIEWED_DOCUMENTED_KEEP_RAW": {
         "DOCUMENTED_GATE_ANOMALY; RETAIN_RAW; RETAIN_SET_A_CONDITIONAL_AND_RUNTIME_PARENT_SCOPE_CHECK",
@@ -223,13 +225,6 @@ COMPATIBLE_GATE_DECISION_MAP: dict[str, set[str]] = {
         "DOCUMENTED_OUT_OF_BRANCH_DETAIL; EXCLUDE_WELD_DETAILS_FROM_FEATURES; RETAIN_RAW_AND_ACTIVE_HARD_GATE",
         "DOCUMENTED_DETAILS_FIELD_OUTSIDE_OTHER_BRANCH; EXCLUDE_FROM_FEATURES; RETAIN_RAW_AND_ACTIVE_HARD_GATE",
         "DOCUMENTED_OUT_OF_BRANCH_DETAIL; EXCLUDE_RELEASE_TYPE_DETAILS_FROM_FEATURES; RETAIN_RAW_AND_ACTIVE_HARD_GATE",
-    },
-    "REVIEWED_FORM_REGIME_ARTIFACT_KEEP_RAW": {
-        "DOCUMENTED_FORM_REGIME_ARTIFACT; RETAIN_RAW_AND_ACTIVE_HARD_GATE",
-    },
-    "DEFERRED_NEEDS_REVIEW": {
-        "DEFER_PENDING_SOURCE_VERIFICATION",
-        "DEFERRED_PENDING_HUMAN_REVIEW",
     },
 }
 
@@ -1356,7 +1351,10 @@ def classify_ancestor_risk(anc_set: str, anc_temp: str) -> str:
 
 METHODOLOGICAL_META_COLS = {"era_shift_flag", "decision_status"}
 DESCRIPTIVE_META_COLS = {"form_part"}
-ALLOWED_BLANK_TEMPORAL_STATUSES = {"UNMAPPED_NEEDS_AUDIT", "UNRESOLVED_NO_DECISION"}
+ALLOWED_BLANK_TEMPORAL_PAIRS = {
+    ("", "UNMAPPED_NEEDS_AUDIT"),
+    ("CONFLICT_PENDING", "UNRESOLVED_NO_DECISION"),
+}
 
 
 def consolidate_unified_matrix(
@@ -1472,9 +1470,14 @@ def consolidate_unified_matrix(
             f"got rows={len(unified)}, unique={unified['field'].nunique()}."
         )
 
-    # F-01: Blank temporal_class is a blocking error ONLY on rows NOT in UNMAPPED_NEEDS_AUDIT / CONFLICT_PENDING
+    # F-01: Blank temporal_class is permitted ONLY when (set_assignment, decision_status) matches
+    # ('', 'UNMAPPED_NEEDS_AUDIT') or ('CONFLICT_PENDING', 'UNRESOLVED_NO_DECISION').
     blank_tc_mask = unified["temporal_class"].astype(str).str.strip().eq("")
-    final_blank_mask = blank_tc_mask & (~unified["decision_status"].astype(str).str.strip().isin(ALLOWED_BLANK_TEMPORAL_STATUSES))
+    allowed_blank_mask = unified.apply(
+        lambda r: (str(r["set_assignment"]).strip(), str(r["decision_status"]).strip()) in ALLOWED_BLANK_TEMPORAL_PAIRS,
+        axis=1,
+    )
+    final_blank_mask = blank_tc_mask & (~allowed_blank_mask)
     if final_blank_mask.any():
         bad_fields = unified.loc[final_blank_mask, "field"].tolist()
         raise ValueError(f"Unified matrix contains blank temporal_class on finalized/mapped rows: {bad_fields}")
@@ -1780,8 +1783,8 @@ def run_stage5_audit(
         "dag_active_hard_gate_edges_n": len(hard_edges),
         "dag_active_semantic_reference_edges_n": len(semantic_edges),
         "dag_candidate_unverified_edges_n": len(candidate_edges),
-        "dag_expected_value_warnings_n": len(dag_expected_value_warnings),
-        "dag_expected_value_warnings": dag_expected_value_warnings,
+        "dag_expected_values_not_observed_in_raw_n": len(dag_expected_value_warnings),
+        "dag_expected_values_not_observed_in_raw": dag_expected_value_warnings,
         "dag_has_cycle": has_cycle,
         "dag_cyclic_sccs": cyclic_sccs,
         "dag_self_loops": self_loops,
@@ -2366,6 +2369,11 @@ def run_v4_8_regression_and_integration_tests() -> dict:
         u = consolidate_unified_matrix(["F1"], aud, set(), {}, set(), set(), d_empty, d_empty, d_empty, d_empty, expected_col_count=1)
         assert u.iloc[0]["temporal_class"] == "pre-event" and u.iloc[0]["temporal_class_source"] == "DF_addendum"
 
+    def t_f01_7():
+        # UNRESOLVED_NO_DECISION without CONFLICT_PENDING must NOT bypass blank temporal_class check
+        aud = pd.DataFrame([_make_audit_row("F_BAD_PAIR", "DF_addendum", temporal_class="", set_assignment="SET_A_CANDIDATE", decision_status="UNRESOLVED_NO_DECISION")])
+        _expect_raises(lambda: consolidate_unified_matrix(["F_BAD_PAIR"], aud, set(), {}, set(), set(), d_empty, d_empty, d_empty, d_empty, expected_col_count=1), ValueError)
+
     for tid, fn, pos in [
         ("F01_T1_unmapped_no_crash", t_f01_1, True),
         ("F01_T2_conflict_pending_no_crash", t_f01_2, True),
@@ -2373,6 +2381,7 @@ def run_v4_8_regression_and_integration_tests() -> dict:
         ("F01_T4_no_synthetic_temporal_injected", t_f01_4, True),
         ("F01_T5_col_count_mismatch_rejected", t_f01_5, False),
         ("F01_T6_valid_mapped_temporal_preserved", t_f01_6, True),
+        ("F01_T7_unresolved_no_decision_without_conflict_pending_rejected", t_f01_7, False),
     ]:
         results.append(_run_case(tid, "F01_Temporal_Stage4", fn, pos))
 
@@ -2490,6 +2499,18 @@ def run_v4_8_regression_and_integration_tests() -> dict:
             _obs_gate()
         ), ValueError)
 
+    def t_f03_undoc_form_regime():
+        _expect_raises(lambda: validate_gate_anomaly_resolutions(
+            _res_gate(hstat="REVIEWED_FORM_REGIME_ARTIFACT_KEEP_RAW", dec="DOCUMENTED_FORM_REGIME_ARTIFACT; RETAIN_RAW_AND_ACTIVE_HARD_GATE"),
+            _obs_gate()
+        ), ValueError)
+
+    def t_f03_undoc_deferred():
+        _expect_raises(lambda: validate_gate_anomaly_resolutions(
+            _res_gate(hstat="DEFERRED_NEEDS_REVIEW", dec="DEFER_PENDING_SOURCE_VERIFICATION"),
+            _obs_gate()
+        ), ValueError)
+
     for tid, fn, pos in [
         ("F03_T1_valid_gate_resolution_applied", t_f03_valid, True),
         ("F03_T2_all_verified_status_decision_pairs_valid", t_f03_all7_valid, True),
@@ -2497,6 +2518,8 @@ def run_v4_8_regression_and_integration_tests() -> dict:
         ("F03_T4_stale_parent_raw_blocked", t_f03_stale_parent_raw, False),
         ("F03_T5_stale_child_raw_blocked", t_f03_stale_child_raw, False),
         ("F03_T6_incompatible_status_decision_rejected", t_f03_incompatible_dec, False),
+        ("F03_T7_undocumented_form_regime_status_rejected", t_f03_undoc_form_regime, False),
+        ("F03_T8_undocumented_deferred_gate_decision_rejected", t_f03_undoc_deferred, False),
     ]:
         results.append(_run_case(tid, "F03_Gate_Resolution", fn, pos))
 
@@ -2679,12 +2702,23 @@ def run_v4_8_regression_and_integration_tests() -> dict:
         errs, warns = validate_dag_semantics(d, {"P", "C"}, pd.DataFrame([{"P": "YES", "C": "1"}]), approved_value_domains={"P": {"YES", "NO"}})
         assert len(errs) == 0 and len(warns) == 1  # NO unobserved in 1-row sample -> warning only, not error
 
+    def t_f07_report_key_name():
+        with tempfile.TemporaryDirectory() as td:
+            aud = pd.DataFrame([_make_audit_row("P", "DF_addendum"), _make_audit_row("C", "DF_addendum")])
+            u = consolidate_unified_matrix(["P", "C"], aud, set(), {}, set(), set(), d_empty, d_empty, d_empty, d_empty, expected_col_count=2)
+            dag = _make_dag([_dag_row("P", "C", "in", "YES|MAYBE", "P in {'YES', 'MAYBE'}")])
+            raw_df = pd.DataFrame([{"P": "YES", "C": "1", "REPORT_NUMBER": "R1", "IYEAR": "2020"}])
+            rep = run_stage5_audit(Path(td), "T_F07", raw_df, raw_df, ["P", "C"], ["P", "C"], [], [], "0"*64, {"P", "C"}, [], [], u, dag, False, set(), set(), set(), [], [])
+            assert "dag_expected_values_not_observed_in_raw" in rep and rep["dag_expected_values_not_observed_in_raw_n"] == 1
+            assert rep["dag_expected_values_not_observed_in_raw"][0]["unobserved_expected_values"] == ["MAYBE"]
+
     for tid, fn, pos in [
         ("F07_T1_empty_expected_token_rejected", t_f07_empty_token, False),
         ("F07_T2_duplicate_expected_token_rejected", t_f07_dup_token, False),
         ("F07_T3_unobserved_value_nonblocking_warning", t_f07_unobserved_warning_nonblocking, True),
         ("F07_T4_official_domain_violation_blocked", t_f07_official_domain_violation, False),
         ("F07_T5_official_domain_valid_passes", t_f07_official_domain_valid, True),
+        ("F07_T6_report_uses_exact_spec_key_name", t_f07_report_key_name, True),
     ]:
         results.append(_run_case(tid, "F07_DAG", fn, pos))
 
@@ -2900,7 +2934,7 @@ def run_v4_8_regression_and_integration_tests() -> dict:
         results.append(_run_case(tid, "F08_Integration_Stage4_5", fn, pos))
 
     return {
-        "suite": "TP-Cause v4.8 regression & integration tests (F-01 through F-08, 52 tests)",
+        "suite": "TP-Cause v4.8 regression & integration tests (F-01 through F-08, 56 tests)",
         "total_tests": len(results),
         "positive_tests": sum(r["type"] == "positive" for r in results),
         "negative_tests": sum(r["type"] == "negative" for r in results),
@@ -2917,7 +2951,7 @@ def run_all_v4_8_unit_tests() -> dict:
     all_results = src_suite["results"] + cr_suite["results"] + v48_suite["results"]
     script_path = Path(__file__).resolve()
     return {
-        "suite": "TP-Cause v4.8 full unit & integration validator suite (34 source + 22 CR-01 + 52 F01-F08)",
+        "suite": "TP-Cause v4.8 full unit & integration validator suite (34 source + 22 CR-01 + 56 F01-F08)",
         "generated_utc": datetime.now(timezone.utc).isoformat(),
         "script_name": script_path.name,
         "script_bytes": script_path.stat().st_size,
@@ -2930,7 +2964,7 @@ def run_all_v4_8_unit_tests() -> dict:
         "sub_suites": {
             "source_decision_validator_34": {k: v for k, v in src_suite.items() if k != "results"},
             "conflict_resolution_validator_22": {k: v for k, v in cr_suite.items() if k != "results"},
-            "v4_8_regression_and_integration_52": {k: v for k, v in v48_suite.items() if k != "results"},
+            "v4_8_regression_and_integration_56": {k: v for k, v in v48_suite.items() if k != "results"},
         },
         "results": all_results,
     }
@@ -2940,7 +2974,7 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description="TP-Cause Layer 1 reconciliation v4.8")
-    parser.add_argument("--self-test", action="store_true", help="Run all 108 unit & integration tests and exit")
+    parser.add_argument("--self-test", action="store_true", help="Run all 112 unit & integration tests and exit")
     parser.add_argument("--test-report", default="tp_cause_v4_8_unit_test_report.json")
     args = parser.parse_args()
     test_report = run_all_v4_8_unit_tests()
