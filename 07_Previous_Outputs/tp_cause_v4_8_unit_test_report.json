@@ -1,0 +1,956 @@
+{
+  "suite": "TP-Cause v4.8 full unit & integration validator suite (34 source + 22 CR-01 + 52 F01-F08)",
+  "generated_utc": "2026-11-26T14:52:15.732255+00:00",
+  "script_name": "reconcile_layer1_unified_v4_8.py",
+  "script_bytes": 153899,
+  "script_sha256": "0fde0f994ca13580fd43969446150ce044944003a45d9ffe6f8c30f0ecec65f7",
+  "total_tests": 108,
+  "positive_tests": 48,
+  "negative_tests": 60,
+  "passed": 108,
+  "failed": 0,
+  "sub_suites": {
+    "source_decision_validator_34": {
+      "suite": "TP-Cause v4.7 source temporal/decision validator (34 baseline tests)",
+      "total_tests": 34,
+      "positive_tests": 14,
+      "negative_tests": 20,
+      "passed": 34,
+      "failed": 0
+    },
+    "conflict_resolution_validator_22": {
+      "suite": "TP-Cause v4.7 conflict resolution semantic validator (CR-01, 22 tests)",
+      "total_tests": 22,
+      "positive_tests": 9,
+      "negative_tests": 13,
+      "passed": 22,
+      "failed": 0
+    },
+    "v4_8_regression_and_integration_52": {
+      "suite": "TP-Cause v4.8 regression & integration tests (F-01 through F-08, 52 tests)",
+      "total_tests": 52,
+      "positive_tests": 25,
+      "negative_tests": 27,
+      "passed": 52,
+      "failed": 0
+    }
+  },
+  "results": [
+    {
+      "test_id": "P1",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P2",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P3",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P4",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P5",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P6",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P7",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P8",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P9",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P10",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P11",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P12",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P13",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "P14",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "N1",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] POST_FIELD: incompatible triple temporal_class='post-event', set_assignment='SET_A_CANDIDATE'."
+    },
+    {
+      "test_id": "N2",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] POST_FIELD: incompatible triple temporal_class='post-event', set_assignment='SET_A_CONDITIONAL'."
+    },
+    {
+      "test_id": "N3",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] VALVE: incompatible triple temporal_class='temporally_unresolved', set_assignment='SET_A_CANDIDATE'."
+    },
+    {
+      "test_id": "N4",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] VALVE: incompatible triple temporal_class='temporally_unresolved', set_assignment='SET_A_CONDITIONAL'."
+    },
+    {
+      "test_id": "N5",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] AT_EVENT: incompatible triple temporal_class='at-event', set_assignment='SET_A_CANDIDATE'."
+    },
+    {
+      "test_id": "N6",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] VALVE: temporal_class 'pre-event_response_gated' is outside source vocabulary."
+    },
+    {
+      "test_id": "N7",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] FREE_TEXT: temporal_class 'mixed_free_text' is outside source vocabulary."
+    },
+    {
+      "test_id": "N8",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] PENDING: PENDING_REVIEW requires unresolved_* or pending_* status."
+    },
+    {
+      "test_id": "N9",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] CONDITIONAL: SET_A_CONDITIONAL requires non-empty rationale_notes (DF_addendum) or evidence_basis (ABC_v2)."
+    },
+    {
+      "test_id": "N10",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] POST_SET_C: SET_C_POST_EVENT requires resolved_set_c* status."
+    },
+    {
+      "test_id": "N11",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[ABC_v2] META: incompatible triple temporal_class='metadata', set_assignment='SET_A_CANDIDATE'."
+    },
+    {
+      "test_id": "N12",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[ABC_v2] FOUND: incompatible triple temporal_class='field_observed_as_found', set_assignment='SET_A_CONDITIONAL'."
+    },
+    {
+      "test_id": "N13",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Batch1_GJKEH] PART_J: incompatible triple temporal_class='pre-event_cause_gated', set_assignment='SET_A_CANDIDATE'."
+    },
+    {
+      "test_id": "N14",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[ABC_v2] ERA: incompatible triple temporal_class='at-event_or_era', set_assignment='SET_B_CANDIDATE'."
+    },
+    {
+      "test_id": "N15",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Batch1_GJKEH] META: incompatible triple temporal_class='metadata', set_assignment='SET_C_POST_EVENT'."
+    },
+    {
+      "test_id": "N16",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Batch1_GJKEH] NOT_CAUSE: TARGET is permitted only for CAUSE with locked_target."
+    },
+    {
+      "test_id": "N17",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] PENDING: PENDING_REVIEW requires unresolved_* or pending_* status."
+    },
+    {
+      "test_id": "N18",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] CONDITIONAL: SET_A_CONDITIONAL has undefined/non-conditional decision_status 'conditional_future_undefined_status'."
+    },
+    {
+      "test_id": "N19",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[ABC_v2] WRONG_SOURCE: temporal_class 'temporally_unresolved' is outside source vocabulary."
+    },
+    {
+      "test_id": "N20",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[DF_addendum] WRONG_SOURCE: temporal_class 'metadata' is outside source vocabulary."
+    },
+    {
+      "test_id": "CR_P1",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "CR_P2",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "CR_P3",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "CR_P4",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "CR_P5",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "CR_P6",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "CR_P7",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "CR_P8",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "CR_P9",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "CR_N1",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Conflict_Resolutions] TEST_LEAK_1: incompatible temporal_class='post-event' with set_assignment='SET_A_CANDIDATE'."
+    },
+    {
+      "test_id": "CR_N2",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Conflict_Resolutions] TEST_META_A: incompatible temporal_class='metadata' with set_assignment='SET_A_CANDIDATE'."
+    },
+    {
+      "test_id": "CR_N3",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Conflict_Resolutions] TEST_PEND_FINAL: PENDING_REVIEW is forbidden under final decision_status 'resolved_human_review'; use deferred_needs_further_evidence instead."
+    },
+    {
+      "test_id": "CR_N4",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Conflict_Resolutions] TEST_PEND_EXCL: PENDING_REVIEW is forbidden under final decision_status 'resolved_exclude'; use deferred_needs_further_evidence instead."
+    },
+    {
+      "test_id": "CR_N5",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Conflict_Resolutions] TEST_OVERLAP: set_assignment 'EXCLUDE' is not permitted under decision_status 'resolved_human_review' (allowed: ['SET_A_CANDIDATE', 'SET_B_CANDIDATE', 'SET_C_POST_EVENT', 'TARGET'])."
+    },
+    {
+      "test_id": "CR_N6",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Conflict_Resolutions] TEST_BAD_EXCL: set_assignment 'SET_A_CANDIDATE' is not permitted under decision_status 'resolved_exclude' (allowed: ['EXCLUDE', 'EXCLUDE_ERA_PROXY', 'EXCLUDE_ERA_SHIFT', 'EXCLUDE_FROM_PRIMARY_A_B'])."
+    },
+    {
+      "test_id": "CR_N7",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Conflict_Resolutions] TEST_BAD_COND: set_assignment 'SET_A_CANDIDATE' is not permitted under decision_status 'resolved_conditional_keep' (allowed: ['SET_A_CONDITIONAL', 'SET_B_CANDIDATE_WITH_CONDITIONALITY', 'SET_B_EXPLORATORY'])."
+    },
+    {
+      "test_id": "CR_N8",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "Incompatible vocabulary pair for field 'TEST_BAD_ELIG_1' in 'conflict_resolutions': set_assignment='SET_B_EXPLORATORY' incompatible with primary_model_eligibility='CONDITIONAL_REVIEW' (allowed: ['EXPLORATORY_ONLY'])."
+    },
+    {
+      "test_id": "CR_N9",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "Incompatible vocabulary pair for field 'TEST_BAD_ELIG_2' in 'conflict_resolutions': set_assignment='SET_C_POST_EVENT' incompatible with primary_model_eligibility='ELIGIBLE' (allowed: ['EXCLUDED'])."
+    },
+    {
+      "test_id": "CR_N10",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Conflict_Resolutions] NOT_CAUSE: TARGET is permitted only for field 'CAUSE' with eligibility 'TARGET'."
+    },
+    {
+      "test_id": "CR_N11",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Conflict_Resolutions] TEST_SHORT_RAT: resolved_conditional_keep requires a substantive rationale (>= 15 chars, non-placeholder)."
+    },
+    {
+      "test_id": "CR_N12",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Conflict_Resolutions] TEST_EMPTY_RAT: rationale is empty."
+    },
+    {
+      "test_id": "CR_N13",
+      "type": "negative",
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "test_passed": true,
+      "message": "[Conflict_Resolutions] TEST_BAD_TEMP: final resolution temporal_class 'pre-event_response_gated' is outside CONFLICT_RESOLUTION_TEMPORAL_VOCAB (UNRESOLVED_TEMPORAL_CLASS and blank values are forbidden)."
+    },
+    {
+      "test_id": "F01_T1_unmapped_no_crash",
+      "group": "F01_Temporal_Stage4",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F01_T2_conflict_pending_no_crash",
+      "group": "F01_Temporal_Stage4",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F01_T3_final_blank_temporal_rejected",
+      "group": "F01_Temporal_Stage4",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F01_T4_no_synthetic_temporal_injected",
+      "group": "F01_Temporal_Stage4",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F01_T5_col_count_mismatch_rejected",
+      "group": "F01_Temporal_Stage4",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F01_T6_valid_mapped_temporal_preserved",
+      "group": "F01_Temporal_Stage4",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F02_T1_nan_flagged",
+      "group": "F02_PartF_Numeric",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F02_T2_pos_inf_flagged",
+      "group": "F02_PartF_Numeric",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F02_T3_neg_inf_flagged",
+      "group": "F02_PartF_Numeric",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F02_T4_fractional_12_5_flagged",
+      "group": "F02_PartF_Numeric",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F02_T5_negative_minus1_flagged",
+      "group": "F02_PartF_Numeric",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F02_T6_failed_exceeds_tested",
+      "group": "F02_PartF_Numeric",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F02_T7_one_blank_one_populated",
+      "group": "F02_PartF_Numeric",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F02_T8_integer_as_12_0_accepted",
+      "group": "F02_PartF_Numeric",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F03_T1_valid_gate_resolution_applied",
+      "group": "F03_Gate_Resolution",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F03_T2_all_verified_status_decision_pairs_valid",
+      "group": "F03_Gate_Resolution",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F03_T3_mismatched_anomaly_type_blocked",
+      "group": "F03_Gate_Resolution",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F03_T4_stale_parent_raw_blocked",
+      "group": "F03_Gate_Resolution",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F03_T5_stale_child_raw_blocked",
+      "group": "F03_Gate_Resolution",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F03_T6_incompatible_status_decision_rejected",
+      "group": "F03_Gate_Resolution",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F04_T1_valid_numeric_resolution_applied",
+      "group": "F04_Numeric_Resolution",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F04_T2_stale_tested_raw_blocked",
+      "group": "F04_Numeric_Resolution",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F04_T3_stale_failed_raw_blocked",
+      "group": "F04_Numeric_Resolution",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F04_T4_illegal_blank_raw_rejected",
+      "group": "F04_Numeric_Resolution",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F04_T5_valid_one_blank_resolution_applied",
+      "group": "F04_Numeric_Resolution",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F05_T1_era_shift_diff_marked_review_needed",
+      "group": "F05_Metadata",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F05_T2_decision_status_diff_marked_review_needed",
+      "group": "F05_Metadata",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F05_T3_descriptive_form_part_kept_separate",
+      "group": "F05_Metadata",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F05_T4_methodological_diff_blocks_lock",
+      "group": "F05_Metadata",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F06_T1_deferred_forces_unresolved_temporal_in_matrix",
+      "group": "F06_Deferred",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F06_T2_deferred_forbids_eligible_status",
+      "group": "F06_Deferred",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F06_T3_deferred_forbids_target_status",
+      "group": "F06_Deferred",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F06_T4_deferred_accepts_unresolved_temporal_class",
+      "group": "F06_Deferred",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F07_T1_empty_expected_token_rejected",
+      "group": "F07_DAG",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F07_T2_duplicate_expected_token_rejected",
+      "group": "F07_DAG",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F07_T3_unobserved_value_nonblocking_warning",
+      "group": "F07_DAG",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F07_T4_official_domain_violation_blocked",
+      "group": "F07_DAG",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "F07_T5_official_domain_valid_passes",
+      "group": "F07_DAG",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "INT_01_final_resolved_conflict_ready",
+      "group": "F08_Integration_Stage4_5",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "INT_02_deferred_conflict_pending_and_unresolved_tc",
+      "group": "F08_Integration_Stage4_5",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "INT_03_unresolved_conflict_generates_report",
+      "group": "F08_Integration_Stage4_5",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "INT_04_unmapped_field_generates_report",
+      "group": "F08_Integration_Stage4_5",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "INT_05_unresolved_gate_anomaly_blocks_lock",
+      "group": "F08_Integration_Stage4_5",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "INT_06_valid_gate_resolution_passes",
+      "group": "F08_Integration_Stage4_5",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "INT_07_stale_gate_resolution_blocked",
+      "group": "F08_Integration_Stage4_5",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "INT_08_valid_numeric_resolution_passes",
+      "group": "F08_Integration_Stage4_5",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "INT_09_stale_numeric_resolution_blocked",
+      "group": "F08_Integration_Stage4_5",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "INT_10_dag_cycle_technical_fail",
+      "group": "F08_Integration_Stage4_5",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "INT_11_dag_invalid_edge_technical_fail",
+      "group": "F08_Integration_Stage4_5",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "INT_12_methodological_meta_diff_blocks_lock",
+      "group": "F08_Integration_Stage4_5",
+      "type": "negative",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "INT_13_multi_anomaly_full_report",
+      "group": "F08_Integration_Stage4_5",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    },
+    {
+      "test_id": "INT_14_descriptive_meta_diff_nonblocking",
+      "group": "F08_Integration_Stage4_5",
+      "type": "positive",
+      "expected": "PASS",
+      "actual": "PASS",
+      "test_passed": true,
+      "message": ""
+    }
+  ]
+}
