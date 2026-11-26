@@ -15,3 +15,7 @@ local_outputs/
 *.log
 .DS_Store
 Thumbs.db
+
+# TP-Cause local raw PHMSA data — never commit
+/01_Raw_Data/incident_gas_transmission_gathering_jan2010_present.zip
+/01_Raw_Data/incident_gas_transmission_gathering_jan2010_present.txt
