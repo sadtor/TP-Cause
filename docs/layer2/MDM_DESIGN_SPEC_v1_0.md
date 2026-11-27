@@ -1,6 +1,6 @@
 # TP-Cause — Model Design Matrix (MDM) Design Specification v1.0
 
-**Document status:** DRAFT FOR INDEPENDENT ML REVIEW — DESIGN ONLY  
+**Document status:** TECHNICALLY REVIEWED BY REVIEWER #2 — CONDITIONAL DRAFT APPROVAL; OWNER DECISION PENDING — DESIGN ONLY  
 **Project:** TP-Cause  
 **Target:** PHMSA Gas Transmission & Gathering Incident `CAUSE`  
 **Parent specifications:** `docs/layer2/LAYER2_DESIGN_AND_AUDIT_SPEC_v1_0.md`; `docs/governance/METHODOLOGY_DECISIONS_L2_v1_0.md`  
@@ -100,7 +100,7 @@ A source field may enter Primary Set A only when all of the following hold:
 5. any structural gate and anomaly policy is resolved and represented in the locked Layer 1 evidence;
 6. its schema/type and value domain can be validated without using Validation or Test labels.
 
-The locked v4.9 feature matrix is the source of truth for exact membership. This specification intentionally does not reconstruct or hand-maintain a second field inventory. At implementation time, the MDM builder must read the exact locked output artifact, verify its digest and lock provenance, and derive the primary feature list from its authoritative eligibility columns. Any discrepancy between the lock record, locked matrix, and v4.9 validation manifest is a hard stop.
+The locked v4.9 feature matrix is the source of truth for exact membership. This specification intentionally does not reconstruct or hand-maintain a second field inventory. At implementation time, the MDM builder must read the exact locked output artifact, verify its digest and lock provenance, and derive the primary feature list from its authoritative eligibility columns. Any discrepancy between the lock record, locked matrix, and v4.9 validation manifest is a hard stop. **The exact ordered Primary Set A field list remains unresolved and blocked until the immutable identity (repository path/version or artifact identifier) and SHA-256 digest of the authoritative validated v4.9 output are recorded and independently verified against the v4.9 lock record.** Neither a draft-named CSV nor a prior-version output may substitute for that artifact. Until this gate passes, no field list may be inferred, copied forward, or treated as final.
 
 ### 3.2 Conditional Set A
 
@@ -122,7 +122,7 @@ The v4.9 addendum records eight E7/E8 select-all child fields as conditional can
 
 The parent fields `INTERNAL_INSPECTION_IND` and `OPERATION_COMPLICATIONS_IND` are themselves conditional Set A candidates and must be treated as distinct predictors, not conflated with their child fields. Other conditionally eligible fields, such as `LENGTH_SEGMENT_ISOLATED`, remain governed by their own locked field-specific constraints; they are not automatically included merely because they are conditional.
 
-For every gated child, the only permitted downstream derived state vocabulary is:
+**Implementation hold:** all eight E7/E8 child fields listed below and both parent fields (`INTERNAL_INSPECTION_IND`, `OPERATION_COMPLICATIONS_IND`) remain conditional and excluded from any finalized model input list until the authoritative v4.9 validated output is digest-verified and its field-level gate definitions, allowed parent values, anomaly resolutions, and temporal availability constraints are explicitly recorded. The current names and parent-child relationships are recorded as candidates from the v4.9 change record; this paragraph does not independently certify the executable gate rules. The exact candidate list, gate-rule version, source artifact identifier, and source SHA-256 must be captured in `mdm_schema_manifest.json`. Any later change to the list or rules requires a new version and digest, a documented change record, and renewed review; silent mutation is prohibited.\n\nFor every gated child, the only permitted downstream derived state vocabulary is:
 - `YES`: child explicitly selected/affirmed;
 - `UNCHECKED_OR_UNREPORTED_ELIGIBLE`: parent gate is valid and active, but the child is blank;
 - `NOT_APPLICABLE_OUT_OF_GATE`: parent gate is valid and the child is structurally outside the applicable gate;
@@ -195,7 +195,7 @@ Missingness semantics, gate rules, category mappings, and invalid-value handling
 
 ### 5.1 General rule
 
-Every learned preprocessing component must be fitted strictly on the training portion of the relevant temporal fold. The validation portion of that fold may only be transformed using the already-fitted components.
+Every learned preprocessing component must be fitted strictly on the training portion of the relevant temporal fold. For the primary expanding-window OOF procedure, this means `fit` only on that outer fold's historical `Train_fold` rows (and, where nested/inner temporal selection is used, only on the inner-training rows for that inner split). The corresponding outer OOF year, inner validation block, project `Validation` (2018–2020), `Test_1`, `Test_2`, and `Partial_2026` may only be transformed using components already fitted on the applicable training rows; none may be used to fit or refit a transformer, imputer, scaler, encoder, category grouper, feature selector, or other learned preprocessing component. The final model's preprocessing may be fitted on the full approved Train partition only after model design and hyperparameters are frozen, and never on project Validation or Test data.
 
 This applies to:
 - imputation statistics;
@@ -300,7 +300,7 @@ The maximum of two models for SHAP analysis remains governed by the methodology 
 - Validation is not a tuning set.
 - Test_1, Test_2, and Partial_2026 are never used for tuning, feature selection, model selection, calibration selection, or threshold selection.
 - Early stopping must use a temporally valid inner partition contained within the outer training years; the outer OOF year cannot drive early stopping.
-- Search spaces, budgets, random seeds, package versions, and selection rules must be preregistered and recorded.
+- Search spaces, budgets, random seeds, package versions, and selection rules must be preregistered and recorded. The exact versions of Python and every relevant library (at minimum scikit-learn, XGBoost, LightGBM, CatBoost, and SHAP when used), plus platform/runtime metadata and estimator/preprocessor configuration, must be recorded in the MDM execution manifest and associated with each generated artifact by version and digest. Version changes create a distinct execution environment and require compatibility tests; results from different environments must not be silently pooled or treated as directly reproducible.
 
 ---
 
