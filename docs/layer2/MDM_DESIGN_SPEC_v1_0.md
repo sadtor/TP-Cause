@@ -1,6 +1,6 @@
 # TP-Cause — Model Design Matrix (MDM) Design Specification v1.0
 
-**Document status:** TECHNICALLY REVIEWED BY REVIEWER #2 — CONDITIONAL DRAFT APPROVAL; OWNER DECISION PENDING — DESIGN ONLY  
+**Document status:** DESIGN APPROVED — SPEC COMPLETE; PRIMARY SET A FINAL FIELD LOCK PENDING VERIFIED LAYER 1 v4.9 OUTPUT DIGEST — DESIGN ONLY  
 **Project:** TP-Cause  
 **Target:** PHMSA Gas Transmission & Gathering Incident `CAUSE`  
 **Parent specifications:** `docs/layer2/LAYER2_DESIGN_AND_AUDIT_SPEC_v1_0.md`; `docs/governance/METHODOLOGY_DECISIONS_L2_v1_0.md`  
@@ -390,12 +390,14 @@ Reviewer approval of this document would approve the design only. It would not a
 
 ## 10. Governance status
 
-**Current status:** DRAFT FOR INDEPENDENT ML REVIEW — DESIGN ONLY.
+**Current status:** DESIGN APPROVED — SPEC COMPLETE; PRIMARY SET A FINAL FIELD LOCK PENDING VERIFIED LAYER 1 v4.9 OUTPUT DIGEST — DESIGN ONLY.
 
 - Layer 1 v4.9 remains locked and unchanged.
 - Layer 2 methodology addendum remains owner-approved.
 - G01 Overall and G04 Overall remain unresolved as recorded in the governance index.
-- MDM design review is authorized; implementation is not.
+- MDM design is owner-approved as SPEC COMPLETE; final Primary Set A field lock remains blocked pending independent verification of the authoritative validated Layer 1 v4.9 output identity and SHA-256 digest.
+- Conditional E7/E8 child and parent fields remain excluded from any finalized input list until their gate rules, allowed parent values, anomaly resolutions, and temporal availability constraints are documented and verified.
+- This owner decision approves the documented design only; it does not authorize `io_guard.py`, MDM materialization, preprocessing execution, CV, calibration, conformal fitting, SHAP, or model training.
 - `io_guard.py` implementation is not authorized.
 - Training remains STOPPED.
 - Empirical validation remains PENDING.
