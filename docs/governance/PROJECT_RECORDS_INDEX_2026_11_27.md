@@ -13,7 +13,7 @@
 | :--- | :--- | :--- |
 | `Layer 1` | `LOCKED` | Immutable baseline (`pr/layer1-v4.9-to-main` merged into `main` at `534177f`) |
 | `Layer 2` | `SPEC COMMITTED — 57d459f` | Registered in `docs/layer2-approved-spec-v1` |
-| `G01 — Overall` | `UNRESOLVED` | Priority 1 initial scope mapping completed; Priority 2-A (`v4_9`) pending |
+| `G01 — Overall` | `UNRESOLVED` | Priority 1 completed; reconciler v4.9 static review recorded; paired v2.4 review and remaining script-family review pending |
 | `G01-A` (Binary Identity) | `PASS — REPORTED AND CROSS-CHECKED` | Matched against recorded audit expectations |
 | `G01-B` (Manifest Semantics) | `APPROVED — DESIGN ONLY` | Option B approved as design; no edit to `SOURCE_INVENTORY.csv` authorized |
 | `G01-C` (Symlink & Path State) | `BROKEN SYMLINK CONFIRMED` | Repo-root raw ZIP is broken symlink; root batch ZIPs are `REGULAR_FILE` (path mismatch with `02_Batch_Inputs/` pending) |
@@ -44,7 +44,7 @@
 * `docs/audits/G04_TEMPORAL_DESCRIPTIVE_REAUDIT.md` — `COMPLETED & OWNER-ACCEPTED`
 * `docs/audits/G01_MANIFEST_PATH_INTEGRITY_DECISION.md` — `OWNER DECISION RECORD — DESIGN ONLY`
 * `docs/audits/MANIFEST_SYMLINK_PROPOSAL_DRAFT_R3.md` — `DRAFT r3 — REVIEWER-APPROVED DESIGN`
-* `docs/audits/G01_AUDIT_PROGRESS_HANDOVER.md` — `FINALIZED (WITH PRIORITY 1 ADDENDUM)`
+* `docs/audits/G01_AUDIT_PROGRESS_HANDOVER.md` — `FINALIZED (WITH PRIORITY 1 ADDENDUM)`\n* `docs/audits/G01_PRIORITY_2A_RECONCILER_V4_9_STATIC_AUDIT.md` — `READ-ONLY STATIC AUDIT FINDINGS; RECONCILER ONLY`\n* `docs/audits/ENV01_SOURCE_ARCHIVE_INTEGRITY_EVIDENCE.md` — `OWNER-PROVIDED LOCAL VERIFICATION EVIDENCE`
 
 ---
 
@@ -61,5 +61,5 @@ The following prior records remain valid at their recorded statuses. Their full 
 
 ---
 
-## 5. Excluded Artifacts (Not Tracked in Git)
+## 5. Audit Coverage Boundary\nThe Priority 2-A static audit record currently covers `reconcile_layer1_unified_v4_9.py` only. The paired `regenerate_tp_cause_layer1_batches_v2_4.py` review and remaining script-family reviews are still pending. ENV-01 archive integrity is recorded as owner-provided local evidence, not as an independent GitHub-side verification.\n\n---\n\n## 6. Excluded Artifacts (Not Tracked in Git)
 Per `Raw Data Policy v1.0`, raw PHMSA archives and untracked root ZIPs (`incident_gas_transmission_gathering_jan2010_present.zip`, `tp_cause_audit_batch1.zip`, `tp_cause_audit_batch2_ABC_v2.zip`) are explicitly excluded from Git commits.
