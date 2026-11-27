@@ -22,7 +22,7 @@
 | `G04 — Overall` | `UNRESOLVED` | Descriptive re-audit accepted; overall gate is not declared passed |
 | `Raw CAUSE Mapping Approval` | `OWNER-APPROVED — METHODOLOGY ADDENDUM` | Exact eight raw strings and fixed indices 0–7 recorded; implementation remains pending |
 | `Mondrian Insufficient-Support Policy` | `OWNER-APPROVED — METHODOLOGY ADDENDUM` | Split-CP quantile and `UNAVAILABLE` / `LOW_SUPPORT_WARNING` / `AVAILABLE` reporting rules recorded |
-| `Model Design Matrix (MDM)` | `NOT AUTHORIZED` | Design/implementation work has not been authorized |
+| `Model Design Matrix (MDM)` | `DESIGN AUTHORIZED — DRAFT IN REVIEW` | `docs/layer2/MDM_DESIGN_SPEC_v1_0.md` committed as a design-only draft; implementation/materialization remains NOT AUTHORIZED |
 | `Training` | `STOPPED` | No model fitting or training authorized |
 | `Empirical Validation` | `PENDING` | No empirical model validation authorized |
 
@@ -37,6 +37,7 @@
 - `docs/governance/REVIEW_AND_LAYER1_LOCK.md`
 - `docs/governance/VERSIONING_AND_IMMUTABILITY.md`
 - `docs/layer2/LAYER2_DESIGN_AND_AUDIT_SPEC_v1_0.md`
+- `docs/layer2/MDM_DESIGN_SPEC_v1_0.md` — `DRAFT FOR INDEPENDENT ML REVIEW — DESIGN ONLY`
 
 ## 3. Audit & Decision Records Consolidated in This Branch
 
