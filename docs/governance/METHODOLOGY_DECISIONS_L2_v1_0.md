@@ -159,6 +159,8 @@ The following four controls are mandatory:
 
 The expected 513 records must be reconciled to the actual report identifiers and fold-level counts before any calibrator is fitted.
 
+**Cross-fitting requirement:** an OOF prediction is valid for calibration only if the held-out record's label has not influenced any data-dependent step that produced its prediction. This includes preprocessing statistics, feature selection, hyperparameter selection, early stopping, and model-family selection. If hyperparameters or other choices are selected using the same four validation blocks, the calibration OOF predictions must be generated with nested/inner temporal selection confined to each outer fold's training years, or with a fully preregistered configuration that did not use the held-out block. Reusing predictions from a model whose hyperparameters were selected using that same held-out block is not permitted as leakage-free OOF calibration data.
+
 ### 3.5 Temperature Scaling protocol
 
 Temperature Scaling is the preferred first calibration method because it estimates one positive scalar parameter (T>0) over multiclass logits and has lower flexibility than class-specific or nonparametric calibrators.
@@ -176,6 +178,8 @@ For each eligible model/branch, fit its temperature using only that branch's poo
 Because (T>0), within a given sample the ordering of class logits and the argmax class are preserved (apart from implementation-level numerical/tie behavior). Consequently, the predicted class and ordinary argmax Accuracy are preserved. However, the ranking of a particular class's probabilities across different samples can change; classwise ROC-AUC or PR-AUC may therefore change.
 
 Temperature Scaling must be fitted separately for model families and probability branches; one model's temperature must not be transferred to another model.
+
+If a final base model is later fitted on all Train records (2010–2017), the OOF calibrator is transferred from fold models trained on shorter historical windows to that final model. This creates a potential score-distribution transfer issue. Validation is the prespecified out-of-time assessment of that transfer. The calibrator must not be refitted or adjusted on Validation; poor transfer must be reported and addressed only through a separately approved methodological amendment.
 
 ### 3.6 Calibration evaluation and Validation role
 
