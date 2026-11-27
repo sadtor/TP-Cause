@@ -44,7 +44,7 @@
 * `docs/audits/G04_TEMPORAL_DESCRIPTIVE_REAUDIT.md` — `COMPLETED & OWNER-ACCEPTED`
 * `docs/audits/G01_MANIFEST_PATH_INTEGRITY_DECISION.md` — `OWNER DECISION RECORD — DESIGN ONLY`
 * `docs/audits/MANIFEST_SYMLINK_PROPOSAL_DRAFT_R3.md` — `DRAFT r3 — REVIEWER-APPROVED DESIGN`
-* `docs/audits/G01_AUDIT_PROGRESS_HANDOVER.md` — `FINALIZED (WITH PRIORITY 1 ADDENDUM)`\n* `docs/audits/G01_PRIORITY_2A_RECONCILER_V4_9_STATIC_AUDIT.md` — `READ-ONLY STATIC AUDIT FINDINGS; RECONCILER ONLY`\n* `docs/audits/ENV01_SOURCE_ARCHIVE_INTEGRITY_EVIDENCE.md` — `OWNER-PROVIDED LOCAL VERIFICATION EVIDENCE`
+* `docs/audits/G01_AUDIT_PROGRESS_HANDOVER.md` — `FINALIZED (WITH PRIORITY 1 ADDENDUM)`\n* `docs/audits/G01_PRIORITY_2A_RECONCILER_V4_9_STATIC_AUDIT.md` — `READ-ONLY STATIC AUDIT FINDINGS; RECONCILER ONLY`\n* `docs/audits/ENV01_SOURCE_ARCHIVE_INTEGRITY_EVIDENCE.md` — `OWNER-PROVIDED LOCAL VERIFICATION EVIDENCE`\n* `docs/audits/G01_PRIORITY_2A_V2_4_GENERATOR_STATIC_AUDIT.md` — `READ-ONLY STATIC AUDIT FINDINGS; V2.4 GENERATOR ONLY`
 
 ---
 
@@ -61,5 +61,5 @@ The following prior records remain valid at their recorded statuses. Their full 
 
 ---
 
-## 5. Audit Coverage Boundary\nThe Priority 2-A static audit record currently covers `reconcile_layer1_unified_v4_9.py` only. The paired `regenerate_tp_cause_layer1_batches_v2_4.py` review and remaining script-family reviews are still pending. ENV-01 archive integrity is recorded as owner-provided local evidence, not as an independent GitHub-side verification.\n\n---\n\n## 6. Excluded Artifacts (Not Tracked in Git)
+## 5. Audit Coverage Boundary\nThe paired Priority 2-A static audit now has separate records for `reconcile_layer1_unified_v4_9.py` and `regenerate_tp_cause_layer1_batches_v2_4.py`. Remaining script-family reviews are still pending; this paired-file review does not close G01-D or G01 overall. ENV-01 archive integrity is recorded as owner-provided local evidence, not as an independent GitHub-side verification.\n\n---\n\n## 6. Excluded Artifacts (Not Tracked in Git)
 Per `Raw Data Policy v1.0`, raw PHMSA archives and untracked root ZIPs (`incident_gas_transmission_gathering_jan2010_present.zip`, `tp_cause_audit_batch1.zip`, `tp_cause_audit_batch2_ABC_v2.zip`) are explicitly excluded from Git commits.
