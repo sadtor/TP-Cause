@@ -499,7 +499,7 @@ def build_from_archive(
                   expected["member_size_bytes"], expected["member_sha256"])
         if observed != locked:
             raise MDMBuilderError("archive ExpectedArtifactSpec differs from the recorded PHMSA source profile")
-    member_bytes, _audit = io_guard.read_verified_zip_member(
+    member_bytes, audit = io_guard.read_verified_zip_member(
         archive_path, archive_spec, repository_root=repository_root
     )
     text = member_bytes.decode("utf-8-sig")
@@ -516,6 +516,14 @@ def build_from_archive(
         "member_size_bytes": archive_spec.member_size_bytes,
         "member_sha256": archive_spec.member_sha256,
         "verification": "IO Guard v1.1 read_verified_zip_member",
+        "verification_audit": {
+            "operation": audit.operation,
+            "status": audit.status,
+            "observed_member_size_bytes": audit.observed_size_bytes,
+            "observed_member_sha256": audit.observed_sha256,
+            "timestamp_utc": audit.timestamp_utc,
+            "details": dict(audit.details),
+        },
     }
     return build_from_rows(
         rows, source_columns=reader.fieldnames, class_index_map=class_index_map,
