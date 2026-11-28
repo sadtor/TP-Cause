@@ -614,3 +614,29 @@ The audit must record each result as one of: directly observed in Train; not obs
 **Validation status:** Source-level diff inspection caught and corrected two defects in the initial positional-parser commit before any real-data rerun: the tab delimiter had been double-escaped, and the 985-row Train assertion had been dropped during parser-block replacement. Follow-up commit `235d526ca7d2eb60c8832ccdb6ed0b885b7f3e6d` corrects both. Synthetic test execution remains pending; no test result is claimed.
 
 **Explicit exclusions and continuing status:** `src/tp_cause/mdm_builder.py` is unchanged. No real-data Stage 3 re-execution is authorized until Reviewer #2 completes source-level review of the patched Stage 3 script. No Stage 4 specification update, validator code, real-data MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, or model training is authorized. G01 Overall and G04 Overall remain **UNRESOLVED**. `main` remains unchanged; no merge.
+
+
+## 25. Stage 3 Synthetic Test Fixture Correction — Whitespace-Normalized Duplicate Header (2026-11-29)
+
+**Owner-reported test result:** On commit `5a57c4998f4285dfb3e6208966b8cd531822d3f9`, the Owner ran:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "test_stage3_train_serialization_audit.py" -v
+```
+
+The Owner reports 9 tests executed: 8 passed and 1 failed. The failing test was `test_duplicate_after_header_whitespace_stripping_is_rejected`; its `assertRaisesRegex(RuntimeError, "duplicate nonblank")` assertion observed no exception. This is recorded as Owner-supplied Termux evidence, not as a test execution performed by Reviewer #1.
+
+**Root cause:** The test fixture changed the sole `IYEAR` header from `IYEAR` to ` IYEAR `. Since the production validator strips header-name whitespace before duplicate detection, this still produces exactly one normalized `IYEAR` name and is correctly accepted. The fixture therefore tested whitespace-padded valid-name normalization, not a duplicate revealed by normalization. The production header validator's behavior was correct for the supplied fixture; no parser change was warranted.
+
+**Authorized minimal correction:** Under the Owner's direct, narrowly scoped authorization from starting HEAD `5a57c4998f4285dfb3e6208966b8cd531822d3f9`, the test now preserves the original `IYEAR` and replaces one synthetic column name with `" IYEAR "`. After normalization, the two distinct physical header positions collide as `IYEAR`, so `validate_header()` must reject the duplicate. A short comment documents why the fixture preserves the original field.
+
+**Changed artifact:**
+- `tests/test_stage3_train_serialization_audit.py`
+- Fix commit: `d786c5c6753cde2cf179b172886557a11887df53`
+- New test-file blob: `11bd0d3797cf8d87046e93b168d84fba0a3c624d`
+- `scripts/audits/stage3_train_serialization_audit.py` was not modified; its blob remains `d12e1b0598cd19df4a5c53670b92ac1df05fbef4`.
+- `src/tp_cause/mdm_builder.py` was not modified.
+
+**Validation status:** The corrected synthetic test suite has **not yet been rerun**. No 9/9 PASS is claimed. The Owner must rerun the same synthetic-only command on the updated branch and provide the complete result. This command does not invoke `run_audit()` and does not access the PHMSA archive. After a reported 9/9 result, Reviewer #2 must independently complete source-level review of both the Stage 3 script and its synthetic test file before any real-data Stage 3 re-execution is considered.
+
+**Continuing stop conditions and prohibitions:** Stage 3 real-data execution remains **STOPPED / BLOCKED**. No PHMSA archive was accessed during this remediation. No change to `src/tp_cause/mdm_builder.py`; no Stage 4 update, validator implementation, real-data MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`; no merge is authorized.
