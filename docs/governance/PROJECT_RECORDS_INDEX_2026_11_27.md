@@ -346,3 +346,23 @@ The manifest records Conditional Set A policy identifier `LAYER1_V4_9_E7_E8_CAND
 - No raw PHMSA archive or Layer 1 v4.9 output artifact was accessed/materialized by this remediation.
 - Real-data MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and training remain **NOT AUTHORIZED / STOPPED**.
 - G01 Overall and G04 Overall remain **UNRESOLVED**.
+
+
+## 18. MDM Builder v1 — Final Expected/Observed Provenance Separation and Validation (2026-11-28)
+
+**Final code/test identities after the last manifest refinement:**
+- `src/tp_cause/mdm_builder.py`: blob `974ba6a53119c464576cc99c09388c41e841bac8`; update commit `aa0ebf5a6a1aaf8359bdaaf6d7577157e063a5be`.
+- `tests/test_mdm_builder.py`: blob `42fd9e29116b04f9f3f5874d53c01db76b0b7a78`; update commit `0e378f7e0e5a9265d578b282096dccb6bbf1f99e`.
+
+**Manifest distinction:** `locked_source_parsing_profile` describes the required parser contract, not an observed parser execution for row-only builds. `phmsa_source_profile` records expected PHMSA archive/member identity and provenance attribution, marked `EXPECTED_SOURCE_IDENTITY_PROFILE_NOT_RUNTIME_VERIFIED_BY_THIS_BUILD`. Archive builds separately record the actual `source_identity.parsing_profile` and IO Guard verification audit. This prevents synthetic fixture metadata from being mistaken for a verified PHMSA source. Expected archive/member digests remain attributed to prior records and were not re-hashed in this patch.
+
+**Final post-refinement Linux synthetic validation — PASS:**
+- GitHub Actions run `46180265251`; URL: https://github.com/sadtor/TP-Cause/actions/runs/46180265251
+- Tested commit `0e378f7e0e5a9265d578b282096dccb6bbf1f99e`; job `141088002354`.
+- Ubuntu `26.04.1`, sparse checkout with `filter: blob:none`, limited to the canonical map, IO Guard, MDM Builder, and synthetic test file.
+- Command: `python3 -m unittest discover -s tests -p "test_mdm_builder.py" -v`.
+- Retrieved log: all 23 tests `ok`; `Ran 23 tests in 0.369s — OK`; run/job conclusion `success`.
+
+**Additional transient failure:** Run `46180254477` failed because T17 still asserted the pre-refinement manifest key. The test was corrected to assert `locked_source_parsing_profile` and the explicit PHMSA expected-profile status; the final run above passed. Earlier integration failures and their corrections remain documented in Sections 16–17 and the authorization/source-profile record.
+
+**Validation boundary:** Linux synthetic acceptance is closed for the final source/test commit. Post-remediation Termux evidence remains pending. Production-domain validator definitions remain a separate unresolved prerequisite. No real-data or downstream ML execution is authorized.
