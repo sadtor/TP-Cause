@@ -302,6 +302,92 @@ def _validate_feature_lock(columns: Sequence[str]) -> None:
         raise LeakageError("conditional E7/E8 fields or parents cannot enter Primary Set A")
 
 
+PHMSA_HEADER_PHYSICAL_COUNT = 623
+PHMSA_HEADER_NAMED_COUNT = 621
+PHMSA_HEADER_UNNAMED_COUNT = 2
+
+
+def _parse_positional_source(text: str) -> tuple[list[str], list[dict[str, str]], dict[str, object]]:
+    """Parse the locked PHMSA 623-position header without inventing blank-slot names.
+
+    Header labels are stripped for schema identity only. Cell values are retained
+    exactly as emitted by csv.reader with QUOTE_NONE.
+    """
+    reader = csv.reader(
+        io.StringIO(text, newline=""),
+        delimiter="\\t",
+        quoting=csv.QUOTE_NONE,
+    )
+    try:
+        raw_header = next(reader)
+    except StopIteration as exc:
+        raise SchemaLockError("CSV member has no header") from exc
+
+    if len(raw_header) != PHMSA_HEADER_PHYSICAL_COUNT:
+        raise SchemaLockError(
+            "strict PHMSA source profile requires exactly 623 physical header positions; "
+            f"observed {len(raw_header)}"
+        )
+
+    normalized_header = [name.strip() for name in raw_header]
+    unnamed_positions = [i for i, name in enumerate(normalized_header) if not name]
+    named_positions = [i for i, name in enumerate(normalized_header) if name]
+    if len(named_positions) != PHMSA_HEADER_NAMED_COUNT or len(unnamed_positions) != PHMSA_HEADER_UNNAMED_COUNT:
+        raise SchemaLockError(
+            "strict PHMSA source profile requires 621 nonblank named columns and 2 unnamed positions; "
+            f"observed {len(named_positions)} named and {len(unnamed_positions)} unnamed"
+        )
+
+    seen: set[str] = set()
+    duplicates: list[str] = []
+    for name in normalized_header:
+        if not name:
+            continue
+        if name in seen and name not in duplicates:
+            duplicates.append(name)
+        seen.add(name)
+    if duplicates:
+        raise SchemaLockError(
+            "duplicate nonblank source column names after whitespace stripping: "
+            + ", ".join(duplicates)
+        )
+
+    required = set(REQUIRED_METADATA) | set(PRIMARY_SET_A)
+    missing = sorted(required - seen)
+    if missing:
+        raise SchemaLockError(
+            "source schema is missing required metadata/Primary Set A fields: "
+            + ", ".join(missing)
+        )
+
+    named_columns = [normalized_header[i] for i in named_positions]
+    rows: list[dict[str, str]] = []
+    for row_number, positional_row in enumerate(reader, start=2):
+        if len(positional_row) != PHMSA_HEADER_PHYSICAL_COUNT:
+            raise RowIntegrityError(
+                f"source row {row_number} must contain exactly 623 physical fields; "
+                f"observed {len(positional_row)}"
+            )
+        # Blank header positions remain structural only: no synthetic names are
+        # assigned and their cell values are deliberately not added to row maps.
+        rows.append({
+            normalized_header[index]: value
+            for index, value in enumerate(positional_row)
+            if normalized_header[index]
+        })
+
+    contract = {
+        "physical_header_positions": PHMSA_HEADER_PHYSICAL_COUNT,
+        "unique_nonblank_named_columns": PHMSA_HEADER_NAMED_COUNT,
+        "unnamed_position_count": PHMSA_HEADER_UNNAMED_COUNT,
+        "unnamed_physical_indices": unnamed_positions,
+        "header_name_normalization": "strip whitespace for header identity only",
+        "cell_value_policy": "preserve raw csv.reader cell strings; QUOTE_NONE; no quote stripping or value normalization",
+        "row_width_physical_fields": PHMSA_HEADER_PHYSICAL_COUNT,
+    }
+    return named_columns, rows, contract
+
+
 def build_from_rows(
     rows: Iterable[Mapping[str, object]],
     *,
@@ -597,14 +683,21 @@ def build_from_archive(
         text = member_bytes.decode(encoding)
     except UnicodeDecodeError as exc:
         raise SchemaLockError(f"source member cannot be decoded using locked encoding {encoding!r}") from exc
-    reader = csv.DictReader(
-        io.StringIO(text, newline=""),
-        delimiter=delimiter,
-        quoting=csv.QUOTE_NONE,
-    )
-    if reader.fieldnames is None:
-        raise SchemaLockError("CSV member has no header")
-    rows = list(reader)
+    positional_header_contract = None
+    if strict_source_profile:
+        source_columns, rows, positional_header_contract = _parse_positional_source(text)
+    else:
+        # Preserve the pre-existing synthetic/non-strict archive path. The
+        # production PHMSA path above uses positional parsing exclusively.
+        reader = csv.DictReader(
+            io.StringIO(text, newline=""),
+            delimiter=delimiter,
+            quoting=csv.QUOTE_NONE,
+        )
+        if reader.fieldnames is None:
+            raise SchemaLockError("CSV member has no header")
+        source_columns = list(reader.fieldnames)
+        rows = list(reader)
     verified_identity = {
         "artifact_name": archive_spec.artifact_name,
         "expected_kind": archive_spec.expected_kind,
@@ -618,7 +711,9 @@ def build_from_archive(
             "encoding": encoding,
             "quoting": "QUOTE_NONE",
             "profile_source": SOURCE_PARSE_PROFILE["source"],
+            "reader": "csv.reader" if strict_source_profile else "csv.DictReader",
         },
+        "positional_header_contract": positional_header_contract,
         "verification": "IO Guard v1.1 read_verified_zip_member",
         "verification_audit": {
             "operation": audit.operation,
@@ -630,7 +725,7 @@ def build_from_archive(
         },
     }
     return build_from_rows(
-        rows, source_columns=reader.fieldnames, class_index_map=class_index_map,
+        rows, source_columns=source_columns, class_index_map=class_index_map,
         source_identity=verified_identity, validators=validators,
         reference_categories=reference_categories,
         strict_source_profile=strict_source_profile
