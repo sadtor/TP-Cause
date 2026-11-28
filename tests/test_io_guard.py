@@ -403,7 +403,7 @@ class TestIOGuardAcceptance(unittest.TestCase):
         # If O_NOFOLLOW is missing/unsupported, the secondary strategy fails closed.
         nofollow_missing = allowed / "missing-nofollow.bin"
         with mock.patch.object(g.os, "link", None):
-            with mock.patch.object(g.os, "O_NOFOLLOW", None):
+            with mock.patch.object(g.os, "O_NOFOLLOW", None, create=True):
                 with self.assertRaises(g.AtomicWriteError):
                     g.safe_write_output(nofollow_missing, b"x", allowed_output_root=allowed, repository_root=self.repo)
         self.assertFalse(nofollow_missing.exists())
