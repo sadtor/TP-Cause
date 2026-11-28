@@ -5,8 +5,8 @@
 **Supersedes:** v1.0 for implementation behavior; v1.0 remains preserved as the historical design baseline  
 **Date:** 2026-11-28  
 **Scope:** Future standard-library-only file/path/ZIP/output boundary for Layer 2  
-**Implementation status:** NOT AUTHORIZED  
-**Execution status:** NOT AUTHORIZED
+**Implementation status:** OWNER-AUTHORIZED — BOUNDED IO GUARD v1.1 SCOPE ONLY  
+**Execution status:** OWNER-AUTHORIZED — SYNTHETIC T01–T30 ONLY
 
 ---
 
@@ -234,6 +234,7 @@ safe_write_output(
     *,
     allowed_output_root: Path,
     allow_overwrite: bool = False,
+    repository_root: Path,
 ) -> IOAuditRecord
 ```
 
@@ -398,7 +399,7 @@ Audit records must be append-only within the execution record. They must not be 
 - G01-D: FAIL — INSPECTED SCRIPTS.
 - G04 Overall: UNRESOLVED.
 - MDM design: DESIGN APPROVED — SPEC COMPLETE.
-- `io_guard.py` implementation: NOT AUTHORIZED.
+- `io_guard.py` implementation: OWNER-AUTHORIZED ONLY FOR THE BOUNDED v1.1 IO Guard scope.
 - MDM materialization and preprocessing: NOT AUTHORIZED.
 - CV, model fitting, probability calibration, conformal fitting, SHAP, and training: NOT AUTHORIZED.
 - Training: STOPPED.
