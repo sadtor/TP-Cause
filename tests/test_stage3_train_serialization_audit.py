@@ -37,6 +37,8 @@ class TestStage3PositionalHeaderContract(unittest.TestCase):
         self.assertEqual(len(header), 623)
         self.assertEqual(len(index), 621)
         self.assertEqual(blank_positions, (17, 401))
+        for field in ("IYEAR",) + stage3.LOCKED_FIELDS:
+            self.assertEqual(index[field], header.index(field))
         self.assertNotIn("", index)
         self.assertNotIn("Unnamed: 0", index)
         self.assertNotIn("Unnamed: 1", index)
