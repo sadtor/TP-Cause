@@ -331,6 +331,7 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
                 "encoding": "cp1252",
                 "quoting": "QUOTE_NONE",
                 "profile_source": m.SOURCE_PARSE_PROFILE["source"],
+                "reader": "csv.DictReader",
             },
         )
         self.assertEqual(manifest["locked_source_parsing_profile"], m.SOURCE_PARSE_PROFILE)
