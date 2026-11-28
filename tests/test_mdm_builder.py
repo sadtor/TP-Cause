@@ -64,6 +64,9 @@ def make_columns():
 def build(rows=None, **kwargs):
     if rows is None:
         rows = [make_row()]
+    if "validators" not in kwargs:
+        # Synthetic-only validators: populated fixture strings are valid by fixture construction.
+        kwargs["validators"] = {field: lambda value: isinstance(value, str) for field in m.PRIMARY_SET_A}
     return m.build_from_rows(
         rows,
         source_columns=kwargs.pop("source_columns", make_columns()),
@@ -87,7 +90,7 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
         self.assertEqual(len(m.CONDITIONAL_SET_A), 10)
 
     def test_T03_four_state_missingness_and_blank_preservation(self):
-        self.assertEqual(m.classify_missingness("value"), "OBSERVED_VALID")
+        self.assertEqual(m.classify_missingness("value", validator=lambda x: x == "value"), "OBSERVED_VALID")
         self.assertEqual(m.classify_missingness(""), "ELIGIBLE_BUT_BLANK")
         self.assertEqual(m.classify_missingness(None, structural_not_applicable=True),
                          "STRUCTURAL_NOT_APPLICABLE")
@@ -99,14 +102,15 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
         self.assertEqual(blank["RAW_VALUE"], "")
         self.assertEqual(blank["MISSINGNESS_STATE"], "ELIGIBLE_BUT_BLANK")
 
-    def test_T04_structural_NA_requires_explicit_blank_evidence(self):
-        row = make_row()
-        result = build([row], structural_na_by_key={"SYN-001": ["COULD_BE_HCA"]})
-        states = list(csv.DictReader(io.StringIO(result.artifacts["mdm_missingness.csv"].decode())))
-        item = next(x for x in states if x["SOURCE_FIELD"] == "COULD_BE_HCA")
-        self.assertEqual(item["MISSINGNESS_STATE"], "STRUCTURAL_NOT_APPLICABLE")
+    def test_T04_primary_structural_NA_is_rejected_without_a_locked_field_rule(self):
+        with self.assertRaises(m.MissingnessError):
+            build([make_row()], structural_na_by_key={"SYN-001": ["COULD_BE_HCA"]})
         with self.assertRaises(m.MissingnessError):
             build([make_row()], structural_na_by_key={"SYN-001": ["NOT_A_PRIMARY_FIELD"]})
+
+    def test_T04b_nonblank_primary_values_require_explicit_validators(self):
+        with self.assertRaises(m.MissingnessError):
+            build([make_row()], validators={})
 
     def test_T05_exact_CAUSE_mapping_and_fixed_index(self):
         lookup, _ = m.validate_class_index_map(CLASS_MAP)
