@@ -118,3 +118,24 @@ The final run includes the new T17 CP1252/tab-delimited ZIP test, T18 all-33-val
 **Remaining separate prerequisite:** Production validators for all 33 Primary Set A fields must be specified and evidenced against the authoritative PHMSA F7100.2 schema and approved Layer 1 material. Registration of fixture/caller-supplied callables is not proof of correct field-domain semantics.
 
 **Governance boundary — unchanged:** No raw PHMSA archive or Layer 1 output artifact was accessed; `main` remains unchanged; no merge or PR merge occurred; real-data MDM materialization and all downstream ML steps remain `NOT AUTHORIZED / STOPPED`; G01 Overall and G04 Overall remain `UNRESOLVED`.
+
+
+## 9. Final manifest provenance extension and CI confirmation (2026-11-28)
+
+A final traceability refinement separates the **locked expected source profile** from runtime verification:
+- `locked_source_parsing_profile` records the required Layer 1 v4.9 parser settings without implying that an in-memory `build_from_rows` call actually parsed a file.
+- `phmsa_source_profile` records the expected PHMSA archive/member identity and evidence-attribution notes, with status `EXPECTED_SOURCE_IDENTITY_PROFILE_NOT_RUNTIME_VERIFIED_BY_THIS_BUILD`.
+- For `build_from_archive`, the runtime `source_identity.parsing_profile` records the actual delimiter/encoding passed to the parser, and IO Guard's verification audit remains separately recorded.
+
+This refinement avoids presenting a synthetic fixture identity as though it were a runtime-verified PHMSA archive. The expected PHMSA digest values retain their prior evidence attribution; this patch did not re-hash them.
+
+**Final post-refinement CI — PASS:**
+- Run `46180265251`: https://github.com/sadtor/TP-Cause/actions/runs/46180265251
+- Tested commit `0e378f7e0e5a9265d578b282096dccb6bbf1f99e`; job `141088002354`; Ubuntu `26.04.1`.
+- Sparse checkout remained limited to the four synthetic-test dependencies with `filter: blob:none`.
+- Command: `python3 -m unittest discover -s tests -p "test_mdm_builder.py" -v`.
+- All 23 tests passed: `Ran 23 tests in 0.369s — OK`; run and job conclusions `success`.
+
+The immediately preceding run `46180254477` failed because the test still asserted the old manifest key name after the deliberate rename to `locked_source_parsing_profile`. The test assertion was updated; the final run above validates the source and tests together.
+
+No post-remediation Termux result has been supplied. All non-authorization restrictions remain unchanged.
