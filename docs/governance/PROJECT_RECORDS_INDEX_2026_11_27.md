@@ -441,3 +441,40 @@ The v4.9 Change Record and lock/identity record document field selection, leakag
 **Recommended next design-only step:** Obtain the official PHMSA **F7100.2 Rev 9-2023 Data Fields PDF** through an explicitly approved source path, then create `docs/layer2/PRIMARY_SET_A_VALIDATOR_SPEC_v1_0.md`. For each of the 33 fields, record exact source page/field identifier, declared type, allowed values/ranges, units, normalization, blank/sentinel semantics, invalid-value behavior, and whether Layer 1 v4.9 records an additional transformation or anomaly rule. Mark unresolved items `EVIDENCE_REQUIRED`; do not infer domains. Reviewer #2 should independently review the completed specification before any validator implementation is considered.
 
 **Governance boundary:** This inventory did not inspect the raw PHMSA ZIP or Layer 1 output artifacts and made no changes to Layer 1. It does not authorize access to the PDF if doing so requires opening the raw archive or a Layer 1 output artifact; it does not authorize real-data MDM materialization or any preprocessing/CV/calibration/conformal/SHAP/model fitting/training. All remain **NOT AUTHORIZED / STOPPED**. G01 Overall and G04 Overall remain **UNRESOLVED**.
+
+
+## 21. Primary Set A Validator Specification v1.0 — Stage 1 Evidence-First Draft (2026-11-29)
+
+**Owner authorization and scope:** Stage 1 was directly authorized on `feat/layer2-mdm-builder-v1`, starting from HEAD `bfb227cfa7449da3395dfd9fc831085e4a17b204`. The branch was verified identical to that base before work began. The work was limited to creating a design-only evidence-first validator specification for the 33 owner-locked Primary Set A fields and recording this source/commit identity. No validator code was implemented.
+
+**Verified public PHMSA Data Fields PDF identity:**
+- Official public ZIP source URL: `https://www.phmsa.dot.gov/sites/phmsa.dot.gov/files/data_statistics/pipeline/incident_gas_transmission_gathering_jan2010_present.zip`
+- PDF member name: `Gas Transmission and Gathering Incident PHMSA F7100.2 Rev 9-2023 Data fields.pdf`
+- Attached file: `phmsa_public_f7100_2_data_fields.pdf`
+- Size: `613271` bytes.
+- SHA-256: `7b44a4b598da94946f414d04398665c6af29c107273b43fe3bd609b9f666a9a7`.
+- Form: PHMSA F 7100.2, Rev. 9/2023; approval printed 9/26/2023; 22 pages.
+- The attached PDF's size and SHA-256 were independently measured/checked against the owner-supplied values. The ZIP itself was not independently downloaded in this work.
+
+**Stage 1 specification artifact:**
+- Path: `docs/layer2/PRIMARY_SET_A_VALIDATOR_SPEC_v1_0.md`
+- Creation commit: `365d89d992d4467888024042cfe370f5efd82bb4`
+- Final blob SHA after creation: `528d29620b2e2817936686bb426cdf1ff1540a57`
+- Status: **STAGE 1 DESIGN DRAFT — EVIDENCE-FIRST; NOT IMPLEMENTATION-READY; PENDING REVIEWER #2 STAGE 2 REVIEW**.
+- The document records all 33 fields in the exact locked order, with archetype, PDF page/question, form-level evidence, blank policy, historical-compatibility disposition, unresolved evidence flags, and a pre-registered Stage 3 serialization-question checklist.
+- It explicitly preserves `ELIGIBLE_BUT_BLANK`, limits validators to nonblank values, does not guess tokens, numeric bounds, state/county vocabularies, or multi-select delimiters, and records the Train-only Stage 3 limitation: observed Train serialization conventions do not establish exhaustive post-2017 vocabulary.
+- `OFF_ACCIDENT_ORIGIN` is explicitly marked `CONTEXTUAL_MAPPING_ONLY` / `EVIDENCE_REQUIRED`: B13 shows the origin choices, but the exact annotated overlay label is not visible in the PDF.
+- `PIR_RADIUS` and separate `NOT_FLAMMABLE_IND`, `WATER_DEPTH` Unknown choice without a separate overlay indicator, and multi-select `RAILROAD_TYPE` / `ROAD_TYPE` are explicitly distinguished.
+
+**Historical crosswalk:** The specification incorporates the previously sampled 2011, 2014, 2020, 2022 and Rev. 9/2023 form comparisons. It labels known changes `HISTORICAL_COMPATIBILITY_UNVERIFIED` and does not claim a complete version census or exact portal-effective dates.
+
+**Evidence boundary:** Only the attached public PHMSA Data Fields PDF was inspected for this Stage 1 work. No PHMSA incident TXT data, public or local, was accessed or materialized. Neither uploaded/local incident archive nor any Layer 1 v4.9 data artifact was accessed. The PDF is a form with annotated field overlays, not a tabular export data dictionary; literal TSV serialization remains unresolved.
+
+**Repository state and verification:**
+- Starting feature-branch HEAD: `bfb227cfa7449da3395dfd9fc831085e4a17b204`.
+- Specification creation commit: `365d89d992d4467888024042cfe370f5efd82bb4`.
+- This index update is a separate commit and follows the specification creation commit.
+- `main` was compared with `534177f7f52895523743399eea30b40f403ad426` and was identical at verification.
+- No merge or PR merge was performed.
+
+**Disposition:** Stage 1 draft committed for Reviewer #2 Stage 2 review. Production-ready validators remain **0/33**. No Stage 3 data audit, validator implementation, real-data MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training is authorized. All downstream ML execution remains **NOT AUTHORIZED / STOPPED**. G01 Overall and G04 Overall remain **UNRESOLVED**.
