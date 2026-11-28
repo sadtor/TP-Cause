@@ -558,3 +558,31 @@ The audit must record each result as one of: directly observed in Train; not obs
 **Repository state at this update:** The feature branch was verified identical to Stage 1 final commit `1d9ed2d52becc10b7ce66b1d76773d32659bb76d` before this index-only update. `main` was independently compared with `534177f7f52895523743399eea30b40f403ad426` and was identical. This Section 22 update is limited to this governance index on `feat/layer2-mdm-builder-v1`; no merge is authorized.
 
 **Current disposition:** Reviewer #2 Stage 2 design review is recorded as Owner-reported PASS. Stage 3 remains **PROPOSED — AWAITING SEPARATE OWNER AUTHORIZATION**. Production validators remain **0/33**. Real-data MDM and all downstream ML execution remain **NOT AUTHORIZED / STOPPED**. G01 Overall and G04 Overall remain **UNRESOLVED**.
+
+
+## 23. Owner Authorization and Read-Only Stage 3 Termux Script (2026-11-29)
+
+**Direct Owner decision:** The Owner expressly accepts whole-member byte access through io_guard.read_verified_zip_member, including complete archive/member integrity verification before parsing. The Owner also expressly accepts the csv.DictReader limitation: all row fields are parsed, while for rows whose IYEAR is outside 2010–2017, only IYEAR is semantically inspected; all other parsed values are used only for structural row-width validation and are not semantically interpreted, aggregated, logged, or retained. This distinguishes whole-member byte access, whole-row parsing, structural validation, and Train-only semantic inspection.
+
+**Authorization scope:** Stage 3 Read-Only Train-Only Serialization Audit is authorized on feat/layer2-mdm-builder-v1, starting from exact HEAD a1b2838d05a60017d3e9f7e4b596e8c26c4f3496. The branch was verified identical to that starting commit immediately before the Stage 3 script was added. main was verified identical to 534177f7f52895523743399eea30b40f403ad426; no change to main, merge, or PR merge is authorized.
+
+**Authorized deliverables created:**
+- scripts/audits/stage3_train_serialization_audit.py
+- Script creation commit: d19ccfa401776d546ee207959cbebb4a32de12bf
+- Script Git blob SHA: 2dff7c43897330a005679cecc81b99913c60cdb1
+- Script is read-only and uses only the standard library plus the repository's existing tp_cause.io_guard and static source-profile/Primary Set A constants from tp_cause.mdm_builder. It does not invoke build_from_archive or write_build.
+
+**Script controls and exact scope:**
+1. Uses the absolute default archive path /sdcard/Download/incident_gas_transmission_gathering_jan2010_present.zip; an alternate absolute path can be supplied with --archive.
+2. Calls io_guard.read_verified_zip_member with the locked PHMSA_SOURCE_PROFILE, including archive size/SHA-256 and exact member name/size/SHA-256, with the IO Guard v1.1 ZIP safety limits (64 MiB member cap; compression ratio 25.0).
+3. Decodes using cp1252 and parses with csv.DictReader(delimiter="TAB", quoting=csv.QUOTE_NONE). It rejects duplicate/missing required headers and inconsistent row widths; no auto-detection, repair, extraction, or MDM Builder entry point is used.
+4. Inspects IYEAR for every parsed row. For non-Train rows, it does not access or semantically inspect any other field value; parsed non-IYEAR values are used only to detect structural row-width problems and then discarded.
+5. For Train rows only (IYEAR 2010–2017), inspects exactly the 33 locked Primary Set A values. It asserts exactly 985 Train rows before printing results.
+6. Retains only aggregate counts/token summaries/numeric format summaries and Train-year counts. It does not retain row records, write files, emit per-row diagnostics, or print raw source rows.
+7. Reports blank/nonblank denominators, exact categorical/binary/state/county token strings with counts and casing/whitespace characteristics, raw multi-select cell patterns and candidate delimiter-character counts without splitting cells, and numeric lexical-format/precision/sign/zero/non-numeric/descriptive-extrema summaries.
+8. REPORT_TYPE, REPORT_NUMBER, CAUSE, CAUSE_DETAILS, root-cause derivatives, NARRATIVE, dates other than IYEAR, G/J/K/I leakage fields, Conditional Set A E7/E8 fields, and NOT_FLAMMABLE_IND are excluded. Consequently, the script does not perform report-type stratification, duplicate-identity checks based on REPORT_NUMBER, or any PIR_RADIUS / NOT_FLAMMABLE_IND relationship analysis. OFF_ACCIDENT_ORIGIN is summarized only as a raw column; its B13 mapping remains provisional.
+9. Any archive/member identity mismatch, unsafe ZIP, parser/schema/row-width problem, invalid IYEAR, or Train count other than 985 stops the audit without printing aggregate results.
+
+**Execution status:** Script committed and source content re-fetched to confirm its Git blob identity. No PHMSA archive was accessed by the assistant; no Stage 3 data audit was executed; no Termux result, script runtime test, synthetic test, or CI run is claimed. The Owner is to run the script locally and return its aggregate stdout for Reviewer #1 and Reviewer #2 review.
+
+**Continuing prohibitions:** No validator implementation; no Stage 4 specification update before review of Stage 3 output; no real-data MDM materialization; no Layer 1 data artifact access; no preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training. G01 Overall and G04 Overall remain UNRESOLVED. main remains locked at 534177f7f52895523743399eea30b40f403ad426; no merge is authorized.
