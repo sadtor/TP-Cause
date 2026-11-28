@@ -1,8 +1,8 @@
 """Fail-closed, standard-library-only I/O boundary for TP-Cause Layer 2."""
 from __future__ import annotations
 
-import hashlib
 import functools
+import hashlib
 import json
 import math
 import os
@@ -112,7 +112,10 @@ def _attach_failure_audit(func):
                 spec = kwargs.get("spec")
                 if spec is None and len(args) > 1 and isinstance(args[1], ExpectedArtifactSpec):
                     spec = args[1]
-                path_value = kwargs.get("configured_path") or kwargs.get("destination_path")
+                path_value = (kwargs.get("configured_path") or kwargs.get("path") or
+                              kwargs.get("destination_path"))
+                if path_value is None and kwargs.get("env_var"):
+                    path_value = os.environ.get(kwargs["env_var"])
                 if path_value is None and args:
                     path_value = args[0]
                 try:
@@ -198,8 +201,8 @@ def resolve_configured_path(*, configured_path: str | os.PathLike[str] | None = 
                             env_var: str | None = None,
                             config_file: str | os.PathLike[str] | None = None,
                             config_key: str | None = None,
-                            repository_root: str | os.PathLike[str] | None = None) -> Path:
-    """Resolve explicit argument > named environment variable > external JSON config."""
+                            repository_root: str | os.PathLike[str] | None = None) -> tuple[Path, IOAuditRecord]:
+    """Resolve a configured path and return it with its structured audit record."""
     selected = configured_path
     if selected is None and env_var:
         env_value = os.environ.get(env_var)
@@ -232,8 +235,10 @@ def resolve_configured_path(*, configured_path: str | os.PathLike[str] | None = 
         selected = payload[config_key]
     if selected is None:
         raise ConfigurationError("no explicit path, environment value, or JSON config value supplied")
-    _, resolved = _resolve_path(selected, repository_root)
-    return resolved
+    configured, resolved = _resolve_path(selected, repository_root)
+    record = _audit("resolve_configured_path", "configured-path", configured, resolved,
+                    details="path resolved; file identity verification remains a separate operation")
+    return resolved, record
 
 
 def _open_regular_readonly(path: Path, expected_size: int | None = None):
@@ -422,7 +427,10 @@ def safe_write_output(destination_path: str | os.PathLike[str], data: bytes, *,
     if not _inside(dest, root) or dest == root:
         raise ProtectedPathError("destination must be strictly beneath allowed_output_root")
     if repository_root is not None:
-        repo = Path(repository_root).expanduser().resolve(strict=True)
+        try:
+            repo = Path(repository_root).expanduser().resolve(strict=True)
+        except OSError as exc:
+            raise ConfigurationError("repository_root cannot be resolved") from exc
         if _inside(dest, repo):
             rel = dest.relative_to(repo)
             if rel.parts and rel.parts[0] in {"01_Raw_Data", "02_Batch_Inputs", "05_Scripts", "docs"}:
