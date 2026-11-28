@@ -539,7 +539,8 @@ def safe_write_output(destination_path: str | os.PathLike[str], data: bytes, *,
     if not use_hard_link:
         required_flags = ("O_WRONLY", "O_CREAT", "O_EXCL", "O_NOFOLLOW")
         missing = [name for name in required_flags
-                   if not isinstance(getattr(os, name, None), int)]
+                   if not isinstance(getattr(os, name, None), int)
+                   or getattr(os, name, 0) <= 0]
         if missing:
             raise AtomicWriteError("exclusive-create strategy unavailable; missing required flags: " + ", ".join(missing))
         flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
