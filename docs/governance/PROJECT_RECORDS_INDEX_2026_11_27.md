@@ -607,7 +607,7 @@ The audit must record each result as one of: directly observed in Train; not obs
 
 **Changed artifacts and commits:**
 - `scripts/audits/stage3_train_serialization_audit.py`: remediation commit `712d05bbc3f6793498414a59a3c094c82120c54c`; blob `9d3b83902164f9ef572cdc92ff384f84ad4fc328`.
-- `tests/test_stage3_train_serialization_audit.py`: synthetic regression tests created in `7f0c658a63d3729e99538e7d4f39e012829a01c6` and extended in the subsequent test commit recorded below.
+- `tests/test_stage3_train_serialization_audit.py`: creation commit `7f0c658a63d3729e99538e7d4f39e012829a01c6`; whitespace-normalized duplicate-header test addition commit `208ba3a40ec65b8c0daca07e3b75483c9e39f9ec`; current blob `0f5114cce0c078f4edd0138af261beb9a18a30d9`.
 - Test coverage includes two unnamed positions, duplicate nonblank names, duplicate `IYEAR`, duplicate Primary Set A names, duplicates revealed after whitespace stripping, whitespace-padded required names, missing required Primary Set A names, exact header width/counts, and short/long ragged rows.
 - Synthetic tests only; no real PHMSA archive is used by these tests.
 
