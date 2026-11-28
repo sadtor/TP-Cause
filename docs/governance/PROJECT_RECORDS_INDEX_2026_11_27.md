@@ -640,3 +640,41 @@ The Owner reports 9 tests executed: 8 passed and 1 failed. The failing test was 
 **Validation status:** The corrected synthetic test suite has **not yet been rerun**. No 9/9 PASS is claimed. The Owner must rerun the same synthetic-only command on the updated branch and provide the complete result. This command does not invoke `run_audit()` and does not access the PHMSA archive. After a reported 9/9 result, Reviewer #2 must independently complete source-level review of both the Stage 3 script and its synthetic test file before any real-data Stage 3 re-execution is considered.
 
 **Continuing stop conditions and prohibitions:** Stage 3 real-data execution remains **STOPPED / BLOCKED**. No PHMSA archive was accessed during this remediation. No change to `src/tp_cause/mdm_builder.py`; no Stage 4 update, validator implementation, real-data MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`; no merge is authorized.
+
+
+## 26. Stage 3 Execution Closure and Stage 4 Documentation-Only Revision (2026-11-29)
+
+**Direct Owner authorization:** The Owner accepted Reviewer #1's Stage 3 output-level audit and Reviewer #2's concurrence, and directly authorized (a) Stage 3 governance closure and (b) a documentation-only Stage 4 revision on `feat/layer2-mdm-builder-v1), starting from `c2039e9265462b9158ca260a7b4c3c3cae124c4c`. `main` was to remain at `534177f7f52895523743399eea30b40f403ad426`; no merge was authorized.
+
+### 26.1 Stage 3 execution closure — Owner-supplied Termux evidence
+
+The following execution identity and results are recorded from the complete JSON stdout supplied by the Owner. Reviewer #1 and Reviewer #2 independently reviewed the aggregate output; this is not a claim that either reviewer independently reran the PHMSA archive read.
+
+- Execution status: `COMPLETED_AGGREGATE_ONLY`.
+- Script commit context: `c2039e92`; Stage 3 script Git blob: `d12e1b0598cd19df4a5c53670b92ac1df05fbef4`.
+- IO Guard v1.1 status: `SUCCESS`. The archive/member identity verification is reported by the IO Guard audit record in the Owner-supplied output; the displayed member SHA-256 is `3dccc17a9c750afc7031e5333437eff325426c35d2d2fe90d3ba9b7f5fc2dc05`, with member size `6,954,199` bytes. The output reports that the expected archive and member identities matched. Reviewer #1 did not independently access the archive.
+- Parser: positional `csv.reader`, tab delimiter, `cp1252`, `csv.QUOTE_NONE`.
+- Header: exactly 623 physical positions; 621 unique nonblank names after stripping; two unnamed positions at physical indices 621 and 622, preserved structurally without invented names.
+- Train selection: exactly 985 records with `IYEAR` 2010–2017. Annual counts: 2010=116; 2011=128; 2012=116; 2013=112; 2014=142; 2015=149; 2016=96; 2017=126.
+- Semantic scope: `IYEAR` was checked for every traversed row; only the 33 locked Primary Set A field positions were semantically inspected for Train rows. Non-Train rows were positionally parsed and width-checked, but their non-`IYEAR` values were not semantically inspected, aggregated, logged, or retained.
+- Retention: aggregate counts, token summaries, and numeric lexical summaries only; no row-level records were retained or emitted. No files were written by the audit.
+
+**Evidence attribution:** Execution metadata, counts, and digest values above are attributed to the Owner-supplied complete Termux JSON stdout. Reviewer #1 performed an output-level audit and issued “PASS with required corrections”; Reviewer #2 concurred with the Stage 3 positional parser remediation and reviewed the aggregate output. These reviews do not constitute an independent archive rerun or expand the Train-only scope.
+
+### 26.2 Stage 4 specification revision
+
+Under the same direct Owner authorization, only the following documentation files were in scope:
+- `docs/governance/PROJECT_RECORDS_INDEX_2026_11_27.md`
+- `docs/layer2/PRIMARY_SET_A_VALIDATOR_SPEC_v1_0.md`
+
+The Stage 4 specification revision:
+1. Locks preservation of raw `QUOTE_NONE` serialized cell strings, including literal outer quote characters; no silent quote stripping, splitting, trimming, or normalization.
+2. Corrects `ON_OFF_SHORE` to `SINGLE_SELECT_ENUM` (`ONSHORE`, `OFFSHORE`) and the four crossing indicator columns to `CHECKBOX_IND` (`YES` or blank; blank is never inferred as `NO`).
+3. Records Train observations for all 33 fields and explicitly corrects `LANDFILL GAS` as observed once.
+4. Records `WATER_DEPTH` literal `UNKNOWN` as a distinct nonblank serialized exception; `MOP_PSIG` numeric zero as observed data, not a sentinel; `DETERMINATION_METHOD` tokens `METHOD1`/`METHOD2`; `OCS_TYPE` token `OCS-GULF OF MEXICO`; and `OFFSHORE_COUNTY_NAME` as unstandardized free text.
+5. Preserves aggregate-only non-inference caveats for `COULD_BE_HCA`/`DETERMINATION_METHOD`, `ON_OFF_SHORE`/`OFF_ACCIDENT_ORIGIN`, the missing exact `OFF_ACCIDENT_ORIGIN` PDF overlay, and the excluded `NOT_FLAMMABLE_IND` relationship.
+6. Retains `EVIDENCE_REQUIRED` and `HISTORICAL_COMPATIBILITY_UNVERIFIED` for Train-unobserved categories, `CROSSING_100_FEET`, multi-select delimiter/ordering/escaping, numeric bounds/precision/sentinels, complete state-code vocabularies, and historical/report-type compatibility.
+
+**Stage 4 scope exclusions:** No validator code or tests; no change to `src/tp_cause/mdm_builder.py); no real-data MDM materialization; no preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training. The 623/621 positional-header remediation for `mdm_builder.py` remains a separate future authorization. G01 Overall and G04 Overall remain **UNRESOLVED**.
+
+**Commit identities:** Stage 4 specification update commit: `3faa14d31ebd75a1c8912ad65a6ff16e99390dd1`; resulting spec blob: `f991afdb3435368f50fc7390939022f965808238`. The governance index closure update is recorded in the subsequent commit. No merge was performed; `main` remains locked at the specified SHA.
