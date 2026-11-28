@@ -49,8 +49,9 @@ class TestStage3PositionalHeaderContract(unittest.TestCase):
             stage3.validate_header(header)
 
     def test_duplicate_after_header_whitespace_stripping_is_rejected(self):
-        header = synthetic_header()
-        header[header.index("IYEAR")] = " IYEAR "
+        # Preserve the original IYEAR and create a second physical name that
+        # normalizes to IYEAR only after the validator strips whitespace.
+        header = replace_synthetic_name(synthetic_header(), " IYEAR ")
         with self.assertRaisesRegex(RuntimeError, "duplicate nonblank"):
             stage3.validate_header(header)
 
