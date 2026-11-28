@@ -93,3 +93,28 @@ The manifest explicitly states that candidate relationships do not certify execu
 **Synthetic acceptance tests added:** tab-delimited CP1252 ZIP ingestion; manifest parser/provenance fields; strict rejection when one all-blank Primary Set A field lacks a callable validator; independent Test_1 and Test_2 partition-count mismatch rejection; structural-N/A override rejection before row iteration; and strict parser-profile override rejection. Tests remain synthetic-only.
 
 **Continuing gate:** Synthetic passage does not establish that production validators are correct, nor does it authorize real-data MDM materialization. All real-data and downstream ML restrictions in Sections 1 and 5 remain in force. `main` remains unchanged; no merge or PR merge is authorized.
+
+## 8. Remediation synthetic CI result (2026-11-28)
+
+**Final scope-restricted Linux synthetic run — PASS:**
+- GitHub Actions run: `46180098877`
+- Run URL: https://github.com/sadtor/TP-Cause/actions/runs/46180098877
+- Branch: `feat/layer2-mdm-builder-v1`
+- Tested commit: `c214c58aeba962dcc2757ec354bdbd6cf40257b5`
+- Job ID: `141087487899`; job conclusion: `success`
+- Runner: Ubuntu `26.04.1`
+- Checkout: `filter: blob:none`; sparse paths limited to the canonical class map, IO Guard, MDM Builder, and synthetic test file.
+- Command: `python3 -m unittest discover -s tests -p "test_mdm_builder.py" -v`
+- Result: all 23 tests marked `ok`; `Ran 23 tests in 0.591s — OK`.
+
+The final run includes the new T17 CP1252/tab-delimited ZIP test, T18 all-33-validator registration test, T19/T20 independent Test_1/Test_2 count-mismatch tests, T21 early structural-N/A rejection test, and T22 strict parser-profile test.
+
+**Earlier failed attempts — retained transparently:** Runs `46179925930`, `46179967618`, `46179984452`, and `46180095334` failed during integration. Retrieved logs identified implementation/test-fixture defects: the missing `pathlib.Path` import after switching to path joining; incorrect double-escaped tab/newline literals in the synthetic TSV fixture; and an explicit `unittest.mock` import requirement. These were corrected in subsequent branch commits. The final successful run above is the acceptance evidence; the failed attempts are not reclassified as passes.
+
+**Termux status:** No post-remediation Termux execution result has yet been supplied by the Owner. The earlier 18/18 Termux result applies to the pre-remediation implementation only.
+
+**Interpretation:** This closes the authorized Linux synthetic regression gate for the current source/test commit. It is not production-domain validation and does not authorize real-data use.
+
+**Remaining separate prerequisite:** Production validators for all 33 Primary Set A fields must be specified and evidenced against the authoritative PHMSA F7100.2 schema and approved Layer 1 material. Registration of fixture/caller-supplied callables is not proof of correct field-domain semantics.
+
+**Governance boundary — unchanged:** No raw PHMSA archive or Layer 1 output artifact was accessed; `main` remains unchanged; no merge or PR merge occurred; real-data MDM materialization and all downstream ML steps remain `NOT AUTHORIZED / STOPPED`; G01 Overall and G04 Overall remain `UNRESOLVED`.
