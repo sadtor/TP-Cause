@@ -58,7 +58,10 @@ class TestIOGuardAcceptance(unittest.TestCase):
 
     def test_T01_explicit_config_resolves(self):
         p = self.put(self.external / "a.bin")
-        self.assertEqual(g.resolve_configured_path(configured_path=p), p)
+        resolved, record = g.resolve_configured_path(configured_path=p)
+        self.assertEqual(resolved, p)
+        self.assertEqual(record.status, "SUCCESS")
+        self.assertEqual(record.operation, "resolve_configured_path")
 
     def test_T02_missing_config_fails_without_cwd_fallback(self):
         with self.assertRaises(g.ConfigurationError):
@@ -76,13 +79,13 @@ class TestIOGuardAcceptance(unittest.TestCase):
         cfg = self.external / "cfg.json"
         cfg.write_text(json.dumps({"source": str(json_path)}), encoding="utf-8")
         with mock.patch.dict(os.environ, {"TP_SOURCE": str(env)}):
-            self.assertEqual(g.resolve_configured_path(configured_path=arg, env_var="TP_SOURCE", config_file=cfg, config_key="source"), arg)
-            self.assertEqual(g.resolve_configured_path(env_var="TP_SOURCE", config_file=cfg, config_key="source"), env)
-        self.assertEqual(g.resolve_configured_path(config_file=cfg, config_key="source"), json_path)
+            self.assertEqual(g.resolve_configured_path(configured_path=arg, env_var="TP_SOURCE", config_file=cfg, config_key="source")[0], arg)
+            self.assertEqual(g.resolve_configured_path(env_var="TP_SOURCE", config_file=cfg, config_key="source")[0], env)
+        self.assertEqual(g.resolve_configured_path(config_file=cfg, config_key="source")[0], json_path)
 
     def test_T05_repository_regular_file_resolves(self):
         p = self.put(self.repo / "data.bin")
-        self.assertEqual(g.resolve_configured_path(configured_path=p, repository_root=self.repo), p)
+        self.assertEqual(g.resolve_configured_path(configured_path=p, repository_root=self.repo)[0], p)
 
     def test_T06_in_repository_symlink_is_rejected(self):
         target = self.put(self.repo / "real.bin")
@@ -101,7 +104,7 @@ class TestIOGuardAcceptance(unittest.TestCase):
         target = self.put(self.external / "target.bin")
         link = self.external / "alias.bin"
         link.symlink_to(target)
-        self.assertEqual(g.resolve_configured_path(configured_path=link, repository_root=self.repo), target)
+        self.assertEqual(g.resolve_configured_path(configured_path=link, repository_root=self.repo)[0], target)
 
     def test_T09_external_symlink_back_into_repository_is_rejected(self):
         target = self.put(self.repo / "inside.bin")
