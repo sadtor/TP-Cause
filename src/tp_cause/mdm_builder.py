@@ -315,7 +315,7 @@ def _parse_positional_source(text: str) -> tuple[list[str], list[dict[str, str]]
     """
     reader = csv.reader(
         io.StringIO(text, newline=""),
-        delimiter="\\t",
+        delimiter="\t",
         quoting=csv.QUOTE_NONE,
     )
     try:
