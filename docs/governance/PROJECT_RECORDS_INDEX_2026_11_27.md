@@ -478,3 +478,83 @@ The v4.9 Change Record and lock/identity record document field selection, leakag
 - No merge or PR merge was performed.
 
 **Disposition:** Stage 1 draft committed for Reviewer #2 Stage 2 review. Production-ready validators remain **0/33**. No Stage 3 data audit, validator implementation, real-data MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training is authorized. All downstream ML execution remains **NOT AUTHORIZED / STOPPED**. G01 Overall and G04 Overall remain **UNRESOLVED**.
+
+## 22. Primary Set A Validator Specification — Stage 2 Review and Proposed Stage 3 Boundary (2026-11-29)
+
+### 22.1 Reviewer #2 Stage 2 disposition
+
+**Owner-reported independent review result:** The Owner reports that Reviewer #2 completed the independent line-by-line Stage 2 technical review of `docs/layer2/PRIMARY_SET_A_VALIDATOR_SPEC_v1_0.md`, blob `528d29620b2e2817936686bb426cdf1ff1540a57`, associated with Stage 1 commit `1d9ed2d52becc10b7ce66b1d76773d32659bb76d), and issued:
+
+**`PASS — STAGE 2 DESIGN REVIEW COMPLETE`**  
+**Reported findings:** No Stage 1 edits required.
+
+This index records the verdict as Owner-reported review evidence; the independent review artifact or detailed Reviewer #2 comments were not separately retrieved in this update. The Stage 2 PASS closes review of the design draft only. It does not certify production validators, authorize Stage 3 data access, or authorize implementation.
+
+### 22.2 Stage 3 proposal — purpose and exact scope
+
+**Status: PROPOSED FOR OWNER REVIEW — NOT AUTHORIZED / NOT EXECUTED.**
+
+Purpose: perform a read-only, descriptive audit of observed source serialization conventions in the locked Train partition only, to answer the pre-registered questions in Section 4 of `PRIMARY_SET_A_VALIDATOR_SPEC_v1_0.md`. This is not a domain-validation exercise and must not promote observed values or extrema into exhaustive accepted domains or numeric bounds.
+
+**Proposed row scope:**
+- Filter condition: `IYEAR >= 2010 AND IYEAR <= 2017`.
+- Expected selected record count: exactly **985**, matching the owner-locked Train partition count. A mismatch is a hard stop; do not broaden, repair, or silently reselect the partition.
+- Include all Train rows without filtering on `CAUSE`, report outcome, narrative, report subtype, or feature value.
+- Do not inspect or retain any non-Train row's field values. Non-Train rows may be traversed only to locate the Train rows, as explained in the byte-access limitation below.
+
+**Proposed value-column scope — exactly the 33 locked Primary Set A fields:**
+
+`COMMODITY_RELEASED_TYPE`, `ON_OFF_SHORE`, `ONSHORE_STATE_ABBREVIATION`, `FEDERAL`, `LOCATION_TYPE`, `CROSSING`, `BRIDGE_CROSSING_IND`, `BRIDGE_TYPE`, `RAILROAD_CROSSING_IND`, `RAILROAD_TYPE`, `ROAD_CROSSING_IND`, `ROAD_TYPE`, `WATER_CROSSING_IND`, `WATER_TYPE`, `WATER_DEPTH`, `WATER_SUBTYPE`, `CROSSING_100_FEET`, `OFF_WATER_DEPTH`, `OFF_ACCIDENT_ORIGIN`, `OFFSHORE_STATE_ABBREVIATION`, `OFFSHORE_COUNTY_NAME`, `OCS_TYPE`, `OFF_AREA_ACCIDENT_TYPE`, `PIPE_FACILITY_TYPE`, `SYSTEM_PART_INVOLVED`, `CLASS_LOCATION_TYPE`, `COULD_BE_HCA`, `DETERMINATION_METHOD`, `PIR_RADIUS`, `MOP_PSIG`, `PRESSURE_RESTRICTION_IND`, `PIPELINE_FUNCTION`, `SCADA_IN_PLACE_IND`.
+
+**Required partition/parser metadata:**
+- `IYEAR`: required to select the Train rows; inspect this field for every traversed record.
+- `REPORT_TYPE`: proposed as audit-only stratification metadata, solely to describe whether observed serialization differs across report types within Train. It is not a feature and must not enter the MDM. If the Owner does not approve this additional metadata column, omit report-type comparisons and record that the Stage 3 checklist item concerning original versus supplemental/final reports remains unresolved.
+
+**Explicitly excluded columns and content:**
+- No `CAUSE`, `CAUSE_DETAILS`, root-cause derivatives, `NARRATIVE`, identifiers such as `REPORT_NUMBER`, timestamps/dates other than `IYEAR`, or any G/J/K/I-prefix leakage/post-event fields may be inspected as values, used for filtering, or retained.
+- `NOT_FLAMMABLE_IND` is outside Primary Set A and is not included in this proposal. Consequently, the audit will not test its row-level relationship with `PIR_RADIUS`; that question remains unresolved unless separately authorized.
+- No E7/E8 Conditional Set A parents or children, and no other non-Primary-Set-A feature fields, may be added.
+- `OFF_ACCIDENT_ORIGIN` may be summarized as a raw source column if present, but this audit cannot cure the missing annotated overlay or independently establish its B13 semantic mapping.
+
+### 22.3 Source, I/O, and parser controls proposed
+
+1. Use only the official public PHMSA archive source and the exact root-level member `incident_gas_transmission_gathering_jan2010_present.txt`. Do not use either uploaded/local incident archive.
+2. Use the existing IO Guard v1.1 contract and `io_guard.read_verified_zip_member` for source/archive identity, exact member selection, ZIP safety limits, same-open-file-object verification, and in-memory member reading. Do not extract the member to disk.
+3. Apply the locked Layer 1 v4.9 parser profile exactly: tab delimiter (`\t`), `cp1252` decoding, and `csv.QUOTE_NONE`. Do not infer or auto-detect an alternate delimiter, encoding, quoting mode, or malformed-row repair.
+4. Verify the header contains each of the 33 exact locked column names and `IYEAR`; verify `REPORT_TYPE` only if its optional audit-only use is approved. Reject duplicate/missing required headers and inconsistent row widths. Any parser/profile/schema failure is terminal.
+5. Keep the audit read-only. Do not invoke `mdm_builder.build_from_archive` or `write_build`, because those are MDM Builder operations and this proposal does not authorize MDM construction or output materialization.
+6. Do not write source rows, extracted member bytes, row-level records, or per-incident diagnostics to disk, Git, CI artifacts, or logs. Keep only the minimum aggregate audit results in an Owner-approved external output location, or display them for review without persisting them.
+
+### 22.4 Critical byte-access limitation — explicit Owner decision required
+
+The current IO Guard API `read_verified_zip_member` returns the verified member as a complete in-memory byte string. Therefore, using the required API entails reading the complete TXT member's bytes, including bytes encoding post-2017 records, before the parser can select Train rows.
+
+A parser can restrict **semantic field-value inspection and retention** to the 985 Train records: traverse records to obtain `IYEAR`, then access only the 33 Primary Set A values (and approved `REPORT_TYPE`) for rows with `IYEAR` 2010–2017; discard other row values without logging or retaining them. However, this is not a claim that post-2017 bytes are never read or that non-Train records are never traversed/tokenized.
+
+If the Owner's intended prohibition means that no post-2017 bytes may be read at all, this Stage 3 proposal is incompatible with the required whole-member IO Guard API and must STOP pending a separately reviewed, approved streaming design. Do not bypass IO Guard or silently reinterpret the restriction.
+
+### 22.5 Pre-registered audit outputs and interpretation
+
+For each of the 33 fields, report only aggregate, non-row-level evidence sufficient to answer the registered checklist:
+- nonblank and blank counts, preserving the distinction between empty source cells and literal nonblank tokens;
+- exact observed categorical/binary/checkbox token strings with counts, including visible whitespace/control-character distinctions in an escaped representation;
+- for multi-select fields, observed raw cell patterns and candidate delimiters/ordering only where directly supported by observed cells; do not normalize or split speculatively;
+- for numeric fields, observed lexical formats, decimal precision patterns, zero/negative/non-numeric token counts, and descriptive Train-only minima/maxima; do not declare permissible ranges or sentinel semantics from observation alone;
+- for state fields, exact observed tokens and counts; for county/parish, aggregate text-format characteristics without declaring a complete geographic vocabulary;
+- where approved, cross-tabulate aggregate token counts by `REPORT_TYPE`, without exposing incident-level rows.
+
+Report the denominator and number of blanks for every field. Do not convert blank to `NO`, zero, `N/A`, or `Unknown`. Do not infer unchecked-checkbox semantics from blanks. Preserve `ELIGIBLE_BUT_BLANK` in any later design mapping.
+
+The audit must record each result as one of: directly observed in Train; not observed in Train; unresolved; or blocked by source/schema ambiguity. Absence from Train is not evidence of invalidity. Observed Train categories are not an exhaustive post-2017 vocabulary. Observed numeric extrema are not valid bounds.
+
+### 22.6 Stop conditions, deliverables, and continuing prohibitions
+
+**Immediate stop conditions:** source/member identity or digest mismatch; unsafe ZIP/member profile; missing/duplicate locked header; parser profile mismatch; row-width inconsistency; invalid/unparseable `IYEAR`; selected Train count other than 985; unexpected duplicate or conflicting partition identity; any need to inspect excluded field values; or any request to expand beyond the approved columns/rows.
+
+**Proposed deliverables after separate Stage 3 authorization:** a concise read-only audit record containing source identity and IO Guard audit metadata, parser profile, Train row-count reconciliation, per-field aggregate serialization observations, unresolved questions, and explicit limits. No raw row export, MDM, validator implementation, or model artifact.
+
+**Not authorized by this proposal:** Stage 3 execution or data access; validator code or implementation; real-data MDM materialization; preprocessing/encoding/imputation; CV; model selection/fitting/training; probability calibration; conformal fitting or prediction; SHAP; access to Validation, Test_1, Test_2, or Partial_2026 field values; raw archive extraction; changes to Layer 1 or source data; CI execution; changes to `main`; merge or PR merge.
+
+**Repository state at this update:** The feature branch was verified identical to Stage 1 final commit `1d9ed2d52becc10b7ce66b1d76773d32659bb76d` before this index-only update. `main` was independently compared with `534177f7f52895523743399eea30b40f403ad426` and was identical. This Section 22 update is limited to this governance index on `feat/layer2-mdm-builder-v1`; no merge is authorized.
+
+**Current disposition:** Reviewer #2 Stage 2 design review is recorded as Owner-reported PASS. Stage 3 remains **PROPOSED — AWAITING SEPARATE OWNER AUTHORIZATION**. Production validators remain **0/33**. Real-data MDM and all downstream ML execution remain **NOT AUTHORIZED / STOPPED**. G01 Overall and G04 Overall remain **UNRESOLVED**.
