@@ -1,4 +1,4 @@
-# TP-Cause — Project Governance & Audit Records Index (2026-11-27)
+- `docs/layer2/IO_GUARD_CONTRACT_v1_0.md` — `FINAL DESIGN CONTRACT — REVIEWER #2 TECHNICAL REVIEW ACCEPTED — DESIGN ONLY; IMPLEMENTATION NOT AUTHORIZED`\n# TP-Cause — Project Governance & Audit Records Index (2026-11-27)
 
 **Document Status:** CONSOLIDATION INDEX — GOVERNANCE RECORD ONLY  
 **Base Commit:** `57d459f67a5759883292b0a5c2864436d5224ccd` (`docs/layer2-approved-spec-v1`)  
@@ -85,3 +85,13 @@ Per `Raw Data Policy v1.0`, raw PHMSA archives and untracked root ZIPs (`inciden
 `docs/governance/METHODOLOGY_DECISIONS_L2_v1_0.md` records the owner-approved exact eight-class CAUSE mapping and fixed class indices, Train-only temporal-OOF calibration protocol, Split/Mondrian conformal quantile and support labels, RAPS/ACI restrictions, model-specific SHAP output spaces, and the standard-library-only Layer 2 I/O guard architecture.
 
 The addendum explicitly amends the specified calibration and SHAP clauses of the parent Layer 2 specification; all other temporal and feature-governance decisions remain unchanged. It does not authorize MDM, fitting, CV execution, calibration fitting, conformal score fitting, SHAP computation, or training. G01 and G04 Overall remain UNRESOLVED.
+
+## 8. IO Guard Contract v1.0 — Design Only
+
+`docs/layer2/IO_GUARD_CONTRACT_v1_0.md` records the final design-only I/O boundary: generic artifact identity specifications, fail-closed path and symlink rules, same-open-file-object ZIP verification, exact in-memory member validation, and atomic no-replace output publication with an explicit `allowed_output_root`.
+
+The contract sets defensive ZIP limits of 64 MiB maximum member size and 25.0 maximum member compression ratio. The ratio is defined using ZIP member metadata (`file_size / compress_size`); whole-archive-size divisions are not treated as member compression ratios. The exact raw PHMSA TXT member path remains unestablished in the ENV-01 evidence and must be obtained from an authoritative record before a future member-read call.
+
+Layer 2 output directories are restricted to a local POSIX filesystem supporting the required no-replace hard-link operation; Android shared/FUSE storage is excluded. Unsupported filesystems must fail closed.
+
+This is a documentation/design record only. It does not authorize `io_guard.py` implementation or execution, source-archive inspection, MDM materialization, preprocessing, CV, fitting, calibration, conformal fitting, SHAP, or training. G01 Overall and G04 Overall remain UNRESOLVED; Training remains STOPPED; Empirical Validation remains PENDING.
