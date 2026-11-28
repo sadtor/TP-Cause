@@ -82,7 +82,48 @@ PHMSA_SOURCE_PROFILE = {
     "member_name_and_size_evidence": "Owner-supplied read-only Termux zipfile -l output, 2026-11-28",
 }
 
-EXPECTED_PARTITION_COUNTS = {"Train": 985, "Validation": 377, "Partial_2026": 88}
+EXPECTED_PARTITION_COUNTS = {
+    "Train": 985,
+    "Validation": 377,
+    "Test_1": 247,
+    "Test_2": 374,
+    "Partial_2026": 88,
+}
+
+# Locked Layer 1 v4.9 parser contract: cp1252 decoding and raw tab-separated
+# fields with quoting disabled. Source: 05_Scripts/reconcile_layer1_unified_v4_9.py.
+SOURCE_PARSE_PROFILE = {
+    "delimiter": "\t",
+    "encoding": "cp1252",
+    "quoting": "QUOTE_NONE",
+    "source": "Layer 1 v4.9 raw-source parser",
+}
+
+# Provenance is static schema lineage; runtime archive verification remains separate.
+LAYER1_V49_PROVENANCE = {
+    "lock_branch": "feature/layer1-v4.9",
+    "lock_commit": "fa77d4241a8beed51adc2fe28608af1f7bcebe8f",
+    "lock_tag": "layer1-v4.9-locked",
+    "primary_validation": {
+        "run_id": "45978643082",
+        "artifact_id": "15187903466",
+        "artifact_name": "tp-cause-v4-9-full-layer1-validation",
+        "run_commit": "4e48074fdd463fb6fe4651eb482049eeb59f6edb",
+        "artifact_zip_sha256": "7c1984257f136f84bf641c772f6352703dd603d8c49822ca957eef5b7370a236",
+        "manifest_sha256": "b857dae5b2e7e0cb57e6c9c43c8f360b03b44e0fcb5193664741f6bcae2dab97",
+        "matrix_file": "layer1_unified_feature_matrix_621.csv",
+        "matrix_sha256": "f8f546acd5166d678c8ba7a66f2de2fada6ebca1aa50d04f553d935fcd0a3b68",
+    },
+    "follow_up_validation": {
+        "run_id": "45981924857",
+        "artifact_id": "15190106341",
+        "run_commit": "c14ee2e3d59fd27ed387d359e932630469b6e8ec",
+        "artifact_zip_sha256": "f0967e7862fc5d7b6834b63d99c7e5f117f8faede460d0c6bd6f242c701f7e70",
+        "manifest_sha256": "bf16eb732526aacc642e46f053626fabd8465135b52650f31435c61a41237f54",
+        "matrix_sha256": "f8f546acd5166d678c8ba7a66f2de2fada6ebca1aa50d04f553d935fcd0a3b68",
+    },
+}
+CONDITIONAL_SET_A_GATE_POLICY_VERSION = "LAYER1_V4_9_E7_E8_CANDIDATE_RELATIONSHIPS_ONLY"
 
 PARTITIONS = {
     "Train": (2010, 2017),
@@ -288,6 +329,27 @@ def build_from_rows(
     if strict_source_profile and len(columns) != 621:
         raise SchemaLockError(f"strict PHMSA source profile requires 621 named columns; observed {len(columns)}")
 
+    validator_map = dict(validators or {})
+    if strict_source_profile:
+        missing_validators = [
+            field for field in PRIMARY_SET_A if not callable(validator_map.get(field))
+        ]
+        if missing_validators:
+            raise MissingnessError(
+                "strict source profile requires callable validators for all 33 Primary Set A fields; "
+                "missing or non-callable: " + ", ".join(missing_validators)
+            )
+
+    structural = {
+        key: tuple(fields)
+        for key, fields in (structural_na_by_key or {}).items()
+    }
+    for key, fields in structural.items():
+        if fields:
+            raise MissingnessError(
+                f"no approved Primary Set A structural-N/A rule is registered for row {key}: {sorted(fields)}"
+            )
+
     class_lookup, class_map_bytes = validate_class_index_map(class_index_map)
     if not isinstance(source_identity, Mapping) or not source_identity:
         raise MDMBuilderError("source_identity must be a non-empty provenance mapping")
@@ -305,8 +367,6 @@ def build_from_rows(
     pipeline_values: list[object] = []
     target_counts = {raw: 0 for raw in class_lookup}
 
-    structural = structural_na_by_key or {}
-    validator_map = validators or {}
     for row_number, row in enumerate(materialized_rows, start=1):
         if not required.issubset(row):
             raise SchemaLockError(f"row {row_number} does not contain all required fields")
@@ -352,15 +412,9 @@ def build_from_rows(
                     f"strict source partition {name} requires {expected_count} rows; observed {observed_count}"
                 )
 
-    for key, fields in structural.items():
+    for key in structural:
         if key not in seen_keys:
             raise MissingnessError(f"structural-N/A override references unknown REPORT_NUMBER: {key}")
-        # No Primary Set A structural-N/A rule is currently locked. Do not let a caller
-        # manufacture STRUCTURAL_NOT_APPLICABLE states without a future versioned rule.
-        if fields:
-            raise MissingnessError(
-                f"no approved Primary Set A structural-N/A rule is registered for row {key}: {sorted(fields)}"
-            )
 
     target_headers = ["REPORT_NUMBER", "IYEAR", "PARTITION", "CAUSE_RAW", "CAUSE_ID", "CAUSE_INDEX"]
     primary_headers = target_headers + list(PRIMARY_SET_A)
@@ -449,12 +503,30 @@ def build_from_rows(
         "build_scope": "synthetic_testable_deterministic_schema_and_row_build_only",
         "source_identity": dict(source_identity),
         "source_schema": {"named_column_count": len(columns), "ordered_columns_sha256": schema_digest},
+        "source_parsing_profile": dict(SOURCE_PARSE_PROFILE),
         "row_grain": "one selected analysis record per unique REPORT_NUMBER; no deduplication performed",
         "row_count": len(materialized_rows),
         "feature_sets": {
             "Primary_Set_A": list(PRIMARY_SET_A),
             "Conditional_Set_A_excluded": list(CONDITIONAL_SET_A),
         },
+        "conditional_set_a_gate_policy_version": CONDITIONAL_SET_A_GATE_POLICY_VERSION,
+        "conditional_set_a_gate_policy": {
+            "status": "CANDIDATE_RELATIONSHIPS_ONLY_NOT_EXECUTABLE",
+            "candidate_fields": list(CONDITIONAL_SET_A),
+            "candidate_parent_child_relationships": {
+                "E7_parent": "INTERNAL_INSPECTION_IND",
+                "E7_children": list(E7_CHILDREN),
+                "E8_parent": "OPERATION_COMPLICATIONS_IND",
+                "E8_children": list(E8_CHILDREN),
+            },
+            "note": (
+                "Layer 1 v4.9 records candidate parent-child relationships; this manifest does not "
+                "certify executable gate definitions, normalized parent values, or anomaly resolutions. "
+                "Conditional Set A remains excluded from the Primary Set A build."
+            ),
+        },
+        "layer1_v4_9_source_artifact_provenance": LAYER1_V49_PROVENANCE,
         "target": {
             "field": "CAUSE", "mapping_version": class_index_map["mapping_version"],
             "class_index_map_sha256": _sha256(class_map_bytes),
@@ -484,11 +556,25 @@ def build_from_archive(
     archive_spec: io_guard.ExpectedArtifactSpec,
     repository_root: str,
     class_index_map: Mapping[str, object],
+    delimiter: str = SOURCE_PARSE_PROFILE["delimiter"],
+    encoding: str = SOURCE_PARSE_PROFILE["encoding"],
     validators: Mapping[str, Callable[[object], bool]] | None = None,
     reference_categories: Mapping[str, Iterable[str]] | None = None,
     strict_source_profile: bool = True,
 ) -> MDMBuildResult:
     """Future real-source entry point. Calling it is separately unauthorized at present."""
+    if not isinstance(delimiter, str) or len(delimiter) != 1:
+        raise MDMBuilderError("delimiter must be exactly one character")
+    if not isinstance(encoding, str) or not encoding.strip():
+        raise MDMBuilderError("encoding must be a non-empty codec name")
+    if strict_source_profile and (
+        delimiter != SOURCE_PARSE_PROFILE["delimiter"]
+        or encoding.lower().replace("_", "-") != SOURCE_PARSE_PROFILE["encoding"]
+    ):
+        raise MDMBuilderError(
+            "strict source profile requires the locked Layer 1 v4.9 delimiter and encoding "
+            f"({SOURCE_PARSE_PROFILE['delimiter']!r}, {SOURCE_PARSE_PROFILE['encoding']})"
+        )
     if strict_source_profile:
         expected = PHMSA_SOURCE_PROFILE
         observed = (archive_spec.artifact_name, archive_spec.expected_size_bytes,
@@ -502,8 +588,15 @@ def build_from_archive(
     member_bytes, audit = io_guard.read_verified_zip_member(
         archive_path, archive_spec, repository_root=repository_root
     )
-    text = member_bytes.decode("utf-8-sig")
-    reader = csv.DictReader(io.StringIO(text, newline=""))
+    try:
+        text = member_bytes.decode(encoding)
+    except UnicodeDecodeError as exc:
+        raise SchemaLockError(f"source member cannot be decoded using locked encoding {encoding!r}") from exc
+    reader = csv.DictReader(
+        io.StringIO(text, newline=""),
+        delimiter=delimiter,
+        quoting=csv.QUOTE_NONE,
+    )
     if reader.fieldnames is None:
         raise SchemaLockError("CSV member has no header")
     rows = list(reader)
@@ -515,6 +608,12 @@ def build_from_archive(
         "member_name": archive_spec.member_name,
         "member_size_bytes": archive_spec.member_size_bytes,
         "member_sha256": archive_spec.member_sha256,
+        "parsing_profile": {
+            "delimiter": delimiter,
+            "encoding": encoding,
+            "quoting": "QUOTE_NONE",
+            "profile_source": SOURCE_PARSE_PROFILE["source"],
+        },
         "verification": "IO Guard v1.1 read_verified_zip_member",
         "verification_audit": {
             "operation": audit.operation,
@@ -542,7 +641,7 @@ def write_build(
     """Write all artifacts beneath a pre-existing external output root via IO Guard only."""
     records = {}
     for name, payload in result.artifacts.items():
-        destination = output_root.rstrip("/") + "/" + name
+        destination = str(Path(output_root) / name)
         records[name] = io_guard.safe_write_output(
             destination, payload, allowed_output_root=output_root,
             repository_root=repository_root
