@@ -123,3 +123,29 @@ This authorization does not permit reading, modifying, or otherwise touching the
 MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and Training remain **NOT AUTHORIZED / STOPPED**. G01 Overall and G04 Overall remain **UNRESOLVED**. Passing synthetic IO Guard tests does not establish G01 passage or authorize analytical execution.
 
 **Review handoff:** After implementation and synthetic tests, report commit hashes, exact changed-file inventory, test results, and implementation summary for independent Reviewer #2 review. No MDM materialization may begin on the basis of this authorization or test report alone.
+
+
+## 10. IO Guard Implementation and Synthetic Acceptance Test Record (2026-11-28)
+
+**Implementation branch:** `feat/layer2-io-guard-v1`  
+**Exact base:** `95d84820c2494a5dbb0d910eaf5030472cc4da07`  
+**Implementation commit:** `05c7fbd094e3fb4965c6cc11182baea039cdcc59` — `src/tp_cause/io_guard.py`  
+**Test-suite commit:** `246523eb057689d1560ceeeadf26b369f5d89db4` — `tests/test_io_guard.py`
+
+| File | Git blob SHA | SHA-256 |
+|---|---|---|
+| `src/tp_cause/io_guard.py` | `43be88de25dd0d1072ead6ed072f35d20eb401c4` | `f99841ab2f25d0150af2cebdbd5b2a99644ec3efd7a9bbb650f8f1ca999faa19` |
+| `tests/test_io_guard.py` | `234e483f792d24c7a1bb669e4f83af6534dd1f06` | `5644b2d61a4dc25956cacdbd2e7a32260fb5c28aae344aeac54bccec192e96e8` |
+
+**Test result:** `30 passed / 30 total; 0 failed; 0 skipped`.  
+**Execution command:** `python -m unittest discover -s /tmp/tp_cause_guard_work/tests -v`  
+**Runtime:** Python `3.13.5`; Linux `x86_64`; temporary test filesystem reported as `overlay`.  
+**Fixture isolation:** Every test created its own `TemporaryDirectory(prefix="tp-cause-io-guard-")`. All files and ZIPs were synthetic. No PHMSA archive, Layer 1 v4.9 artifact, production manifest, or repository symlink was read or modified. No GitHub Actions/CI run is claimed.
+
+**Synthetic edge-case notes:** T10 used synthetic directory/FIFO/socket objects and mocked character-device metadata without opening a real device node. T20 intentionally created duplicate ZIP member names. T23 used patched synthetic ZIP central-directory metadata to exercise the 64 MiB cap without allocating a 64 MiB fixture. T24 used synthetic highly compressible content. T29 simulated a destination-creation race at the hard-link boundary. T30 simulated an unsupported hard-link primitive. These tests establish only the tested local synthetic behaviors; they do not establish G01 or G04 passage.
+
+**Implementation summary:** Standard-library-only immutable artifact/audit records; typed fail-closed exceptions; explicit argument/environment/JSON path precedence; repository symlink-component checks and external-symlink restrictions; regular-file descriptor verification with bounded SHA-256 streaming and observable metadata rechecks; same-open-file-object ZIP identity/member validation; exact duplicate-safe member selection; ZIP member size and `file_size / compress_size` ratio limits; in-memory member reads; and atomic hard-link no-replace output publication with final-object verification. The resolver returns the resolved `Path` together with its `IOAuditRecord`; ZIP member reads return bytes together with their audit record. Failure exceptions carry structured failure audit records.
+
+**Package initialization:** No `src/tp_cause/__init__.py` was added. The test module explicitly inserts the `src` directory into `sys.path`, and the tested Python 3.13 runtime supports the package as a namespace package. No package initializer was necessary for the authorized test/import path.
+
+**Current governance boundary:** Implementation and synthetic acceptance tests are complete on the isolated feature branch, pending independent Reviewer #2 review. `main` remains unchanged; no merge or PR merge was performed. G01 Overall and G04 Overall remain `UNRESOLVED`; MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and Training remain `NOT AUTHORIZED / STOPPED`. Reviewer #2 acceptance and any later owner decision are required before considering the next project phase.
