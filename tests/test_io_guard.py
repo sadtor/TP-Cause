@@ -388,14 +388,14 @@ class TestIOGuardAcceptance(unittest.TestCase):
 
         # ENOTSUP is an explicit unsupported-operation signal and may select the secondary strategy.
         unsupported_link = allowed / "unsupported-link.bin"
-        with mock.patch.object(g.os, "link", side_effect=OSError(errno.ENOTSUP, "unsupported")):
+        with mock.patch.object(g.os, "link", side_effect=OSError(errno.ENOTSUP, "unsupported"), create=True):
             rec = g.safe_write_output(unsupported_link, b"fallback", allowed_output_root=allowed, repository_root=self.repo)
         self.assertEqual(unsupported_link.read_bytes(), b"fallback")
         self.assertEqual(rec.details["publication_method"], "posix_exclusive_create")
 
         # EPERM is not assumed to mean unsupported; do not silently change strategy.
         denied_link = allowed / "permission-denied.bin"
-        with mock.patch.object(g.os, "link", side_effect=PermissionError(errno.EPERM, "permission denied")):
+        with mock.patch.object(g.os, "link", side_effect=PermissionError(errno.EPERM, "permission denied"), create=True):
             with self.assertRaises(g.AtomicWriteError):
                 g.safe_write_output(denied_link, b"x", allowed_output_root=allowed, repository_root=self.repo)
         self.assertFalse(denied_link.exists())
