@@ -1,6 +1,6 @@
 # TP-Cause — Model Design Matrix (MDM) Design Specification v1.0
 
-**Document status:** DESIGN APPROVED — SPEC COMPLETE; PRIMARY SET A FINAL FIELD LOCK PENDING VERIFIED LAYER 1 v4.9 OUTPUT DIGEST — DESIGN ONLY  
+**Document status:** DESIGN APPROVED — SPEC COMPLETE; PRIMARY SET A v1.0 OWNER-APPROVED / LOCKED (33 FIELDS) — DESIGN ONLY  
 **Project:** TP-Cause  
 **Target:** PHMSA Gas Transmission & Gathering Incident `CAUSE`  
 **Parent specifications:** `docs/layer2/LAYER2_DESIGN_AND_AUDIT_SPEC_v1_0.md`; `docs/governance/METHODOLOGY_DECISIONS_L2_v1_0.md`  
@@ -100,7 +100,48 @@ A source field may enter Primary Set A only when all of the following hold:
 5. any structural gate and anomaly policy is resolved and represented in the locked Layer 1 evidence;
 6. its schema/type and value domain can be validated without using Validation or Test labels.
 
-The locked v4.9 feature matrix is the source of truth for exact membership. This specification intentionally does not reconstruct or hand-maintain a second field inventory. At implementation time, the MDM builder must read the exact locked output artifact, verify its digest and lock provenance, and derive the primary feature list from its authoritative eligibility columns. Any discrepancy between the lock record, locked matrix, and v4.9 validation manifest is a hard stop. **The exact ordered Primary Set A field list remains unresolved and blocked until the immutable identity (repository path/version or artifact identifier) and SHA-256 digest of the authoritative validated v4.9 output are recorded and independently verified against the v4.9 lock record.** Neither a draft-named CSV nor a prior-version output may substitute for that artifact. Until this gate passes, no field list may be inferred, copied forward, or treated as final.
+The authoritative Layer 1 v4.9 output identity has been verified and registered in `docs/audits/LAYER1_V4_9_OUTPUT_IDENTITY_AND_PRIMARY_SET_A_LOCK.md`. The identity tuple is: Run `45978643082`, Artifact ID `15187903466`, Artifact ZIP SHA-256 `7c1984257f136f84bf641c772f6352703dd603d8c49822ca957eef5b7370a236`, Manifest SHA-256 `b857dae5b2e7e0cb57e6c9c43c8f360b03b44e0fcb5193664741f6bcae2dab97`, and `layer1_unified_feature_matrix_621.csv` SHA-256 `f8f546acd5166d678c8ba7a66f2de2fada6ebca1aa50d04f553d935fcd0a3b68`. The follow-up run and its artifact/Manifest identities are recorded in the same audit record. The historical matrix and Manifest are immutable; their execution-time `pending_final_lock` / `layer1_locked=false` values are not rewritten.
+
+**Owner decision (2026-11-28):** the following exact ordered 33 fields are approved and locked as Primary Set A, sourced from the digest-verified v4.9 matrix:
+```text
+COMMODITY_RELEASED_TYPE
+ON_OFF_SHORE
+ONSHORE_STATE_ABBREVIATION
+FEDERAL
+LOCATION_TYPE
+CROSSING
+BRIDGE_CROSSING_IND
+BRIDGE_TYPE
+RAILROAD_CROSSING_IND
+RAILROAD_TYPE
+ROAD_CROSSING_IND
+ROAD_TYPE
+WATER_CROSSING_IND
+WATER_TYPE
+WATER_DEPTH
+WATER_SUBTYPE
+CROSSING_100_FEET
+OFF_WATER_DEPTH
+OFF_ACCIDENT_ORIGIN
+OFFSHORE_STATE_ABBREVIATION
+OFFSHORE_COUNTY_NAME
+OCS_TYPE
+OFF_AREA_ACCIDENT_TYPE
+PIPE_FACILITY_TYPE
+SYSTEM_PART_INVOLVED
+CLASS_LOCATION_TYPE
+COULD_BE_HCA
+DETERMINATION_METHOD
+PIR_RADIUS
+MOP_PSIG
+PRESSURE_RESTRICTION_IND
+PIPELINE_FUNCTION
+SCADA_IN_PLACE_IND
+```
+
+The owner decision supersedes the matrix's historical `decision_status=pending_final_lock` for current governance disposition; it does not alter the matrix bytes. The field-specific conditions in the audit record are binding: `PIR_RADIUS` and `MOP_PSIG` are accepted under an explicit domain assumption of pre-incident asset-specification availability, not empirical proof of historical availability; the `2010` / `20110008` inconsistency must be documented. `PIPELINE_FUNCTION` requires model-family-specific unseen-category handling and temporal drift reporting for `TYPE C GATHERING`. `COULD_BE_HCA` and `DETERMINATION_METHOD` retain typed missingness; the reported 158 populated / 1 blank for `DETERMINATION_METHOD` must reconcile, and no eligible blank may be converted to `NO`.
+
+The exact membership is now locked. This does not waive per-field type/domain/normalization checks, fold-local preprocessing, leakage checks, or any other MDM acceptance criterion. Any discrepancy between this list and the digest-verified v4.9 matrix is a hard stop and requires a versioned owner decision.
 
 ### 3.2 Conditional Set A
 
@@ -357,14 +398,12 @@ Stop and request owner review if:
 
 This document deliberately leaves the following items as implementation blockers rather than inventing answers:
 
-1. The exact v4.9 validated output artifact location, immutable artifact identifier, and digest for `layer1_unified_feature_matrix_621.csv`.
-2. The exact final Primary Set A ordered feature list as emitted by that locked output (not reconstructed from earlier v4.5 outputs or draft addenda).
-3. The precise raw-value normalization and valid-domain rules for each included feature.
-4. The per-field numeric/categorical type contract, including date/time and spatial fields if any are approved.
-5. The final Conditional Set A inclusion decision and its sensitivity-analysis estimand.
-6. Pinned versions and verified compatibility settings for scikit-learn, XGBoost, LightGBM, CatBoost, and SHAP.
-7. The exact model hyperparameter search spaces and nested temporal selection design required to preserve valid OOF predictions.
-8. The implementation contract for handling absent classes in a training fold while preserving the fixed eight-class probability output.
+1. The precise raw-value normalization and valid-domain rules for each of the 33 locked Primary Set A fields.
+2. The per-field numeric/categorical type contract, including date/time and spatial fields if any are approved.
+3. The exact Conditional Set A sensitivity-analysis estimand and any future owner decision to include its fields.
+4. Pinned versions and verified compatibility settings for scikit-learn, XGBoost, LightGBM, CatBoost, and SHAP.
+5. The exact model hyperparameter search spaces and nested temporal selection design required to preserve valid OOF predictions.
+6. The implementation contract for handling absent classes in a training fold while preserving the fixed eight-class probability output.
 
 These are not invitations to infer missing information. They are explicit prerequisites for a future implementation authorization.
 
@@ -390,13 +429,13 @@ Reviewer approval of this document would approve the design only. It would not a
 
 ## 10. Governance status
 
-**Current status:** DESIGN APPROVED — SPEC COMPLETE; PRIMARY SET A FINAL FIELD LOCK PENDING VERIFIED LAYER 1 v4.9 OUTPUT DIGEST — DESIGN ONLY.
+**Current status:** DESIGN APPROVED — SPEC COMPLETE; PRIMARY SET A v1.0 OWNER-APPROVED / LOCKED (33 FIELDS) — DESIGN ONLY.
 
 - Layer 1 v4.9 remains locked and unchanged.
 - Layer 2 methodology addendum remains owner-approved.
 - G01 Overall and G04 Overall remain unresolved as recorded in the governance index.
-- MDM design is owner-approved as SPEC COMPLETE; final Primary Set A field lock remains blocked pending independent verification of the authoritative validated Layer 1 v4.9 output identity and SHA-256 digest.
-- Conditional E7/E8 child and parent fields remain excluded from any finalized input list until their gate rules, allowed parent values, anomaly resolutions, and temporal availability constraints are documented and verified.
+- MDM design is owner-approved as SPEC COMPLETE. The authoritative Layer 1 v4.9 output identity tuple is registered in `docs/audits/LAYER1_V4_9_OUTPUT_IDENTITY_AND_PRIMARY_SET_A_LOCK.md`, and the 33-field Primary Set A v1.0 list is owner-approved and locked subject to its recorded field-specific conditions.
+- The eight E7/E8 child fields and two parent fields remain in Conditional Set A and excluded from the 33-field Primary Set A baseline; any future sensitivity use requires separate owner authorization and the recorded gate, missingness, anomaly, temporal-availability, and form-version-provenance controls.
 - This owner decision approves the documented design only; it does not authorize `io_guard.py`, MDM materialization, preprocessing execution, CV, calibration, conformal fitting, SHAP, or model training.
 - `io_guard.py` implementation is not authorized.
 - Training remains STOPPED.
