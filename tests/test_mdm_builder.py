@@ -222,6 +222,17 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
             manifest["layer1_v4_9_source_artifact_provenance"],
             m.LAYER1_V49_PROVENANCE,
         )
+        self.assertEqual(
+            manifest["locked_source_parsing_profile"], m.SOURCE_PARSE_PROFILE,
+        )
+        self.assertEqual(
+            manifest["phmsa_source_profile"]["expected_sha256"],
+            m.PHMSA_SOURCE_PROFILE["expected_sha256"],
+        )
+        self.assertEqual(
+            manifest["phmsa_source_profile"]["status"],
+            "EXPECTED_SOURCE_IDENTITY_PROFILE_NOT_RUNTIME_VERIFIED_BY_THIS_BUILD",
+        )
 
     def test_T13_class_map_rejects_noncontiguous_or_duplicate_indices(self):
         bad = json.loads(json.dumps(CLASS_MAP))
@@ -298,7 +309,7 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
                 "profile_source": m.SOURCE_PARSE_PROFILE["source"],
             },
         )
-        self.assertEqual(manifest["source_parsing_profile"], m.SOURCE_PARSE_PROFILE)
+        self.assertEqual(manifest["locked_source_parsing_profile"], m.SOURCE_PARSE_PROFILE)
         audit = manifest["source_identity"]["verification_audit"]
         self.assertEqual(audit["status"], "SUCCESS")
         self.assertEqual(audit["observed_member_size_bytes"], len(member))
