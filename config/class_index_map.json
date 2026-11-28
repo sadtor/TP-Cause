@@ -1,0 +1,46 @@
+{
+  "mapping_version": "1.0",
+  "target_field": "CAUSE",
+  "classes": [
+    {
+      "id": "C01",
+      "index": 0,
+      "raw_value": "EQUIPMENT FAILURE"
+    },
+    {
+      "id": "C02",
+      "index": 1,
+      "raw_value": "CORROSION FAILURE"
+    },
+    {
+      "id": "C03",
+      "index": 2,
+      "raw_value": "MATERIAL FAILURE OF PIPE OR WELD"
+    },
+    {
+      "id": "C04",
+      "index": 3,
+      "raw_value": "EXCAVATION DAMAGE"
+    },
+    {
+      "id": "C05",
+      "index": 4,
+      "raw_value": "NATURAL FORCE DAMAGE"
+    },
+    {
+      "id": "C06",
+      "index": 5,
+      "raw_value": "INCORRECT OPERATION"
+    },
+    {
+      "id": "C07",
+      "index": 6,
+      "raw_value": "OTHER OUTSIDE FORCE DAMAGE"
+    },
+    {
+      "id": "C08",
+      "index": 7,
+      "raw_value": "OTHER INCIDENT CAUSE"
+    }
+  ]
+}
