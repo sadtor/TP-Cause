@@ -305,6 +305,7 @@ def _validate_feature_lock(columns: Sequence[str]) -> None:
 PHMSA_HEADER_PHYSICAL_COUNT = 623
 PHMSA_HEADER_NAMED_COUNT = 621
 PHMSA_HEADER_UNNAMED_COUNT = 2
+PHMSA_HEADER_UNNAMED_INDICES = (621, 622)
 
 
 def _parse_positional_source(text: str) -> tuple[list[str], list[dict[str, str]], dict[str, object]]:
@@ -336,6 +337,11 @@ def _parse_positional_source(text: str) -> tuple[list[str], list[dict[str, str]]
         raise SchemaLockError(
             "strict PHMSA source profile requires 621 nonblank named columns and 2 unnamed positions; "
             f"observed {len(named_positions)} named and {len(unnamed_positions)} unnamed"
+        )
+    if tuple(unnamed_positions) != PHMSA_HEADER_UNNAMED_INDICES:
+        raise SchemaLockError(
+            "strict PHMSA source profile requires unnamed header positions at physical indices 621 and 622; "
+            f"observed {unnamed_positions}"
         )
 
     seen: set[str] = set()
