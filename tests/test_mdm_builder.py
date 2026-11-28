@@ -236,11 +236,12 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
                 validators={field: lambda value: isinstance(value, str) for field in m.PRIMARY_SET_A},
                 strict_source_profile=False,
             )
+        manifest = json.loads(result.artifacts["mdm_schema_manifest.json"])
         self.assertEqual(
-            result.manifest["source_identity"]["verification"],
+            manifest["source_identity"]["verification"],
             "IO Guard v1.1 read_verified_zip_member",
         )
-        self.assertEqual(result.manifest["source_identity"]["member_name"], "synthetic_member.txt")
+        self.assertEqual(manifest["source_identity"]["member_name"], "synthetic_member.txt")
 
     def test_T16_source_profile_strict_checks_are_not_applied_to_synthetic_rows(self):
         result = build()
