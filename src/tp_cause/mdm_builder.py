@@ -504,7 +504,11 @@ def build_from_rows(
         "build_scope": "synthetic_testable_deterministic_schema_and_row_build_only",
         "source_identity": dict(source_identity),
         "source_schema": {"named_column_count": len(columns), "ordered_columns_sha256": schema_digest},
-        "source_parsing_profile": dict(SOURCE_PARSE_PROFILE),
+        "locked_source_parsing_profile": dict(SOURCE_PARSE_PROFILE),
+        "phmsa_source_profile": {
+            **PHMSA_SOURCE_PROFILE,
+            "status": "EXPECTED_SOURCE_IDENTITY_PROFILE_NOT_RUNTIME_VERIFIED_BY_THIS_BUILD",
+        },
         "row_grain": "one selected analysis record per unique REPORT_NUMBER; no deduplication performed",
         "row_count": len(materialized_rows),
         "feature_sets": {
