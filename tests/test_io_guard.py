@@ -66,6 +66,8 @@ class TestIOGuardAcceptance(unittest.TestCase):
     def test_T02_missing_config_fails_without_cwd_fallback(self):
         with self.assertRaises(g.ConfigurationError):
             g.resolve_configured_path()
+        with self.assertRaises(g.PathResolutionError):
+            g.resolve_configured_path(configured_path="relative-source.zip")
 
     def test_T03_malformed_json_config_fails(self):
         cfg = self.put(self.external / "bad.json", b"{")
@@ -104,7 +106,11 @@ class TestIOGuardAcceptance(unittest.TestCase):
         target = self.put(self.external / "target.bin")
         link = self.external / "alias.bin"
         link.symlink_to(target)
-        self.assertEqual(g.resolve_configured_path(configured_path=link, repository_root=self.repo)[0], target)
+        resolved, record = g.resolve_configured_path(configured_path=link, repository_root=self.repo)
+        self.assertEqual(resolved, target)
+        self.assertEqual(record.status, "SUCCESS")
+        self.assertEqual(g.verify_file_identity(link, file_spec(b"synthetic"), repository_root=self.repo).observed_sha256,
+                         digest(b"synthetic"))
 
     def test_T09_external_symlink_back_into_repository_is_rejected(self):
         target = self.put(self.repo / "inside.bin")
