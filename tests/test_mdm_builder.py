@@ -255,8 +255,8 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
         row["NARRATIVE"] = "synthetic café narrative"
         stream = io.StringIO(newline="")
         writer = csv.DictWriter(
-            stream, fieldnames=columns, delimiter="\\t",
-            quoting=csv.QUOTE_NONE, lineterminator="\\n",
+            stream, fieldnames=columns, delimiter="\t",
+            quoting=csv.QUOTE_NONE, lineterminator="\n",
         )
         writer.writeheader()
         writer.writerow({key: row.get(key, "") for key in columns})
@@ -278,7 +278,7 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
             result = m.build_from_archive(
                 str(archive_path), archive_spec=spec, repository_root=str(ROOT),
                 class_index_map=CLASS_MAP,
-                delimiter="\\t",
+                delimiter="\t",
                 encoding="cp1252",
                 validators={field: lambda value: isinstance(value, str) for field in m.PRIMARY_SET_A},
                 strict_source_profile=False,
@@ -292,7 +292,7 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
         self.assertEqual(
             manifest["source_identity"]["parsing_profile"],
             {
-                "delimiter": "\\t",
+                "delimiter": "\t",
                 "encoding": "cp1252",
                 "quoting": "QUOTE_NONE",
                 "profile_source": m.SOURCE_PARSE_PROFILE["source"],
