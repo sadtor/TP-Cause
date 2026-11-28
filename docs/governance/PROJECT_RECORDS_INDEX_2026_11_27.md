@@ -278,3 +278,35 @@ A Linux run on a Linux filesystem is still required to exercise the native `hard
 - No raw PHMSA archive or locked Layer 1 v4.9 artifact was accessed or materialized.
 - Real `MDM Materialization`, `Preprocessing`, `CV`, `Calibration`, `Conformal`, `SHAP`, and `Training` remain **NOT AUTHORIZED / STOPPED**.
 - G01 Overall and G04 Overall remain **UNRESOLVED**.
+
+
+## 16. MDM Builder v1 — Reviewer #2 Remediation (2026-11-28)
+
+**Owner authorization:** The Owner directly authorized one bounded remediation pass on the existing `feat/layer2-mdm-builder-v1` branch after Reviewer #2 reported `PASS (SYNTHETIC BUILDER PHASE) — BLOCKED FOR REAL-DATA MATERIALIZATION`. Scope is limited to code, synthetic tests, branch-scoped synthetic CI, and governance documentation. No raw PHMSA archive or Layer 1 v4.9 output artifact access/materialization is authorized.
+
+**Remediation commits (sequential updates on the existing branch):**
+- Builder source update: `af1ab2e8cd34f6d8784711251a608c0a74d65eae`; source blob `26f234ca9cb0c3e47227035866e14a48c878df2a`.
+- Synthetic test update: `c7d7334c9be184ec39d602950304148e1c642794`; test blob `183fd5ed456af867412eb6e6e1db74ece89dffac`.
+- Explicit `unittest.mock` import correction: `60e44055f7baf294d0bf032b90f0289c7bc3296a`; final test blob `f5a31d4dfa819236da6e5b6d114ce6d947e08637`.
+- Authorization/source-profile record update: `e8626b8cba2de66ddd66af17f4696f33a9d5e497`; final record blob `62eeb71808404db3cf05ab2d919e5d066bb14662`.
+
+**Technical changes:**
+1. `build_from_archive` now accepts explicit delimiter and encoding arguments. Strict mode is pinned to tab-delimited, `cp1252`, `QUOTE_NONE`, matching the version-controlled Layer 1 v4.9 raw parser source. Alternate strict settings fail before archive I/O.
+2. Strict mode requires callable validators for all 33 Primary Set A fields before consuming the row iterable; an all-blank field cannot bypass registration.
+3. Strict partition counts are reconciled for all five partitions from the owner-accepted G04 audit: Train 985; Validation 377; Test_1 247; Test_2 374; Partial_2026 88.
+4. The manifest records the Conditional Set A candidate-policy version/status, candidate parent-child relationships, Layer 1 v4.9 lock and primary/follow-up validation provenance, and parser profile. The manifest explicitly does not certify executable gate definitions.
+5. Non-empty structural-N/A overrides are rejected before row iteration; output paths use `pathlib.Path`.
+6. Missingness CSV serialization is documented: blank CSV cells retain the explicit `ELIGIBLE_BUT_BLANK` state; no structural-N/A inference is made.
+
+**Synthetic test additions:** CP1252 tab-delimited ZIP ingestion; parser and provenance manifest assertions; all-blank/missing-validator strict rejection; separate Test_1 and Test_2 count-mismatch rejection; early structural-N/A rejection; strict parser-profile override rejection. The synthetic suite must be rerun in CI before validation can be claimed.
+
+**Evidence boundaries:** The parser settings are read from the version-controlled Layer 1 v4.9 source script; temporal counts are read from `docs/audits/G04_TEMPORAL_DESCRIPTIVE_REAUDIT.md`; Layer 1 provenance values are copied from `docs/audits/LAYER1_V4_9_OUTPUT_IDENTITY_AND_PRIMARY_SET_A_LOCK.md`. This remediation did not read or re-hash raw PHMSA or Layer 1 output artifacts. It does not establish production field-domain validators.
+
+**Validation status:** GitHub Actions for the updated source/test commits is pending inspection at the time this entry is authored. No test passage is claimed until the final run and job logs are retrieved. Owner-side Termux re-execution is not yet reported.
+
+**Continuing governance boundary — unchanged:**
+- `main` remains unchanged; no merge or PR merge was performed or authorized.
+- Raw PHMSA archive and Layer 1 v4.9 output artifacts remain untouched.
+- Production validators for the 33 fields remain a separate prerequisite and must be evidenced against the approved schema/Layer 1 material, never guessed.
+- Real-data MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and training remain **NOT AUTHORIZED / STOPPED**.
+- G01 Overall and G04 Overall remain **UNRESOLVED**.
