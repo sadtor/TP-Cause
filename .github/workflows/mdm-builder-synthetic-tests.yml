@@ -9,7 +9,6 @@ on:
       - src/tp_cause/io_guard.py
       - src/tp_cause/mdm_builder.py
       - tests/test_mdm_builder.py
-      - config/class_index_map.json
       - .github/workflows/mdm-builder-synthetic-tests.yml
 
 permissions:
@@ -30,7 +29,6 @@ jobs:
             src/tp_cause/io_guard.py
             src/tp_cause/mdm_builder.py
             tests/test_mdm_builder.py
-            config/class_index_map.json
           sparse-checkout-cone-mode: false
       - name: Run standard-library synthetic test suite
         run: python3 -m unittest discover -s tests -p "test_mdm_builder.py" -v
