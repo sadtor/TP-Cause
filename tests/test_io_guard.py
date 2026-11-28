@@ -1,4 +1,4 @@
-"""Synthetic-only acceptance tests T01-T30 for TP-Cause IO Guard v1.0."""
+"""Synthetic-only acceptance tests T01-T30 for TP-Cause IO Guard v1.1."""
 from __future__ import annotations
 
 import errno
@@ -357,7 +357,7 @@ class TestIOGuardAcceptance(unittest.TestCase):
             if Path(path) == raced_exclusive and flags & os.O_EXCL:
                 raced_exclusive.write_bytes(b"racer")
             return real_open(path, flags, *args, **kwargs)
-        with mock.patch.object(g.os, "link", None):
+        with mock.patch.object(g.os, "link", None, create=True):
             with mock.patch.object(g.os, "open", side_effect=create_racer_then_exclusive_open):
                 with self.assertRaises(g.OutputExistsError):
                     g.safe_write_output(raced_exclusive, b"guard", allowed_output_root=allowed, repository_root=self.repo)
@@ -381,7 +381,7 @@ class TestIOGuardAcceptance(unittest.TestCase):
 
         # Missing os.link selects O_EXCL creation and records its weaker reader-visibility semantics.
         fallback = allowed / "exclusive.bin"
-        with mock.patch.object(g.os, "link", None):
+        with mock.patch.object(g.os, "link", None, create=True):
             rec = g.safe_write_output(fallback, b"exclusive", allowed_output_root=allowed, repository_root=self.repo)
         self.assertEqual(fallback.read_bytes(), b"exclusive")
         self.assertEqual(rec.details["publication_method"], "posix_exclusive_create")
@@ -402,7 +402,7 @@ class TestIOGuardAcceptance(unittest.TestCase):
 
         # If O_NOFOLLOW is missing/unsupported, the secondary strategy fails closed.
         nofollow_missing = allowed / "missing-nofollow.bin"
-        with mock.patch.object(g.os, "link", None):
+        with mock.patch.object(g.os, "link", None, create=True):
             with mock.patch.object(g.os, "O_NOFOLLOW", None, create=True):
                 with self.assertRaises(g.AtomicWriteError):
                     g.safe_write_output(nofollow_missing, b"x", allowed_output_root=allowed, repository_root=self.repo)
@@ -414,13 +414,32 @@ class TestIOGuardAcceptance(unittest.TestCase):
             if Path(path) == nofollow_unsupported and flags & getattr(os, "O_NOFOLLOW", 0):
                 raise OSError(errno.EINVAL, "O_NOFOLLOW unsupported")
             return real_open(path, flags, *args, **kwargs)
-        with mock.patch.object(g.os, "link", None):
+        with mock.patch.object(g.os, "link", None, create=True):
             with mock.patch.object(g.os, "open", side_effect=reject_nofollow):
                 with self.assertRaises(g.AtomicWriteError):
                     g.safe_write_output(nofollow_unsupported, b"x", allowed_output_root=allowed, repository_root=self.repo)
         self.assertFalse(nofollow_unsupported.exists())
 
-        with mock.patch.object(g.os, "link", None):
+        # A failed write removes only the file still identified by the open descriptor.
+        failed_write = allowed / "failed-write.bin"
+        with mock.patch.object(g.os, "link", None, create=True):
+            with mock.patch.object(g.os, "write", side_effect=OSError(errno.EIO, "synthetic write failure")):
+                with self.assertRaises(g.AtomicWriteError):
+                    g.safe_write_output(failed_write, b"x", allowed_output_root=allowed, repository_root=self.repo)
+        self.assertFalse(failed_write.exists())
+
+        # If another process replaces the created path before cleanup, preserve that replacement.
+        replaced = allowed / "replaced-during-cleanup.bin"
+        def replace_then_fail(fd, payload):
+            replaced.unlink()
+            replaced.write_bytes(b"other-process")
+            raise OSError(errno.EIO, "synthetic write failure after replacement")
+        with mock.patch.object(g.os, "link", None, create=True):
+            with mock.patch.object(g.os, "write", side_effect=replace_then_fail):
+                with self.assertRaises(g.AtomicWriteError):
+                    g.safe_write_output(replaced, b"x", allowed_output_root=allowed, repository_root=self.repo)
+        self.assertEqual(replaced.read_bytes(), b"other-process")
+        with mock.patch.object(g.os, "link", None, create=True):
             with mock.patch.object(g.os, "O_EXCL", None):
                 with self.assertRaises(g.AtomicWriteError):
                     g.safe_write_output(allowed / "missing-excl.bin", b"x", allowed_output_root=allowed, repository_root=self.repo)
