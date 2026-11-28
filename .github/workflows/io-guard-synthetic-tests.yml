@@ -18,7 +18,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Check out feature branch
+      - name: Check out only IO Guard source and synthetic tests
         uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            src/tp_cause/io_guard.py
+            tests/test_io_guard.py
+          sparse-checkout-cone-mode: false
       - name: Run standard-library synthetic test suite
         run: python3 -m unittest discover -s tests -p "test_io_guard.py" -v
