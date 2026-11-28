@@ -62,6 +62,32 @@ def make_columns():
     ]
 
 
+def make_strict_fixture():
+    columns = make_columns()
+    columns.extend(f"SYNTHETIC_EXTRA_{i:03d}" for i in range(621 - len(columns)))
+    rows = []
+    serial = 0
+    for year, count in ((2010, 985), (2018, 377), (2021, 247), (2023, 374), (2026, 88)):
+        for _ in range(count):
+            serial += 1
+            row = {field: "synthetic-value" for field in columns}
+            row.update({
+                "REPORT_NUMBER": f"STRICT-{serial:04d}",
+                "IYEAR": str(year),
+                "CAUSE": "EQUIPMENT FAILURE",
+                "PIPELINE_FUNCTION": "TYPE C GATHERING",
+            })
+            rows.append(row)
+    return rows, columns
+
+
+def strict_validators(exclude=()):
+    return {
+        field: (lambda value: isinstance(value, str))
+        for field in m.PRIMARY_SET_A if field not in set(exclude)
+    }
+
+
 def build(rows=None, **kwargs):
     if rows is None:
         rows = [make_row()]
@@ -183,6 +209,18 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
         for name, digest in manifest["artifact_sha256"].items():
             self.assertEqual(hashlib.sha256(result.artifacts[name]).hexdigest(), digest)
         self.assertIn("mdm_schema_manifest.json", result.artifact_sha256)
+        self.assertEqual(
+            manifest["conditional_set_a_gate_policy_version"],
+            m.CONDITIONAL_SET_A_GATE_POLICY_VERSION,
+        )
+        self.assertEqual(
+            manifest["conditional_set_a_gate_policy"]["status"],
+            "CANDIDATE_RELATIONSHIPS_ONLY_NOT_EXECUTABLE",
+        )
+        self.assertEqual(
+            manifest["layer1_v4_9_source_artifact_provenance"],
+            m.LAYER1_V49_PROVENANCE,
+        )
 
     def test_T13_class_map_rejects_noncontiguous_or_duplicate_indices(self):
         bad = json.loads(json.dumps(CLASS_MAP))
@@ -210,14 +248,18 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
         self.assertFalse(quality["preprocessing_fit_performed"])
         self.assertFalse(quality["model_fit_performed"])
 
-    def test_T17_synthetic_zip_input_is_read_through_io_guard(self):
+    def test_T17_synthetic_tab_delimited_cp1252_zip_input_is_read_through_io_guard(self):
         columns = make_columns()
         row = make_row()
+        row["NARRATIVE"] = "synthetic café narrative"
         stream = io.StringIO(newline="")
-        writer = csv.DictWriter(stream, fieldnames=columns)
+        writer = csv.DictWriter(
+            stream, fieldnames=columns, delimiter="\\t",
+            quoting=csv.QUOTE_NONE, lineterminator="\\n",
+        )
         writer.writeheader()
         writer.writerow({key: row.get(key, "") for key in columns})
-        member = stream.getvalue().encode("utf-8")
+        member = stream.getvalue().encode("cp1252")
         with tempfile.TemporaryDirectory() as tmp:
             archive_path = Path(tmp) / "synthetic.zip"
             with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_STORED) as archive:
@@ -235,6 +277,8 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
             result = m.build_from_archive(
                 str(archive_path), archive_spec=spec, repository_root=str(ROOT),
                 class_index_map=CLASS_MAP,
+                delimiter="\\t",
+                encoding="cp1252",
                 validators={field: lambda value: isinstance(value, str) for field in m.PRIMARY_SET_A},
                 strict_source_profile=False,
             )
@@ -244,6 +288,16 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
             "IO Guard v1.1 read_verified_zip_member",
         )
         self.assertEqual(manifest["source_identity"]["member_name"], "synthetic_member.txt")
+        self.assertEqual(
+            manifest["source_identity"]["parsing_profile"],
+            {
+                "delimiter": "\\t",
+                "encoding": "cp1252",
+                "quoting": "QUOTE_NONE",
+                "profile_source": m.SOURCE_PARSE_PROFILE["source"],
+            },
+        )
+        self.assertEqual(manifest["source_parsing_profile"], m.SOURCE_PARSE_PROFILE)
         audit = manifest["source_identity"]["verification_audit"]
         self.assertEqual(audit["status"], "SUCCESS")
         self.assertEqual(audit["observed_member_size_bytes"], len(member))
@@ -254,6 +308,68 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
         self.assertEqual(result.row_count, 1)
         with self.assertRaises(m.SchemaLockError):
             build(strict_source_profile=True)
+
+    def test_T18_strict_mode_requires_all_33_callable_validators_even_for_blank_column(self):
+        rows, columns = make_strict_fixture()
+        for row in rows:
+            row["WATER_DEPTH"] = ""
+        with self.assertRaisesRegex(m.MissingnessError, "all 33 Primary Set A fields"):
+            m.build_from_rows(
+                rows, source_columns=columns, class_index_map=CLASS_MAP,
+                source_identity=SOURCE_IDENTITY,
+                validators=strict_validators(exclude=("WATER_DEPTH",)),
+                strict_source_profile=True,
+            )
+
+    def test_T19_strict_mode_reconciles_test_1_partition_count(self):
+        rows, columns = make_strict_fixture()
+        with unittest.mock.patch.dict(m.EXPECTED_PARTITION_COUNTS, {"Test_1": 246}):
+            with self.assertRaisesRegex(m.RowIntegrityError, "Test_1 requires 246 rows"):
+                m.build_from_rows(
+                    rows, source_columns=columns, class_index_map=CLASS_MAP,
+                    source_identity=SOURCE_IDENTITY, validators=strict_validators(),
+                    strict_source_profile=True,
+                )
+
+    def test_T20_strict_mode_reconciles_test_2_partition_count(self):
+        rows, columns = make_strict_fixture()
+        with unittest.mock.patch.dict(m.EXPECTED_PARTITION_COUNTS, {"Test_2": 373}):
+            with self.assertRaisesRegex(m.RowIntegrityError, "Test_2 requires 373 rows"):
+                m.build_from_rows(
+                    rows, source_columns=columns, class_index_map=CLASS_MAP,
+                    source_identity=SOURCE_IDENTITY, validators=strict_validators(),
+                    strict_source_profile=True,
+                )
+
+    def test_T21_structural_na_overrides_are_rejected_before_row_iteration(self):
+        def rows_that_must_not_be_consumed():
+            raise AssertionError("row iterable was consumed before structural override rejection")
+            yield {}
+        with self.assertRaises(m.MissingnessError):
+            m.build_from_rows(
+                rows_that_must_not_be_consumed(),
+                source_columns=make_columns(), class_index_map=CLASS_MAP,
+                source_identity=SOURCE_IDENTITY,
+                validators=strict_validators(),
+                structural_na_by_key={"SYN-001": ["COULD_BE_HCA"]},
+            )
+
+    def test_T22_strict_archive_parser_rejects_nonlocked_delimiter_before_io(self):
+        spec = io_guard.ExpectedArtifactSpec(
+            artifact_name="synthetic_archive",
+            expected_size_bytes=1,
+            expected_sha256="0" * 64,
+            expected_kind="zip",
+            member_name="synthetic_member.txt",
+            member_size_bytes=1,
+            member_sha256="0" * 64,
+        )
+        with self.assertRaisesRegex(m.MDMBuilderError, "locked Layer 1 v4.9"):
+            m.build_from_archive(
+                "/path/that/must/not/be/read.zip", archive_spec=spec,
+                repository_root=str(ROOT), class_index_map=CLASS_MAP,
+                delimiter=",", strict_source_profile=True,
+            )
 
 
 if __name__ == "__main__":
