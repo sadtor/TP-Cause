@@ -49,10 +49,12 @@ The archive and member digests remain unverified by the current read-only listin
 
 - The ordered 33-field Primary Set A is taken verbatim from `docs/layer2/MDM_DESIGN_SPEC_v1_0.md` and the owner lock record.
 - The eight E7/E8 child fields and two parent fields remain Conditional Set A and are excluded from the primary baseline.
-- Primary feature missingness preserves `ELIGIBLE_BUT_BLANK`; no blanket blank-to-NO or blank-to-structural-N/A conversion is permitted.
-- The exact eight-class `CAUSE` mapping is version-controlled in `config/class_index_map.json`; this is the single mapping artifact.
+- The four row-level Primary Set A states are `OBSERVED_VALID`, `STRUCTURAL_NOT_APPLICABLE`, `ELIGIBLE_BUT_BLANK`, and `INVALID_OR_OUT_OF_DOMAIN`. `GATE_UNKNOWN_PARENT` is reserved for conditional child-gate handling and is not emitted for Primary Set A; `NOT_IN_SOURCE_SCHEMA` is a schema failure, not a row-level state.
+- Primary Set A has no approved field-specific structural-N/A rules in v1.0; the builder therefore rejects any attempted Primary Set A structural-N/A override. Blank eligible values remain `ELIGIBLE_BUT_BLANK`.
+- A nonblank Primary Set A value cannot be labelled `OBSERVED_VALID` without an explicit field-specific validator. Missing validators fail closed; synthetic tests supply fixture-only validators and do not establish production domain rules.
+- The exact eight-class `CAUSE` mapping is version-controlled in `config/class_index_map.json`; this is the single mapping artifact. The builder validates its canonical semantic SHA-256 as `ddd96267b8f6b61189650ea79bca6355bc0d5721736dcee624a0e071ed1f7411` rather than maintaining a second class-order constant.
 - Temporal partitions follow the approved `IYEAR` year ranges.
-- All source archive reads and output writes must use IO Guard v1.1. Output roots must be pre-existing local POSIX directories outside the repository. The builder must not create output directories or write repository-internal outputs.
+- All source archive reads and output writes must use IO Guard v1.1. The synthetic ZIP integration test exercises `read_verified_zip_member`; the output test exercises `safe_write_output`. Output roots must be pre-existing local POSIX directories outside the repository. The builder must not create output directories or write repository-internal outputs.
 - No learned preprocessing, category encoding/fitting, imputation, model fitting, or analytical execution is part of the builder.
 
 ## 5. Synthetic-test boundary
