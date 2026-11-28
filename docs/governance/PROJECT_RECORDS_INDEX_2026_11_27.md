@@ -310,3 +310,39 @@ A Linux run on a Linux filesystem is still required to exercise the native `hard
 - Production validators for the 33 fields remain a separate prerequisite and must be evidenced against the approved schema/Layer 1 material, never guessed.
 - Real-data MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and training remain **NOT AUTHORIZED / STOPPED**.
 - G01 Overall and G04 Overall remain **UNRESOLVED**.
+
+
+## 17. MDM Builder v1 — Remediation CI Closure and Remaining Gates (2026-11-28)
+
+**Final source/test state:**
+- `src/tp_cause/mdm_builder.py`: final blob `586ff8461fdf984947bb4c6b149dd6e59d094494`; source update commit `f44285ecc663e274e0e29300eef665879c2f28e6`.
+- `tests/test_mdm_builder.py`: final blob `01ae17ea1cd4420eb64353812ae6c7bcee42f65a`; final test update commit `c214c58aeba962dcc2757ec354bdbd6cf40257b5`.
+- `docs/governance/MDM_BUILDER_V1_AUTHORIZATION_AND_SOURCE_PROFILE.md`: validation record update commit `e9984de178f8c9b45867fd60aad17ce4bd9dc19b`; final blob `62b2185c934690df7a8b1862e6551cf0e3ab50c3`.
+- Four files are within the remediation scope: builder source, synthetic tests, MDM authorization/source-profile record, and this governance index. The workflow definition, class map, IO Guard, Layer 1, raw data, and `main` were not changed.
+
+**Final Linux synthetic validation — PASS:**
+- GitHub Actions run `46180098877`; URL: https://github.com/sadtor/TP-Cause/actions/runs/46180098877
+- Tested commit: `c214c58aeba962dcc2757ec354bdbd6cf40257b5`; job ID `141087487899`.
+- Runner: Ubuntu `26.04.1`; branch: `feat/layer2-mdm-builder-v1`.
+- Sparse checkout used `filter: blob:none` and only the canonical class map, IO Guard, MDM Builder, and synthetic test file.
+- Command: `python3 -m unittest discover -s tests -p "test_mdm_builder.py" -v`.
+- Retrieved job log: all 23 tests individually `ok`; `Ran 23 tests in 0.591s — OK`; job and run conclusions `success`.
+
+**Earlier failed CI attempts — disclosed, not reclassified:** Runs `46179925930`, `46179967618`, `46179984452`, and `46180095334` failed while integrating the patch. Their retrieved logs exposed the missing `Path` import, double-escaped tab/newline literals in the new TSV fixture, and a missing explicit `unittest.mock` import. The defects were corrected in subsequent commits; the final successful run validates the corrected source/test state. No failed run is represented as passing.
+
+**Owner-side Termux status:** The prior 18/18 result predates this remediation. No post-remediation Termux result has been supplied yet; do not claim cross-environment validation for the patched Builder until that evidence is received.
+
+**Reviewer #2 remediation disposition:** The three source-level blockers are addressed in code and covered by synthetic tests:
+1. Strict archive parser uses explicit delimiter/encoding pinned to the Layer 1 v4.9 parser source: tab, `cp1252`, `QUOTE_NONE`; strict mode rejects alternate settings before archive I/O.
+2. Strict mode checks callable validator registration for all 33 Primary Set A fields before row iteration, including the all-blank-column bypass case.
+3. Strict mode reconciles all five locked partition counts: Train 985; Validation 377; Test_1 247; Test_2 374; Partial_2026 88.
+
+The manifest records Conditional Set A policy identifier `LAYER1_V4_9_E7_E8_CANDIDATE_RELATIONSHIPS_ONLY`, candidate parent-child relationships with explicit non-executable status, Layer 1 v4.9 lock/primary/follow-up run and artifact provenance, and parser profile. The minor structural-N/A timing and path-joining findings are also corrected. The None/empty CSV equivalence is documented with explicit `ELIGIBLE_BUT_BLANK` state retention.
+
+**Production validator gate remains OPEN:** Callable registration is not equivalent to correct domain validation. The 33 production field validators must still be derived and justified from the authoritative PHMSA F7100.2 schema and approved Layer 1 evidence, never guessed. No real-data materialization may proceed until that separate design/review gate is completed and separately authorized by the Owner.
+
+**Governance boundary — unchanged:**
+- `main` remains unchanged; no merge or PR merge was performed or authorized.
+- No raw PHMSA archive or Layer 1 v4.9 output artifact was accessed/materialized by this remediation.
+- Real-data MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and training remain **NOT AUTHORIZED / STOPPED**.
+- G01 Overall and G04 Overall remain **UNRESOLVED**.
