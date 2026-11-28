@@ -219,3 +219,28 @@ A Linux run on a Linux filesystem is still required to exercise the native `hard
 - G01 Overall and G04 Overall remain `UNRESOLVED`.
 - MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and Training remain **NOT AUTHORIZED / STOPPED**.
 - This record logs the supplied Termux test evidence and Reviewer #2 verdict; it does not independently reproduce the tests or replace the outstanding Linux validation.
+
+
+## 14. IO Guard v1.1 GitHub Actions Linux Synthetic Validation (2026-11-28)
+
+**Owner authorization:** Direct Owner authorization in the project conversation on 2026-11-28 permitted adding and pushing the branch-scoped GitHub Actions workflow, triggering and inspecting the Linux synthetic run, and recording the verified result here. `main` must remain unchanged; no merge is authorized. All ML execution prohibitions remain in force.
+
+**Workflow:** `.github/workflows/io-guard-synthetic-tests.yml`  
+**Final workflow commit:** `f38255226c11177ea375a5349929f33639f10a26`  
+**Final workflow blob SHA:** `534b65a9e217a0f1a1c631e6b672a7da9ccce05e`  
+**Trigger:** `push` restricted to `feat/layer2-io-guard-v1` and the three paths `src/tp_cause/io_guard.py`, `tests/test_io_guard.py`, and the workflow file itself. No `workflow_dispatch` trigger was added.  
+**Permissions:** `contents: read` only.  
+**Test command:** `python3 -m unittest discover -s tests -p "test_io_guard.py" -v`.
+
+**Initial run — successful but superseded for scope assurance:** Run `46129055614`, commit `95329173d06cb93f1aebd456c801a47330212b66`, completed with conclusion `success`; logs showed 30/30 tests passed in 0.043s on Ubuntu 26.04.1. The initial workflow used a full repository checkout. A subsequent read-only Git tree inspection established that the branch contains tracked Layer-1-related files; therefore the full checkout materialized tracked repository content beyond the narrowly authorized test scope, although the test command did not execute those files. This initial run is retained transparently but is not relied upon as the final scope-restricted validation.
+
+**Final scope-restricted Linux run — PASS:** The workflow was amended to use `actions/checkout@v4` with `filter: blob:none`, non-cone sparse checkout limited to `src/tp_cause/io_guard.py` and `tests/test_io_guard.py`, and no other checkout paths. The amended workflow was pushed in commit `f38255226c11177ea375a5349929f33639f10a26`. GitHub Actions run ID: `46129102310`; event: `push`; branch: `feat/layer2-io-guard-v1`; run conclusion: `success`; job conclusion: `success`. The retrieved job log confirms Ubuntu `26.04.1`, all tests T01–T30 individually marked `ok`, and `Ran 30 tests in 0.039s — OK`. The executed command was exactly the test command stated above. No PHMSA archive, Layer-1 artifact, production manifest, or external secret was included in the sparse checkout scope; the run executed only the synthetic IO Guard suite.
+
+**Validation interpretation:** Together with the owner-supplied Termux v1.1 result (30/30) and Reviewer #2 source-level PASS recorded in Section 13, the scope-restricted Ubuntu run closes the outstanding cross-environment T01–T30 synthetic test gate for IO Guard v1.1. This is a technical validation conclusion limited to the inspected source, test suite, workflow commit, and observed run logs; it does not prove all possible filesystem/race/security properties.
+
+**Governance boundary — unchanged:**
+- No merge or PR merge was performed or authorized.
+- `main` was not the target of either workflow commit or the governance-index update.
+- G01 Overall and G04 Overall remain `UNRESOLVED`.
+- MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and Training remain **NOT AUTHORIZED / STOPPED**.
+- Passing IO Guard synthetic tests does not authorize MDM materialization or any empirical/ML execution.
