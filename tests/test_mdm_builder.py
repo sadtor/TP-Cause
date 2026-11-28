@@ -8,6 +8,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 from pathlib import Path
 
@@ -323,7 +324,7 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
 
     def test_T19_strict_mode_reconciles_test_1_partition_count(self):
         rows, columns = make_strict_fixture()
-        with unittest.mock.patch.dict(m.EXPECTED_PARTITION_COUNTS, {"Test_1": 246}):
+        with mock.patch.dict(m.EXPECTED_PARTITION_COUNTS, {"Test_1": 246}):
             with self.assertRaisesRegex(m.RowIntegrityError, "Test_1 requires 246 rows"):
                 m.build_from_rows(
                     rows, source_columns=columns, class_index_map=CLASS_MAP,
@@ -333,7 +334,7 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
 
     def test_T20_strict_mode_reconciles_test_2_partition_count(self):
         rows, columns = make_strict_fixture()
-        with unittest.mock.patch.dict(m.EXPECTED_PARTITION_COUNTS, {"Test_2": 373}):
+        with mock.patch.dict(m.EXPECTED_PARTITION_COUNTS, {"Test_2": 373}):
             with self.assertRaisesRegex(m.RowIntegrityError, "Test_2 requires 373 rows"):
                 m.build_from_rows(
                     rows, source_columns=columns, class_index_map=CLASS_MAP,
