@@ -104,6 +104,30 @@ def build(rows=None, **kwargs):
     )
 
 
+def make_positional_header():
+    required = list(dict.fromkeys(list(m.REQUIRED_METADATA) + list(m.PRIMARY_SET_A)))
+    extras = [f"SYNTHETIC_EXTRA_{i:03d}" for i in range(621 - len(required))]
+    return required + extras + ["", ""]
+
+
+def make_positional_text(header=None, row=None):
+    header = list(make_positional_header() if header is None else header)
+    if row is None:
+        row = [""] * len(header)
+        for field, value in {
+            "REPORT_NUMBER": "SYN-HEADER-001",
+            "IYEAR": "2010",
+            "CAUSE": "EQUIPMENT FAILURE",
+            "SYSTEM_PART_INVOLVED": '"ONSHORE, VALVE SITE"',
+        }.items():
+            row[header.index(field)] = value
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream, delimiter="\t", quoting=csv.QUOTE_NONE, lineterminator="\n")
+    writer.writerow(header)
+    writer.writerow(row)
+    return stream.getvalue()
+
+
 class TestMDMBuilderSynthetic(unittest.TestCase):
     def test_T01_exact_ordered_33_field_schema_lock(self):
         self.assertEqual(len(m.PRIMARY_SET_A), 33)
@@ -382,6 +406,53 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
                 repository_root=str(ROOT), class_index_map=CLASS_MAP,
                 delimiter=",", strict_source_profile=True,
             )
+
+
+    def test_T23_positional_header_contract_preserves_two_unnamed_slots_and_raw_cells(self):
+        header = make_positional_header()
+        header[header.index("IYEAR")] = " IYEAR "
+        columns, rows, contract = m._parse_positional_source(make_positional_text(header))
+        self.assertEqual(len(columns), 621)
+        self.assertEqual(len(set(columns)), 621)
+        self.assertEqual(contract["physical_header_positions"], 623)
+        self.assertEqual(contract["unique_nonblank_named_columns"], 621)
+        self.assertEqual(contract["unnamed_position_count"], 2)
+        self.assertEqual(contract["unnamed_physical_indices"], [621, 622])
+        self.assertEqual(rows[0]["IYEAR"], "2010")
+        self.assertEqual(rows[0]["SYSTEM_PART_INVOLVED"], '"ONSHORE, VALVE SITE"')
+        self.assertNotIn("", rows[0])
+        self.assertEqual(len(rows[0]), 621)
+
+    def test_T24_positional_header_rejects_duplicate_names_after_strip(self):
+        header = make_positional_header()
+        header[-3] = " IYEAR "
+        with self.assertRaisesRegex(m.SchemaLockError, "duplicate nonblank"):
+            m._parse_positional_source(make_positional_text(header))
+
+    def test_T25_positional_header_rejects_missing_required_field(self):
+        header = make_positional_header()
+        header[header.index("CAUSE")] = "SYNTHETIC_REPLACEMENT"
+        with self.assertRaisesRegex(m.SchemaLockError, "missing required"):
+            m._parse_positional_source(make_positional_text(header))
+
+    def test_T26_positional_header_requires_exact_623_positions(self):
+        for size in (622, 624):
+            with self.subTest(size=size):
+                header = make_positional_header()
+                if size == 622:
+                    header.pop()
+                else:
+                    header.append("")
+                with self.assertRaisesRegex(m.SchemaLockError, "623 physical header positions"):
+                    m._parse_positional_source(make_positional_text(header, row=[""] * size))
+
+    def test_T27_positional_rows_require_exact_623_fields(self):
+        header = make_positional_header()
+        for size in (622, 624):
+            with self.subTest(size=size):
+                row = [""] * size
+                with self.assertRaisesRegex(m.RowIntegrityError, "exactly 623 physical fields"):
+                    m._parse_positional_source(make_positional_text(header, row=row))
 
 
 if __name__ == "__main__":
