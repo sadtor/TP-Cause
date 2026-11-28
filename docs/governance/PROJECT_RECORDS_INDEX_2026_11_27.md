@@ -586,3 +586,31 @@ The audit must record each result as one of: directly observed in Train; not obs
 **Execution status:** Script committed and source content re-fetched to confirm its Git blob identity. No PHMSA archive was accessed by the assistant; no Stage 3 data audit was executed; no Termux result, script runtime test, synthetic test, or CI run is claimed. The Owner is to run the script locally and return its aggregate stdout for Reviewer #1 and Reviewer #2 review.
 
 **Continuing prohibitions:** No validator implementation; no Stage 4 specification update before review of Stage 3 output; no real-data MDM materialization; no Layer 1 data artifact access; no preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training. G01 Overall and G04 Overall remain UNRESOLVED. main remains locked at 534177f7f52895523743399eea30b40f403ad426; no merge is authorized.
+
+
+## 24. Stage 3 Header Contract Remediation — 623 Physical / 621 Named Columns (2026-11-29)
+
+**Owner authorization:** The Owner directly authorized one narrowly scoped Stage 3 parser remediation pass on `feat/layer2-mdm-builder-v1`, starting from `ed8fb84226dd778801e2d5081b4d694976f6a2b7`. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`; no merge is authorized.
+
+**Prior execution stop:** The Owner reported that the first read-only Stage 3 execution stopped with `RuntimeError: Source header contains duplicate column names`. The Owner further reported that IO Guard v1.1 archive/member identity verification and cp1252 decoding had succeeded, and zero data rows were iterated. These runtime details are recorded as Owner-supplied execution evidence, not independently reproduced here.
+
+**Remediation:** The Stage 3 script now uses positional `csv.reader` with the locked tab delimiter, `cp1252` decoding, and `csv.QUOTE_NONE`. Its header contract follows the Layer 1 v4.9 physical/named distinction:
+- Exactly 623 physical header positions.
+- Exactly 621 unique nonblank named columns after `.strip()`.
+- Exactly two blank/whitespace-only header positions, retained by physical index without invented names.
+- Duplicate nonblank names after stripping are rejected.
+- `IYEAR` and every one of the 33 locked Primary Set A names must be present in the normalized header and map to one physical position.
+- Every data row must contain exactly 623 cells before field access.
+- The script inspects the `IYEAR` position for partitioning; only for Train rows (2010–2017) does it index the 33 Primary Set A positions. Non-Train cells are parsed into positional rows by `csv.reader` and width-checked, but no non-`IYEAR` position is semantically inspected, aggregated, logged, or retained.
+- IO Guard v1.1, exact archive/member identity checks, the 985-row Train assertion, aggregate-only stdout, and no-file-write behavior remain in place.
+- JSON `parser_profile` and `semantic_inspection_boundary` metadata and the script docstring now describe positional `csv.reader` behavior. The 623/621 header counts and unnamed position indices are reported as structural metadata only.
+
+**Changed artifacts and commits:**
+- `scripts/audits/stage3_train_serialization_audit.py`: remediation commit `712d05bbc3f6793498414a59a3c094c82120c54c`; blob `9d3b83902164f9ef572cdc92ff384f84ad4fc328`.
+- `tests/test_stage3_train_serialization_audit.py`: synthetic regression tests created in `7f0c658a63d3729e99538e7d4f39e012829a01c6` and extended in the subsequent test commit recorded below.
+- Test coverage includes two unnamed positions, duplicate nonblank names, duplicate `IYEAR`, duplicate Primary Set A names, duplicates revealed after whitespace stripping, whitespace-padded required names, missing required Primary Set A names, exact header width/counts, and short/long ragged rows.
+- Synthetic tests only; no real PHMSA archive is used by these tests.
+
+**Validation status at index preparation:** Source and test files are committed. Test execution evidence is not yet recorded in this section; no test result is claimed until the synthetic test command has actually completed.
+
+**Explicit exclusions and continuing status:** `src/tp_cause/mdm_builder.py` is unchanged. No real-data Stage 3 re-execution is authorized until Reviewer #2 completes source-level review of the patched Stage 3 script. No Stage 4 specification update, validator code, real-data MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, or model training is authorized. G01 Overall and G04 Overall remain **UNRESOLVED**. `main` remains unchanged; no merge.
