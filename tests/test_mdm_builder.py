@@ -455,5 +455,47 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
                     m._parse_positional_source(make_positional_text(header, row=row))
 
 
+    def test_T28_strict_archive_path_uses_positional_reader_and_records_header_contract(self):
+        profile = m.PHMSA_SOURCE_PROFILE
+        spec = io_guard.ExpectedArtifactSpec(
+            artifact_name=profile["artifact_name"],
+            expected_size_bytes=profile["expected_size_bytes"],
+            expected_sha256=profile["expected_sha256"],
+            expected_kind="zip",
+            member_name=profile["member_name"],
+            member_size_bytes=profile["member_size_bytes"],
+            member_sha256=profile["member_sha256"],
+        )
+        member = make_positional_text().encode("cp1252")
+        audit = mock.Mock(
+            operation="read_verified_zip_member",
+            status="SUCCESS",
+            observed_size_bytes=len(member),
+            observed_sha256=hashlib.sha256(member).hexdigest(),
+            timestamp_utc="2026-01-01T00:00:00+00:00",
+            details={},
+        )
+        sentinel = object()
+        with mock.patch.object(m.io_guard, "read_verified_zip_member", return_value=(member, audit)):
+            with mock.patch.object(m, "build_from_rows", return_value=sentinel) as build_rows:
+                result = m.build_from_archive(
+                    "/synthetic/mocked-archive.zip",
+                    archive_spec=spec,
+                    repository_root=str(ROOT),
+                    class_index_map=CLASS_MAP,
+                    validators={field: lambda value: True for field in m.PRIMARY_SET_A},
+                    strict_source_profile=True,
+                )
+        self.assertIs(result, sentinel)
+        args, kwargs = build_rows.call_args
+        self.assertEqual(len(kwargs["source_columns"]), 621)
+        self.assertEqual(len(set(kwargs["source_columns"])), 621)
+        self.assertEqual(args[0][0]["IYEAR"], "2010")
+        self.assertEqual(args[0][0]["SYSTEM_PART_INVOLVED"], '"ONSHORE, VALVE SITE"')
+        identity = kwargs["source_identity"]
+        self.assertEqual(identity["parsing_profile"]["reader"], "csv.reader")
+        self.assertEqual(identity["positional_header_contract"]["unnamed_physical_indices"], [621, 622])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
