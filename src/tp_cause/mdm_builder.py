@@ -70,6 +70,31 @@ MISSINGNESS_STATES = (
     "INVALID_OR_OUT_OF_DOMAIN",
 )
 
+EXPECTED_CAUSE_CLASSES = (
+    ("C01", 0, "EQUIPMENT FAILURE"),
+    ("C02", 1, "CORROSION FAILURE"),
+    ("C03", 2, "MATERIAL FAILURE OF PIPE OR WELD"),
+    ("C04", 3, "EXCAVATION DAMAGE"),
+    ("C05", 4, "NATURAL FORCE DAMAGE"),
+    ("C06", 5, "INCORRECT OPERATION"),
+    ("C07", 6, "OTHER OUTSIDE FORCE DAMAGE"),
+    ("C08", 7, "OTHER INCIDENT CAUSE"),
+)
+
+PHMSA_SOURCE_PROFILE = {
+    "artifact_name": "phmsa_raw_gtgg_2010_present",
+    "expected_size_bytes": 2304737,
+    "expected_sha256": "68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782",
+    "member_name": "incident_gas_transmission_gathering_jan2010_present.txt",
+    "member_size_bytes": 6954199,
+    "member_sha256": "3dccc17a9c750afc7031e5333437eff325426c35d2d2fe90d3ba9b7f5fc2dc05",
+    "archive_digest_evidence": "prior source-identity record; not the read-only ZIP listing",
+    "member_digest_evidence": "prior source-identity record; not the read-only ZIP listing",
+    "member_name_and_size_evidence": "Owner-supplied read-only Termux zipfile -l output, 2026-11-28",
+}
+
+EXPECTED_PARTITION_COUNTS = {"Train": 985, "Validation": 377, "Partial_2026": 88}
+
 PARTITIONS = {
     "Train": (2010, 2017),
     "Validation": (2018, 2020),
@@ -141,6 +166,11 @@ def validate_class_index_map(class_map: Mapping[str, object]) -> tuple[dict[str,
     classes = class_map.get("classes")
     if not isinstance(classes, list) or len(classes) != 8:
         raise TargetMappingError("class map must contain exactly eight classes")
+    expected = list(EXPECTED_CAUSE_CLASSES)
+    observed = [(item.get("id"), item.get("index"), item.get("raw_value"))
+                for item in classes if isinstance(item, Mapping)]
+    if observed != expected:
+        raise TargetMappingError("class map does not match the owner-approved exact eight-class order")
     result: dict[str, tuple[str, int]] = {}
     ids: set[str] = set()
     indices: set[int] = set()
@@ -286,6 +316,8 @@ def build_from_rows(
     for row_number, row in enumerate(materialized_rows, start=1):
         if not required.issubset(row):
             raise SchemaLockError(f"row {row_number} does not contain all required fields")
+        if strict_source_profile and (set(row) != set(columns) or None in row):
+            raise RowIntegrityError(f"strict source row {row_number} is ragged or differs from the declared schema")
         key_value = row.get("REPORT_NUMBER")
         if key_value is None or not str(key_value).strip():
             raise RowIntegrityError(f"row {row_number} has a blank REPORT_NUMBER")
@@ -318,12 +350,23 @@ def build_from_rows(
 
         primary_rows.append((key, year, partition, raw_target, class_id, class_index, *primary_values))
         row_manifest_rows.append((key, year, partition, raw_target, class_id, class_index, "PRIMARY_SET_A"))
+    if strict_source_profile:
+        for name, expected_count in EXPECTED_PARTITION_COUNTS.items():
+            observed_count = partitions[name]
+            if observed_count != expected_count:
+                raise RowIntegrityError(
+                    f"strict source partition {name} requires {expected_count} rows; observed {observed_count}"
+                )
+
     for key, fields in structural.items():
-        unknown = set(fields) - set(PRIMARY_SET_A)
-        if unknown:
-            raise MissingnessError(f"structural-N/A override for non-primary fields at {key}: {sorted(unknown)}")
         if key not in seen_keys:
             raise MissingnessError(f"structural-N/A override references unknown REPORT_NUMBER: {key}")
+        # No Primary Set A structural-N/A rule is currently locked. Do not let a caller
+        # manufacture STRUCTURAL_NOT_APPLICABLE states without a future versioned rule.
+        if fields:
+            raise MissingnessError(
+                f"no approved Primary Set A structural-N/A rule is registered for row {key}: {sorted(fields)}"
+            )
 
     target_headers = ["REPORT_NUMBER", "IYEAR", "PARTITION", "CAUSE_RAW", "CAUSE_ID", "CAUSE_INDEX"]
     primary_headers = target_headers + list(PRIMARY_SET_A)
@@ -448,6 +491,16 @@ def build_from_archive(
     strict_source_profile: bool = True,
 ) -> MDMBuildResult:
     """Future real-source entry point. Calling it is separately unauthorized at present."""
+    if strict_source_profile:
+        expected = PHMSA_SOURCE_PROFILE
+        observed = (archive_spec.artifact_name, archive_spec.expected_size_bytes,
+                    archive_spec.expected_sha256, archive_spec.member_name,
+                    archive_spec.member_size_bytes, archive_spec.member_sha256)
+        locked = (expected["artifact_name"], expected["expected_size_bytes"],
+                  expected["expected_sha256"], expected["member_name"],
+                  expected["member_size_bytes"], expected["member_sha256"])
+        if observed != locked:
+            raise MDMBuilderError("archive ExpectedArtifactSpec differs from the recorded PHMSA source profile")
     member_bytes, _audit = io_guard.read_verified_zip_member(
         archive_path, archive_spec, repository_root=repository_root
     )
