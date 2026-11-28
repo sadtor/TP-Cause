@@ -318,8 +318,10 @@ class TestIOGuardAcceptance(unittest.TestCase):
         allowed = self.external / "allowed"
         allowed.mkdir()
         outside = self.external / "outside.bin"
-        with self.assertRaises(g.ProtectedPathError):
+        with self.assertRaises(g.ConfigurationError):
             g.safe_write_output(outside, b"x", allowed_output_root=allowed)
+        with self.assertRaises(g.ProtectedPathError):
+            g.safe_write_output(outside, b"x", allowed_output_root=allowed, repository_root=self.repo)
 
     def test_T28_protected_repository_output_path_fails(self):
         protected = self.repo / "docs"
@@ -332,7 +334,7 @@ class TestIOGuardAcceptance(unittest.TestCase):
         allowed.mkdir()
         dest = self.put(allowed / "existing.bin", b"old")
         with self.assertRaises(g.OutputExistsError):
-            g.safe_write_output(dest, b"new", allowed_output_root=allowed)
+            g.safe_write_output(dest, b"new", allowed_output_root=allowed, repository_root=self.repo)
         self.assertEqual(dest.read_bytes(), b"old")
         raced = allowed / "raced.bin"
         real_link = os.link
@@ -341,21 +343,22 @@ class TestIOGuardAcceptance(unittest.TestCase):
             return real_link(src, dst)
         with mock.patch.object(g.os, "link", side_effect=create_racer_then_link):
             with self.assertRaises(g.OutputExistsError):
-                g.safe_write_output(raced, b"guard", allowed_output_root=allowed)
+                g.safe_write_output(raced, b"guard", allowed_output_root=allowed, repository_root=self.repo)
         self.assertEqual(raced.read_bytes(), b"racer")
         with self.assertRaises(g.ConfigurationError):
-            g.safe_write_output(allowed / "other.bin", b"new", allowed_output_root=allowed, allow_overwrite=True)
+            g.safe_write_output(allowed / "other.bin", b"new", allowed_output_root=allowed,
+                                allow_overwrite=True, repository_root=self.repo)
 
     def test_T30_atomic_publication_and_unsupported_primitive_fail_closed(self):
         allowed = self.external / "out"
         allowed.mkdir()
         dest = allowed / "new.bin"
-        rec = g.safe_write_output(dest, b"atomic", allowed_output_root=allowed)
+        rec = g.safe_write_output(dest, b"atomic", allowed_output_root=allowed, repository_root=self.repo)
         self.assertEqual(dest.read_bytes(), b"atomic")
         self.assertEqual(rec.observed_sha256, digest(b"atomic"))
         with mock.patch.object(g.os, "link", side_effect=OSError("unsupported")):
             with self.assertRaises(g.AtomicWriteError):
-                g.safe_write_output(allowed / "unsupported.bin", b"x", allowed_output_root=allowed)
+                g.safe_write_output(allowed / "unsupported.bin", b"x", allowed_output_root=allowed, repository_root=self.repo)
         self.assertFalse((allowed / "unsupported.bin").exists())
 
 
