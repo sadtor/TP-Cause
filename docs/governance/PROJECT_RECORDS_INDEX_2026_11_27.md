@@ -721,15 +721,16 @@ The existing non-strict/synthetic archive path retains its prior `csv.DictReader
 
 ### 28.2 Focused synthetic regression coverage
 
-Six parser-contract tests (T23–T27 and T29) cover:
+Seven parser-contract tests (T23–T27 and T29–T30) cover:
 1. 623 physical / 621 named / 2 unnamed positions, whitespace-normalized header identity, and preservation of raw quoted cell strings.
 2. Duplicate header names revealed after whitespace stripping.
 3. Missing required metadata/Primary Set A field.
 4. Header lengths other than 623.
 5. Short and long data rows other than 623 fields.
 6. A 623-position header with an incorrect number of unnamed positions.
+7. Enforcement of the exact unnamed physical indices 621 and 622.
 
-A seventh mocked integration test (T28) verifies that strict `build_from_archive` selects the positional parser and records the header contract. It mocks IO Guard's verified-member return and uses a synthetic in-memory TSV; it does not read an archive. The existing synthetic non-strict archive test remains in place and explicitly checks that the legacy `csv.DictReader` path is retained.
+An eighth mocked integration test (T28) verifies that strict `build_from_archive` selects the positional parser and records the header contract. It mocks IO Guard's verified-member return and uses a synthetic in-memory TSV; it does not read an archive. The existing synthetic non-strict archive test remains in place and explicitly checks that the legacy `csv.DictReader` path is retained.
 
 **Reviewer #2 test command:**
 ```sh
@@ -740,8 +741,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "test_mdm_
 
 ### 28.3 Changed artifacts and current authorization boundary
 
-- `src/tp_cause/mdm_builder.py`: positional strict parser and header-contract metadata; implementation commits `e7d7420bbba4dd29e5a8b9906f63252acef53ace` and delimiter correction `e081dbdd392f65c1ed26d0da4f84909542f56736`; final blob `698365c8699542bca9e832ad542d52ded9278368`.
-- `tests/test_mdm_builder.py`: T23–T29 plus preservation of the non-strict parser metadata assertion; test commits `88869c206f467ae5dafb856bd948ef37ad6f4935`, `4ff5e0f5a05929b240818f6746d1b778066147b8`, `e223da2ce24601c4fc9dd75ec80cd6a551a5dfd2`, and `8242d2a8f031df5919693bf418817c83b32d5425`; final blob `7c8728447c8fc3f328bda8240aacfcb4eed8e5df`.
+- `src/tp_cause/mdm_builder.py`: positional strict parser and header-contract metadata; implementation commits `e7d7420bbba4dd29e5a8b9906f63252acef53ace`, delimiter correction `e081dbdd392f65c1ed26d0da4f84909542f56736`, and unnamed-index lock `49d2d08415a1cd5ff1c52fa368667b8cbe8342f1`; final blob `cb5235350828df26f2ba866429cb9e936156467b`.
+- `tests/test_mdm_builder.py`: T23–T30 plus preservation of the non-strict parser metadata assertion; test commits `88869c206f467ae5dafb856bd948ef37ad6f4935`, `4ff5e0f5a05929b240818f6746d1b778066147b8`, `e223da2ce24601c4fc9dd75ec80cd6a551a5dfd2`, `8242d2a8f031df5919693bf418817c83b32d5425`, and `ce8e6b5c4586eb08280a0b417753ab1904d07144`; final blob `4b1ced2261ac8f237604337b52f2c5520000109b`.
 - This governance index update records the bounded remediation and pending independent review.
 
 **Explicit exclusions:** The strict builder was not executed against the real PHMSA archive. No real-data MDM dataset was materialized. No validator implementation beyond the already existing builder interfaces, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was performed. No Layer 1 data outputs were accessed. G01 Overall and G04 Overall remain **UNRESOLVED**. The downstream execution gates remain **NOT AUTHORIZED / STOPPED**. `main` remains unchanged; no merge.
