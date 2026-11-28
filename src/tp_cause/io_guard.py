@@ -203,6 +203,10 @@ def resolve_configured_path(*, configured_path: str | os.PathLike[str] | None = 
                             config_key: str | None = None,
                             repository_root: str | os.PathLike[str] | None = None) -> tuple[Path, IOAuditRecord]:
     """Resolve a configured path and return it with its structured audit record."""
+    if env_var is not None and (not isinstance(env_var, str) or not env_var.strip()):
+        raise ConfigurationError("env_var must be a non-empty environment-variable name")
+    if config_key is not None and (not isinstance(config_key, str) or not config_key.strip()):
+        raise ConfigurationError("config_key must be a non-empty string")
     selected = configured_path
     if selected is None and env_var:
         env_value = os.environ.get(env_var)
@@ -211,7 +215,10 @@ def resolve_configured_path(*, configured_path: str | os.PathLike[str] | None = 
     if selected is None and config_file is not None:
         if not config_key:
             raise ConfigurationError("config_key is required with config_file")
-        config_path = Path(config_file).expanduser()
+        try:
+            config_path = Path(config_file).expanduser()
+        except (TypeError, ValueError) as exc:
+            raise ConfigurationError("config_file path is invalid") from exc
         if not config_path.is_absolute():
             raise ConfigurationError("config_file must be absolute")
         if repository_root is not None:
@@ -401,8 +408,11 @@ def safe_write_output(destination_path: str | os.PathLike[str], data: bytes, *,
         raise ConfigurationError("data must be bytes")
     if allow_overwrite:
         raise ConfigurationError("overwrite is not authorized by IO Guard Contract v1.0")
-    root_raw = Path(allowed_output_root).expanduser()
-    dest_raw = Path(destination_path).expanduser()
+    try:
+        root_raw = Path(allowed_output_root).expanduser()
+        dest_raw = Path(destination_path).expanduser()
+    except (TypeError, ValueError) as exc:
+        raise ConfigurationError("output root or destination path is invalid") from exc
     if not root_raw.is_absolute() or not dest_raw.is_absolute():
         raise ConfigurationError("output root and destination must be absolute")
     try:
@@ -422,14 +432,22 @@ def safe_write_output(destination_path: str | os.PathLike[str], data: bytes, *,
             continue
         except OSError as exc:
             raise PathResolutionError("cannot inspect output path") from exc
-    parent = dest_raw.parent.resolve(strict=True)
+    try:
+        parent = dest_raw.parent.resolve(strict=True)
+    except OSError as exc:
+        raise PathResolutionError("destination parent cannot be resolved") from exc
     dest = parent / dest_raw.name
     if not _inside(dest, root) or dest == root:
         raise ProtectedPathError("destination must be strictly beneath allowed_output_root")
     if repository_root is not None:
         try:
-            repo = Path(repository_root).expanduser().resolve(strict=True)
-        except OSError as exc:
+            repo_raw = Path(repository_root).expanduser()
+            if not repo_raw.is_absolute():
+                raise ConfigurationError("repository_root must be absolute")
+            repo = repo_raw.resolve(strict=True)
+        except (OSError, TypeError, ValueError) as exc:
+            if isinstance(exc, ConfigurationError):
+                raise
             raise ConfigurationError("repository_root cannot be resolved") from exc
         if _inside(dest, repo):
             rel = dest.relative_to(repo)
