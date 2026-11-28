@@ -1,0 +1,34 @@
+name: MDM Builder Synthetic Tests
+
+on:
+  push:
+    branches:
+      - feat/layer2-mdm-builder-v1
+    paths:
+      - src/tp_cause/io_guard.py
+      - src/tp_cause/mdm_builder.py
+      - tests/test_mdm_builder.py
+      - config/class_index_map.json
+      - .github/workflows/mdm-builder-synthetic-tests.yml
+
+permissions:
+  contents: read
+
+jobs:
+  mdm-builder-synthetic-tests:
+    name: MDM Builder synthetic acceptance tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out only MDM Builder and IO Guard test dependencies
+        uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            src/tp_cause/io_guard.py
+            src/tp_cause/mdm_builder.py
+            tests/test_mdm_builder.py
+            config/class_index_map.json
+          sparse-checkout-cone-mode: false
+      - name: Run standard-library synthetic test suite
+        run: python3 -m unittest discover -s tests -p "test_mdm_builder.py" -v
