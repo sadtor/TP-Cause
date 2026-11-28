@@ -606,11 +606,11 @@ The audit must record each result as one of: directly observed in Train; not obs
 - JSON `parser_profile` and `semantic_inspection_boundary` metadata and the script docstring now describe positional `csv.reader` behavior. The 623/621 header counts and unnamed position indices are reported as structural metadata only.
 
 **Changed artifacts and commits:**
-- `scripts/audits/stage3_train_serialization_audit.py`: remediation commit `712d05bbc3f6793498414a59a3c094c82120c54c`; blob `9d3b83902164f9ef572cdc92ff384f84ad4fc328`.
+- `scripts/audits/stage3_train_serialization_audit.py`: initial positional-parser commit `712d05bbc3f6793498414a59a3c094c82120c54c`; follow-up correction commit `235d526ca7d2eb60c8832ccdb6ed0b885b7f3e6d` restores the literal tab delimiter and 985-row assertion; final blob `d12e1b0598cd19df4a5c53670b92ac1df05fbef4`.
 - `tests/test_stage3_train_serialization_audit.py`: creation commit `7f0c658a63d3729e99538e7d4f39e012829a01c6`; whitespace-normalized duplicate-header test commit `208ba3a40ec65b8c0daca07e3b75483c9e39f9ec`; all-required-column positional mapping assertion commit `8fef207f799937a50b2fa1f296a6b930bc9f3f8f`; final blob `0e90bb915a9de7c30de73d493ab4fce99fcfc155`.
 - Test coverage includes two unnamed positions, duplicate nonblank names, duplicate `IYEAR`, duplicate Primary Set A names, duplicates revealed after whitespace stripping, whitespace-padded required names, missing required Primary Set A names, exact header width/counts, and short/long ragged rows.
 - Synthetic tests only; no real PHMSA archive is used by these tests.
 
-**Validation status at index preparation:** Source and test files are committed. Test execution evidence is not yet recorded in this section; no test result is claimed until the synthetic test command has actually completed.
+**Validation status:** Source-level diff inspection caught and corrected two defects in the initial positional-parser commit before any real-data rerun: the tab delimiter had been double-escaped, and the 985-row Train assertion had been dropped during parser-block replacement. Follow-up commit `235d526ca7d2eb60c8832ccdb6ed0b885b7f3e6d` corrects both. Synthetic test execution remains pending; no test result is claimed.
 
 **Explicit exclusions and continuing status:** `src/tp_cause/mdm_builder.py` is unchanged. No real-data Stage 3 re-execution is authorized until Reviewer #2 completes source-level review of the patched Stage 3 script. No Stage 4 specification update, validator code, real-data MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, or model training is authorized. G01 Overall and G04 Overall remain **UNRESOLVED**. `main` remains unchanged; no merge.
