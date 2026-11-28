@@ -699,3 +699,48 @@ The Stage 4 specification revision:
 **Stage 4 disposition:** The three conditions attached to Reviewer #2's reported CONDITIONAL PASS have been applied. The Owner-authorized documentation Stage 4 closure is recorded here. This entry does not claim that Reviewer #2 has performed a further post-correction review or issued a new unconditional PASS; any such confirmation must be recorded separately if provided.
 
 **Continuing prohibitions:** No changes to `src/tp_cause/mdm_builder.py`; its 623/621 positional-header remediation remains a separate authorization gate. No validator implementation or tests, real-data MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training. G01 Overall and G04 Overall remain **UNRESOLVED**. `main` remains unchanged; no merge.
+
+
+## 28. MDM Builder Positional Header Remediation — 623 Physical / 621 Named Columns (2026-11-29)
+
+**Direct Owner authorization:** The Owner directly authorized a narrowly scoped remediation of `src/tp_cause/mdm_builder.py`, focused synthetic regression tests, and this governance record on `feat/layer2-mdm-builder-v1`, starting from HEAD `83c8a7a8a8b80e07525065cfcd89b31e96c32008`. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`; no merge is authorized. The Owner accepted Reviewer #2's Stage 4 PASS before issuing this separate authorization.
+
+### 28.1 Strict real-source parser remediation
+
+The strict PHMSA archive path in `build_from_archive` now delegates to positional `csv.reader` parsing using the locked tab delimiter, `cp1252` decoding, and `csv.QUOTE_NONE`. The strict parser enforces:
+- Exactly 623 physical header positions.
+- Exactly 621 unique nonblank column names after whitespace stripping.
+- Exactly two unnamed positions, retained as structural physical indices `[621, 622]`; no synthetic column names are invented.
+- Duplicate nonblank names after stripping are rejected.
+- Required metadata (`REPORT_NUMBER`, `IYEAR`, `CAUSE`) and all 33 locked Primary Set A fields must be present.
+- Every data row must contain exactly 623 physical fields.
+- Header whitespace is normalized for column identity only. Source cell strings are not stripped, quote-decoded, split, or otherwise normalized; literal outer quote characters remain part of raw cell values.
+- The builder receives a mapping over the 621 named columns only; the two unnamed positions remain structural metadata and are not mapped to invented names.
+
+The existing non-strict/synthetic archive path retains its prior `csv.DictReader` behavior. The caller-supplied `build_from_rows` interface and existing synthetic row-builder behavior remain unchanged. The source identity metadata distinguishes the selected reader and records the positional header contract for strict builds.
+
+### 28.2 Focused synthetic regression coverage
+
+Five parser-contract tests (T23–T27) cover:
+1. 623 physical / 621 named / 2 unnamed positions, whitespace-normalized header identity, and preservation of raw quoted cell strings.
+2. Duplicate header names revealed after whitespace stripping.
+3. Missing required metadata/Primary Set A field.
+4. Header lengths other than 623.
+5. Short and long data rows other than 623 fields.
+
+A sixth mocked integration test (T28) verifies that strict `build_from_archive` selects the positional parser and records the header contract. It mocks IO Guard's verified-member return and uses a synthetic in-memory TSV; it does not read an archive. The existing synthetic non-strict archive test remains in place and explicitly checks that the legacy `csv.DictReader` path is retained.
+
+**Reviewer #2 test command:**
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "test_mdm_builder.py" -v
+```
+
+**Validation status:** Source edits and tests are committed; the test suite has not been executed by Reviewer #1 in this environment. No PASS is claimed. Reviewer #2 should inspect both changed source/test files and require the Owner's synthetic-only Termux test output before accepting the remediation.
+
+### 28.3 Changed artifacts and current authorization boundary
+
+- `src/tp_cause/mdm_builder.py`: positional strict parser and header-contract metadata; implementation commits `e7d7420bbba4dd29e5a8b9906f63252acef53ace` and delimiter correction `e081dbdd392f65c1ed26d0da4f84909542f56736`; final blob recorded after final source review.
+- `tests/test_mdm_builder.py`: T23–T28 plus preservation of the non-strict parser metadata assertion; test commits `88869c206f467ae5dafb856bd948ef37ad6f4935`, `4ff5e0f5a05929b240818f6746d1b778066147b8`, and `e223da2ce24601c4fc9dd75ec80cd6a551a5dfd2`; final blob recorded after final test review.
+- This governance index update records the bounded remediation and pending independent review.
+
+**Explicit exclusions:** The strict builder was not executed against the real PHMSA archive. No real-data MDM dataset was materialized. No validator implementation beyond the already existing builder interfaces, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was performed. No Layer 1 data outputs were accessed. G01 Overall and G04 Overall remain **UNRESOLVED**. The downstream execution gates remain **NOT AUTHORIZED / STOPPED**. `main` remains unchanged; no merge.
