@@ -1,0 +1,479 @@
+"""Synthetic-first Model Design Matrix builder for TP-Cause Layer 2.
+
+This module performs deterministic schema/row/target/missingness bookkeeping only.
+It does not fit preprocessing, encoders, estimators, calibrators, or conformal scores.
+All filesystem reads/writes are delegated to IO Guard v1.1.
+"""
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+from dataclasses import dataclass
+from typing import Callable, Iterable, Mapping, Sequence
+
+from . import io_guard
+
+
+PRIMARY_SET_A = (
+    "COMMODITY_RELEASED_TYPE",
+    "ON_OFF_SHORE",
+    "ONSHORE_STATE_ABBREVIATION",
+    "FEDERAL",
+    "LOCATION_TYPE",
+    "CROSSING",
+    "BRIDGE_CROSSING_IND",
+    "BRIDGE_TYPE",
+    "RAILROAD_CROSSING_IND",
+    "RAILROAD_TYPE",
+    "ROAD_CROSSING_IND",
+    "ROAD_TYPE",
+    "WATER_CROSSING_IND",
+    "WATER_TYPE",
+    "WATER_DEPTH",
+    "WATER_SUBTYPE",
+    "CROSSING_100_FEET",
+    "OFF_WATER_DEPTH",
+    "OFF_ACCIDENT_ORIGIN",
+    "OFFSHORE_STATE_ABBREVIATION",
+    "OFFSHORE_COUNTY_NAME",
+    "OCS_TYPE",
+    "OFF_AREA_ACCIDENT_TYPE",
+    "PIPE_FACILITY_TYPE",
+    "SYSTEM_PART_INVOLVED",
+    "CLASS_LOCATION_TYPE",
+    "COULD_BE_HCA",
+    "DETERMINATION_METHOD",
+    "PIR_RADIUS",
+    "MOP_PSIG",
+    "PRESSURE_RESTRICTION_IND",
+    "PIPELINE_FUNCTION",
+    "SCADA_IN_PLACE_IND",
+)
+
+E7_CHILDREN = (
+    "DIAMETER_CHANGE_IND",
+    "UNSUITABLE_MAINLINE_IND",
+    "TIGHT_MITERED_IND",
+    "OTHER_RESTRICTIONS_IND",
+    "OTHER_INSPECTION_IND",
+)
+E8_CHILDREN = ("LOW_OP_PRESSURE_IND", "LOW_FLOW_IND", "OTHER_COMPLICATIONS_IND")
+CONDITIONAL_PARENTS = ("INTERNAL_INSPECTION_IND", "OPERATION_COMPLICATIONS_IND")
+CONDITIONAL_SET_A = E7_CHILDREN + E8_CHILDREN + CONDITIONAL_PARENTS
+
+MISSINGNESS_STATES = (
+    "OBSERVED_VALID",
+    "STRUCTURAL_NOT_APPLICABLE",
+    "ELIGIBLE_BUT_BLANK",
+    "INVALID_OR_OUT_OF_DOMAIN",
+)
+
+PARTITIONS = {
+    "Train": (2010, 2017),
+    "Validation": (2018, 2020),
+    "Test_1": (2021, 2022),
+    "Test_2": (2023, 2025),
+    "Partial_2026": (2026, 2026),
+}
+
+REQUIRED_METADATA = ("REPORT_NUMBER", "IYEAR", "CAUSE")
+FORBIDDEN_EXACT = {
+    "CAUSE", "CAUSE_DETAILS", "ROOT_CAUSE_CATEGORY", "ROOT_CAUSE_TYPE",
+    "REPORT_NUMBER", "REPORT_TYPE", "REPORT_RECEIVED_DATE",
+    "LOCAL_DATETIME", "NARRATIVE",
+}
+
+
+class MDMBuilderError(ValueError):
+    """Base class for fail-closed MDM contract violations."""
+
+
+class SchemaLockError(MDMBuilderError):
+    pass
+
+
+class TargetMappingError(MDMBuilderError):
+    pass
+
+
+class LeakageError(MDMBuilderError):
+    pass
+
+
+class RowIntegrityError(MDMBuilderError):
+    pass
+
+
+class MissingnessError(MDMBuilderError):
+    pass
+
+
+class OutputError(MDMBuilderError):
+    pass
+
+
+@dataclass(frozen=True)
+class MDMBuildResult:
+    artifacts: Mapping[str, bytes]
+    row_count: int
+    source_column_count: int
+    partition_counts: Mapping[str, int]
+    artifact_sha256: Mapping[str, str]
+    source_identity: Mapping[str, object]
+
+
+def _canonical_json(value: object) -> bytes:
+    return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def validate_class_index_map(class_map: Mapping[str, object]) -> tuple[dict[str, tuple[str, int]], bytes]:
+    """Validate the one authoritative eight-class map; return raw->(id,index) and canonical bytes."""
+    if not isinstance(class_map, Mapping):
+        raise TargetMappingError("class_index_map must be a mapping loaded from the versioned artifact")
+    if class_map.get("mapping_version") != "1.0" or class_map.get("target_field") != "CAUSE":
+        raise TargetMappingError("unsupported class-map version or target field")
+    classes = class_map.get("classes")
+    if not isinstance(classes, list) or len(classes) != 8:
+        raise TargetMappingError("class map must contain exactly eight classes")
+    result: dict[str, tuple[str, int]] = {}
+    ids: set[str] = set()
+    indices: set[int] = set()
+    for item in classes:
+        if not isinstance(item, Mapping):
+            raise TargetMappingError("each class-map entry must be an object")
+        raw, class_id, index = item.get("raw_value"), item.get("id"), item.get("index")
+        if not isinstance(raw, str) or not raw or not isinstance(class_id, str) or not class_id:
+            raise TargetMappingError("class raw_value and id must be non-empty strings")
+        if isinstance(index, bool) or not isinstance(index, int):
+            raise TargetMappingError("class index must be an integer")
+        if raw in result or class_id in ids or index in indices:
+            raise TargetMappingError("duplicate raw value, class id, or class index")
+        result[raw] = (class_id, index)
+        ids.add(class_id)
+        indices.add(index)
+    if indices != set(range(8)):
+        raise TargetMappingError("class indices must be contiguous 0..7")
+    if [item["index"] for item in classes] != list(range(8)):
+        raise TargetMappingError("class-map order must match fixed index order")
+    return result, _canonical_json(dict(class_map))
+
+
+def assign_partition(year: object) -> str:
+    """Assign the approved temporal partition from IYEAR; unknown years fail closed."""
+    try:
+        parsed = int(year)
+    except (TypeError, ValueError) as exc:
+        raise RowIntegrityError(f"IYEAR is not an integer year: {year!r}") from exc
+    if isinstance(year, bool) or str(parsed) != str(year).strip():
+        raise RowIntegrityError(f"IYEAR is not a canonical integer year: {year!r}")
+    for name, (start, end) in PARTITIONS.items():
+        if start <= parsed <= end:
+            return name
+    raise RowIntegrityError(f"IYEAR outside approved temporal partitions: {parsed}")
+
+
+def classify_missingness(
+    value: object,
+    *,
+    structural_not_applicable: bool = False,
+    validator: Callable[[object], bool] | None = None,
+) -> str:
+    """Four-state primary-feature missingness; structural N/A requires explicit approved evidence."""
+    blank = value is None or (isinstance(value, str) and value.strip() == "")
+    if structural_not_applicable:
+        if not blank:
+            raise MissingnessError("a structurally-not-applicable field cannot also contain a value")
+        return "STRUCTURAL_NOT_APPLICABLE"
+    if blank:
+        return "ELIGIBLE_BUT_BLANK"
+    if validator is not None:
+        try:
+            valid = bool(validator(value))
+        except Exception as exc:
+            raise MissingnessError("field validator raised an exception") from exc
+        if not valid:
+            return "INVALID_OR_OUT_OF_DOMAIN"
+    return "OBSERVED_VALID"
+
+
+def unseen_categories(
+    values: Iterable[object], reference_categories: Iterable[str]
+) -> tuple[str, ...]:
+    """Report values outside a supplied, preregistered reference vocabulary; never encode or fit."""
+    reference = set(reference_categories)
+    observed = {value for value in values if isinstance(value, str) and value.strip()}
+    return tuple(sorted(observed - reference))
+
+
+def _csv_bytes(headers: Sequence[str], rows: Iterable[Sequence[object]]) -> bytes:
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(headers)
+    writer.writerows(rows)
+    return stream.getvalue().encode("utf-8")
+
+
+def _validate_feature_lock(columns: Sequence[str]) -> None:
+    if len(PRIMARY_SET_A) != 33 or len(set(PRIMARY_SET_A)) != 33:
+        raise SchemaLockError("internal Primary Set A lock is malformed")
+    missing = [field for field in PRIMARY_SET_A if field not in columns]
+    if missing:
+        raise SchemaLockError("source schema is missing locked Primary Set A fields: " + ", ".join(missing))
+    forbidden = []
+    for field in PRIMARY_SET_A:
+        upper = field.upper()
+        if upper in FORBIDDEN_EXACT or upper.startswith(("G", "J", "K", "I")):
+            forbidden.append(field)
+    if forbidden:
+        raise LeakageError("locked Primary Set A contains prohibited target/leakage fields: " + ", ".join(forbidden))
+    if any(field in PRIMARY_SET_A for field in CONDITIONAL_SET_A):
+        raise LeakageError("conditional E7/E8 fields or parents cannot enter Primary Set A")
+
+
+def build_from_rows(
+    rows: Iterable[Mapping[str, object]],
+    *,
+    source_columns: Sequence[str],
+    class_index_map: Mapping[str, object],
+    source_identity: Mapping[str, object],
+    structural_na_by_key: Mapping[str, Iterable[str]] | None = None,
+    validators: Mapping[str, Callable[[object], bool]] | None = None,
+    reference_categories: Mapping[str, Iterable[str]] | None = None,
+    strict_source_profile: bool = False,
+) -> MDMBuildResult:
+    """Build deterministic MDM audit/data artifacts from supplied rows (synthetic tests use this API).
+
+    This function performs no filesystem I/O. It does not learn categories or preprocess features.
+    """
+    columns = tuple(source_columns)
+    if not columns or any(not isinstance(c, str) or not c for c in columns):
+        raise SchemaLockError("source_columns must be a non-empty sequence of non-empty strings")
+    if len(columns) != len(set(columns)):
+        raise SchemaLockError("duplicate source column names are prohibited")
+    required = set(REQUIRED_METADATA) | set(PRIMARY_SET_A)
+    absent = sorted(required - set(columns))
+    if absent:
+        raise SchemaLockError("required source columns absent: " + ", ".join(absent))
+    _validate_feature_lock(columns)
+    if strict_source_profile and len(columns) != 621:
+        raise SchemaLockError(f"strict PHMSA source profile requires 621 named columns; observed {len(columns)}")
+
+    class_lookup, class_map_bytes = validate_class_index_map(class_index_map)
+    if not isinstance(source_identity, Mapping) or not source_identity:
+        raise MDMBuilderError("source_identity must be a non-empty provenance mapping")
+
+    materialized_rows = [dict(row) for row in rows]
+    if strict_source_profile and len(materialized_rows) != 2071:
+        raise RowIntegrityError(f"strict PHMSA source profile requires 2,071 rows; observed {len(materialized_rows)}")
+
+    seen_keys: set[str] = set()
+    partitions = {name: 0 for name in PARTITIONS}
+    missingness_counts = {field: {state: 0 for state in MISSINGNESS_STATES} for field in PRIMARY_SET_A}
+    primary_rows = []
+    row_manifest_rows = []
+    missingness_rows = []
+    pipeline_values: list[object] = []
+    target_counts = {raw: 0 for raw in class_lookup}
+
+    structural = structural_na_by_key or {}
+    validator_map = validators or {}
+    for row_number, row in enumerate(materialized_rows, start=1):
+        if set(row) < required:
+            raise SchemaLockError(f"row {row_number} does not contain all required fields")
+        key_value = row.get("REPORT_NUMBER")
+        if key_value is None or not str(key_value).strip():
+            raise RowIntegrityError(f"row {row_number} has a blank REPORT_NUMBER")
+        key = str(key_value)
+        if key in seen_keys:
+            raise RowIntegrityError(f"duplicate REPORT_NUMBER at row {row_number}: {key}")
+        seen_keys.add(key)
+
+        year = row.get("IYEAR")
+        partition = assign_partition(year)
+        partitions[partition] += 1
+        raw_target = row.get("CAUSE")
+        if not isinstance(raw_target, str) or raw_target not in class_lookup:
+            raise TargetMappingError(f"row {row_number} has null, blank, variant, or unexpected CAUSE: {raw_target!r}")
+        class_id, class_index = class_lookup[raw_target]
+        target_counts[raw_target] += 1
+
+        primary_values = []
+        for field in PRIMARY_SET_A:
+            value = row.get(field)
+            structural_fields = set(structural.get(key, ()))
+            is_structural = field in structural_fields
+            state = classify_missingness(value, structural_not_applicable=is_structural,
+                                         validator=validator_map.get(field))
+            missingness_counts[field][state] += 1
+            primary_values.append(value)
+            missingness_rows.append((key, field, "" if value is None else value, state))
+        if "PIPELINE_FUNCTION" in row:
+            pipeline_values.append(row["PIPELINE_FUNCTION"])
+
+        primary_rows.append((key, year, partition, raw_target, class_id, class_index, *primary_values))
+        row_manifest_rows.append((key, year, partition, raw_target, class_id, class_index, "PRIMARY_SET_A"))
+    for key, fields in structural.items():
+        unknown = set(fields) - set(PRIMARY_SET_A)
+        if unknown:
+            raise MissingnessError(f"structural-N/A override for non-primary fields at {key}: {sorted(unknown)}")
+        if key not in seen_keys:
+            raise MissingnessError(f"structural-N/A override references unknown REPORT_NUMBER: {key}")
+
+    target_headers = ["REPORT_NUMBER", "IYEAR", "PARTITION", "CAUSE_RAW", "CAUSE_ID", "CAUSE_INDEX"]
+    primary_headers = target_headers + list(PRIMARY_SET_A)
+    row_headers = target_headers + ["FEATURE_VIEW"]
+    artifacts: dict[str, bytes] = {}
+    artifacts["mdm_primary_set_a.csv"] = _csv_bytes(primary_headers, primary_rows)
+    artifacts["mdm_row_manifest.csv"] = _csv_bytes(row_headers, row_manifest_rows)
+    artifacts["mdm_missingness.csv"] = _csv_bytes(
+        ["REPORT_NUMBER", "SOURCE_FIELD", "RAW_VALUE", "MISSINGNESS_STATE"], missingness_rows
+    )
+
+    feature_dictionary = []
+    lineage = {}
+    for field in PRIMARY_SET_A:
+        feature_dictionary.append((
+            field, "Primary Set A v1.0", "PRE_EVENT", "SOURCE_TYPE_NOT_INFERRED",
+            "NO_PRIMARY_GATE_RULE_ASSUMED", "|".join(MISSINGNESS_STATES),
+            "LOCKED_PRIMARY_SET_A", "raw field preserved; no learned transform"
+        ))
+        lineage[field] = {"source_fields": [field], "transform": "identity_raw_value", "feature_set": "Primary Set A"}
+    artifacts["mdm_feature_dictionary.csv"] = _csv_bytes(
+        ["feature", "feature_set", "temporal_class", "source_type", "gate_policy",
+         "missingness_states", "eligibility", "transformed_lineage"], feature_dictionary
+    )
+
+    exclusions = []
+    for field in columns:
+        if field in PRIMARY_SET_A:
+            reason = "INCLUDED_LOCKED_PRIMARY_SET_A"
+        elif field in CONDITIONAL_SET_A:
+            reason = "DEFERRED_CONDITIONAL_SET_A_E7_E8_EXCLUDED_FROM_PRIMARY"
+        elif field == "CAUSE":
+            reason = "TARGET_NOT_A_FEATURE"
+        elif field in ("REPORT_NUMBER", "IYEAR"):
+            reason = "ROW_LINEAGE_OR_TEMPORAL_ASSIGNMENT_METADATA_NOT_PREDICTOR"
+        elif field.upper().startswith(("G", "J", "K", "I")):
+            reason = "PREFIX_BASED_LEAKAGE_EXCLUSION"
+        else:
+            reason = "NOT_SELECTED_BY_EXACT_LOCKED_PRIMARY_SET_A"
+        exclusions.append((field, reason))
+    artifacts["mdm_exclusion_audit.csv"] = _csv_bytes(["source_field", "disposition"], exclusions)
+
+    gate_rows = []
+    for field in CONDITIONAL_SET_A:
+        parent = "INTERNAL_INSPECTION_IND" if field in E7_CHILDREN else (
+            "OPERATION_COMPLICATIONS_IND" if field in E8_CHILDREN else "PARENT_FIELD"
+        )
+        gate_rows.append((field, parent, "CONDITIONAL_SET_A", "NOT_EVALUATED_SYNTHETIC_PRIMARY_BUILD",
+                          "EXCLUDED_FROM_PRIMARY_BASELINE"))
+    artifacts["mdm_gate_audit.csv"] = _csv_bytes(
+        ["field", "candidate_parent", "set", "gate_status", "primary_disposition"], gate_rows
+    )
+
+    ref = (reference_categories or {}).get("PIPELINE_FUNCTION", ())
+    unseen = unseen_categories(pipeline_values, ref) if ref else ()
+    quality = {
+        "build_mode": "synthetic_or_caller_supplied_rows_only",
+        "row_count": len(materialized_rows),
+        "source_named_column_count": len(columns),
+        "row_key": "REPORT_NUMBER",
+        "row_key_unique": True,
+        "target_field": "CAUSE",
+        "target_mapping_counts": target_counts,
+        "partition_counts": partitions,
+        "missingness_counts": missingness_counts,
+        "pipeline_function": {
+            "category_handling": "preserve_raw_values; no encoder fitting or category remapping",
+            "observed_distinct_values": sorted({str(v) for v in pipeline_values if v is not None and str(v).strip()}),
+            "unseen_vs_supplied_reference": list(unseen),
+            "reference_vocabulary_supplied": bool(ref),
+            "TYPE_C_GATHERING_policy": "preserve and report; never collapse or ordinal-encode"
+        },
+        "conditional_fields": list(CONDITIONAL_SET_A),
+        "leakage_check": "PASS: exact locked Primary Set A only; no conditional fields in primary view",
+        "preprocessing_fit_performed": False,
+        "model_fit_performed": False,
+    }
+    artifacts["mdm_quality_report.json"] = _canonical_json(quality)
+    artifacts["mdm_feature_lineage.json"] = _canonical_json(lineage)
+    artifacts["class_index_map.json"] = class_map_bytes
+
+    artifact_hashes = {name: _sha256(payload) for name, payload in sorted(artifacts.items())}
+    schema_digest = _sha256(_canonical_json(list(columns)))
+    manifest = {
+        "manifest_version": "1.0",
+        "builder": "tp_cause.mdm_builder",
+        "build_scope": "synthetic_testable_deterministic_schema_and_row_build_only",
+        "source_identity": dict(source_identity),
+        "source_schema": {"named_column_count": len(columns), "ordered_columns_sha256": schema_digest},
+        "row_grain": "one selected analysis record per unique REPORT_NUMBER; no deduplication performed",
+        "row_count": len(materialized_rows),
+        "feature_sets": {
+            "Primary_Set_A": list(PRIMARY_SET_A),
+            "Conditional_Set_A_excluded": list(CONDITIONAL_SET_A),
+        },
+        "target": {
+            "field": "CAUSE", "mapping_version": class_index_map["mapping_version"],
+            "class_index_map_sha256": _sha256(class_map_bytes),
+        },
+        "temporal_partitions": {k: {"start_year": v[0], "end_year": v[1]} for k, v in PARTITIONS.items()},
+        "missingness_states": list(MISSINGNESS_STATES),
+        "artifact_sha256": artifact_hashes,
+        "io_policy": "IO Guard v1.1; external local POSIX output root; no overwrite",
+        "limitations": [
+            "No real PHMSA or Layer 1 input was accessed by this implementation/test phase.",
+            "No learned preprocessing, category encoding, model fitting, CV, calibration, conformal, SHAP, or training was performed.",
+            "Source type/domain metadata is not inferred; field-level validators must be explicitly supplied from approved evidence."
+        ],
+    }
+    artifacts["mdm_schema_manifest.json"] = _canonical_json(manifest)
+    final_hashes = {name: _sha256(payload) for name, payload in sorted(artifacts.items())}
+    return MDMBuildResult(artifacts, len(materialized_rows), len(columns), partitions, final_hashes, dict(source_identity))
+
+
+def build_from_archive(
+    archive_path: str,
+    *,
+    archive_spec: io_guard.ExpectedArtifactSpec,
+    repository_root: str,
+    class_index_map: Mapping[str, object],
+    source_identity: Mapping[str, object],
+    strict_source_profile: bool = True,
+) -> MDMBuildResult:
+    """Future real-source entry point. Calling it is separately unauthorized at present."""
+    member_bytes, _audit = io_guard.read_verified_zip_member(
+        archive_path, archive_spec, repository_root=repository_root
+    )
+    text = member_bytes.decode("utf-8-sig")
+    reader = csv.DictReader(io.StringIO(text, newline=""))
+    if reader.fieldnames is None:
+        raise SchemaLockError("CSV member has no header")
+    rows = list(reader)
+    return build_from_rows(
+        rows, source_columns=reader.fieldnames, class_index_map=class_index_map,
+        source_identity=source_identity, strict_source_profile=strict_source_profile
+    )
+
+
+def write_build(
+    result: MDMBuildResult,
+    *,
+    output_root: str,
+    repository_root: str,
+) -> Mapping[str, io_guard.IOAuditRecord]:
+    """Write all artifacts beneath a pre-existing external output root via IO Guard only."""
+    records = {}
+    for name, payload in result.artifacts.items():
+        destination = output_root.rstrip("/") + "/" + name
+        records[name] = io_guard.safe_write_output(
+            destination, payload, allowed_output_root=output_root,
+            repository_root=repository_root
+        )
+    return records
