@@ -169,3 +169,24 @@ MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, mo
 **Implementation/test update scope:** Only `src/tp_cause/io_guard.py`, `tests/test_io_guard.py`, the new v1.1 contract, and this governance index are in scope. All tests must remain synthetic-only and use isolated temporary directories. The owner authorization does not permit touching the PHMSA archive, Layer 1 v4.9 artifacts, production manifests, repository symlinks, or `main`.
 
 **Continuing governance boundary:** MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and Training remain `NOT AUTHORIZED / STOPPED`. G01 Overall and G04 Overall remain `UNRESOLVED`. Passing synthetic tests does not establish G01 or G04 passage or authorize empirical analysis.
+
+
+## 12. IO Guard v1.1 Implementation Update and Validation Status (2026-11-28)
+
+**Final source update commit:** `7e4a1619677abbf52d88033d7c1fabbdfc684f14`  
+**Final test-suite update commit:** `073c5ea6576c4448702a29ab70cf3cbdc092d76c`  
+**Contract v1.1 creation/update commits:** `22fb6f8d3eecf0e0c0242b656692220f58a94582`, `92ab365547d5cbdb0c80511e479fdd7e242622e2`  
+**Governance index amendment commit:** `9ca5ea2b53bcebe509e43671910c7bf8d431fd39` (this Section 12 is a subsequent index update).
+
+**Final Git blob identities:**
+- `src/tp_cause/io_guard.py`: `7b3b87f34721a23d38cc39c3a896a9960026ed7b`
+- `tests/test_io_guard.py`: `c7d17f7ef853ffec74a24ac7eb71ed1f50412ea0`
+- `docs/layer2/IO_GUARD_CONTRACT_v1_1.md`: `73e13bfcb1914676f771c6c6ec601e02a5dc0f82`
+
+**Implementation changes:** `IOAuditRecord.details` is now a structured dictionary; successful output records identify `hard_link_no_replace` or `posix_exclusive_create`. The hard-link path treats `FileExistsError` as terminal and only falls back on missing `os.link` or positively identified `ENOTSUP/EOPNOTSUPP`; `EPERM` fails closed. The secondary path requires effective `O_WRONLY`, `O_CREAT`, `O_EXCL`, and `O_NOFOLLOW`, keeps the descriptor open through write and `fsync`, and checks `(st_dev, st_ino)` before failure cleanup. Tests T29–T30 now cover both strategies, competing destination creation, missing/unsupported flags, `EPERM`, write-failure cleanup, and preservation of a replacement file.
+
+**Linux synthetic test execution:** PENDING — no v1.1 Linux T01–T30 run is claimed in this record. The current connected GitHub interface permitted branch/file operations but did not provide an execution runner, and this environment had no network-resolvable local Git checkout. The updated suite must be run with `python3 -m unittest discover -s tests -p "test_io_guard.py" -v` on a Linux checkout before claiming implementation validation. The historical Termux 28-pass/2-error result in Section 11 remains unchanged.
+
+**Branch protection check:** At the latest GitHub comparison, `feat/layer2-io-guard-v1` was 50 commits ahead and 0 behind `main`; the comparison base was `534177f7f52895523743399eea30b40f403ad426`. No merge or PR merge was performed. This comparison does not imply test passage.
+
+**Continuing governance boundary:** The code and test updates are committed but validation is pending. Reviewer #2 source-level review remains required. MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and Training remain `NOT AUTHORIZED / STOPPED`; G01 Overall and G04 Overall remain `UNRESOLVED`.
