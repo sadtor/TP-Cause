@@ -8,6 +8,7 @@ import json
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -113,8 +114,13 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
             build([make_row()], validators={})
 
     def test_T05_exact_CAUSE_mapping_and_fixed_index(self):
-        lookup, _ = m.validate_class_index_map(CLASS_MAP)
+        lookup, canonical = m.validate_class_index_map(CLASS_MAP)
         self.assertEqual(lookup["OTHER INCIDENT CAUSE"], ("C08", 7))
+        self.assertEqual(hashlib.sha256(canonical).hexdigest(), m.CLASS_MAP_CANONICAL_SHA256)
+        changed = json.loads(json.dumps(CLASS_MAP))
+        changed["classes"][0]["raw_value"] = "ALTERED BUT UNIQUE"
+        with self.assertRaises(m.TargetMappingError):
+            m.validate_class_index_map(changed)
         result = build([make_row(cause="CORROSION FAILURE")])
         row = next(csv.DictReader(io.StringIO(result.artifacts["mdm_row_manifest.csv"].decode())))
         self.assertEqual((row["CAUSE_ID"], row["CAUSE_INDEX"]), ("C02", "1"))
@@ -201,6 +207,40 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
         quality = json.loads(result.artifacts["mdm_quality_report.json"])
         self.assertFalse(quality["preprocessing_fit_performed"])
         self.assertFalse(quality["model_fit_performed"])
+
+    def test_T17_synthetic_zip_input_is_read_through_io_guard(self):
+        columns = make_columns()
+        row = make_row()
+        stream = io.StringIO(newline="")
+        writer = csv.DictWriter(stream, fieldnames=columns)
+        writer.writeheader()
+        writer.writerow({key: row.get(key, "") for key in columns})
+        member = stream.getvalue().encode("utf-8")
+        with tempfile.TemporaryDirectory() as tmp:
+            archive_path = Path(tmp) / "synthetic.zip"
+            with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_STORED) as archive:
+                archive.writestr("synthetic_member.txt", member)
+            archive_bytes = archive_path.read_bytes()
+            spec = io_guard.ExpectedArtifactSpec(
+                artifact_name="synthetic_archive",
+                expected_size_bytes=len(archive_bytes),
+                expected_sha256=hashlib.sha256(archive_bytes).hexdigest(),
+                expected_kind="zip",
+                member_name="synthetic_member.txt",
+                member_size_bytes=len(member),
+                member_sha256=hashlib.sha256(member).hexdigest(),
+            )
+            result = m.build_from_archive(
+                str(archive_path), archive_spec=spec, repository_root=str(ROOT),
+                class_index_map=CLASS_MAP,
+                validators={field: lambda value: isinstance(value, str) for field in m.PRIMARY_SET_A},
+                strict_source_profile=False,
+            )
+        self.assertEqual(
+            result.manifest["source_identity"]["verification"],
+            "IO Guard v1.1 read_verified_zip_member",
+        )
+        self.assertEqual(result.manifest["source_identity"]["member_name"], "synthetic_member.txt")
 
     def test_T16_source_profile_strict_checks_are_not_applied_to_synthetic_rows(self):
         result = build()
