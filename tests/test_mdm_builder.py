@@ -1,0 +1,209 @@
+"""Synthetic-only acceptance tests for TP-Cause MDM Builder v1."""
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from tp_cause import io_guard
+from tp_cause import mdm_builder as m
+
+
+CLASS_MAP = {
+    "mapping_version": "1.0",
+    "target_field": "CAUSE",
+    "classes": [
+        {"id": "C01", "index": 0, "raw_value": "EQUIPMENT FAILURE"},
+        {"id": "C02", "index": 1, "raw_value": "CORROSION FAILURE"},
+        {"id": "C03", "index": 2, "raw_value": "MATERIAL FAILURE OF PIPE OR WELD"},
+        {"id": "C04", "index": 3, "raw_value": "EXCAVATION DAMAGE"},
+        {"id": "C05", "index": 4, "raw_value": "NATURAL FORCE DAMAGE"},
+        {"id": "C06", "index": 5, "raw_value": "INCORRECT OPERATION"},
+        {"id": "C07", "index": 6, "raw_value": "OTHER OUTSIDE FORCE DAMAGE"},
+        {"id": "C08", "index": 7, "raw_value": "OTHER INCIDENT CAUSE"},
+    ],
+}
+SOURCE_IDENTITY = {
+    "artifact_name": "synthetic_phmsa_fixture",
+    "expected_kind": "synthetic",
+    "evidence_scope": "unit-test fixture; not a PHMSA source identity",
+}
+
+
+def make_row(key="SYN-001", year=2010, cause="EQUIPMENT FAILURE"):
+    row = {field: "synthetic-value" for field in m.PRIMARY_SET_A}
+    row.update({
+        "REPORT_NUMBER": key,
+        "IYEAR": year,
+        "CAUSE": cause,
+        "PIPELINE_FUNCTION": "TYPE C GATHERING",
+        "COULD_BE_HCA": "",
+        "DETERMINATION_METHOD": "",
+    })
+    return row
+
+
+def make_columns():
+    return list(m.PRIMARY_SET_A) + [
+        "REPORT_NUMBER", "IYEAR", "CAUSE", "CAUSE_DETAILS",
+        "ROOT_CAUSE_CATEGORY", "G001_EXAMPLE", "J001_EXAMPLE",
+        "K001_EXAMPLE", "I001_EXAMPLE", "INTERNAL_INSPECTION_IND",
+        "DIAMETER_CHANGE_IND", "OPERATION_COMPLICATIONS_IND",
+        "LOW_FLOW_IND", "NARRATIVE", "REPORT_TYPE",
+    ]
+
+
+def build(rows=None, **kwargs):
+    if rows is None:
+        rows = [make_row()]
+    return m.build_from_rows(
+        rows,
+        source_columns=kwargs.pop("source_columns", make_columns()),
+        class_index_map=kwargs.pop("class_index_map", CLASS_MAP),
+        source_identity=kwargs.pop("source_identity", SOURCE_IDENTITY),
+        **kwargs,
+    )
+
+
+class TestMDMBuilderSynthetic(unittest.TestCase):
+    def test_T01_exact_ordered_33_field_schema_lock(self):
+        self.assertEqual(len(m.PRIMARY_SET_A), 33)
+        result = build()
+        matrix = next(csv.reader(io.StringIO(result.artifacts["mdm_primary_set_a.csv"].decode())))
+        self.assertEqual(matrix[6:], list(m.PRIMARY_SET_A))
+
+    def test_T02_all_ten_E7_E8_fields_excluded_from_primary(self):
+        result = build()
+        matrix = next(csv.reader(io.StringIO(result.artifacts["mdm_primary_set_a.csv"].decode())))
+        self.assertTrue(set(m.CONDITIONAL_SET_A).isdisjoint(matrix))
+        self.assertEqual(len(m.CONDITIONAL_SET_A), 10)
+
+    def test_T03_four_state_missingness_and_blank_preservation(self):
+        self.assertEqual(m.classify_missingness("value"), "OBSERVED_VALID")
+        self.assertEqual(m.classify_missingness(""), "ELIGIBLE_BUT_BLANK")
+        self.assertEqual(m.classify_missingness(None, structural_not_applicable=True),
+                         "STRUCTURAL_NOT_APPLICABLE")
+        self.assertEqual(m.classify_missingness("bad", validator=lambda x: x == "good"),
+                         "INVALID_OR_OUT_OF_DOMAIN")
+        result = build()
+        matrix = list(csv.DictReader(io.StringIO(result.artifacts["mdm_missingness.csv"].decode())))
+        blank = next(x for x in matrix if x["SOURCE_FIELD"] == "DETERMINATION_METHOD")
+        self.assertEqual(blank["RAW_VALUE"], "")
+        self.assertEqual(blank["MISSINGNESS_STATE"], "ELIGIBLE_BUT_BLANK")
+
+    def test_T04_structural_NA_requires_explicit_blank_evidence(self):
+        row = make_row()
+        result = build([row], structural_na_by_key={"SYN-001": ["COULD_BE_HCA"]})
+        states = list(csv.DictReader(io.StringIO(result.artifacts["mdm_missingness.csv"].decode())))
+        item = next(x for x in states if x["SOURCE_FIELD"] == "COULD_BE_HCA")
+        self.assertEqual(item["MISSINGNESS_STATE"], "STRUCTURAL_NOT_APPLICABLE")
+        with self.assertRaises(m.MissingnessError):
+            build([make_row()], structural_na_by_key={"SYN-001": ["NOT_A_PRIMARY_FIELD"]})
+
+    def test_T05_exact_CAUSE_mapping_and_fixed_index(self):
+        lookup, _ = m.validate_class_index_map(CLASS_MAP)
+        self.assertEqual(lookup["OTHER INCIDENT CAUSE"], ("C08", 7))
+        result = build([make_row(cause="CORROSION FAILURE")])
+        row = next(csv.DictReader(io.StringIO(result.artifacts["mdm_row_manifest.csv"].decode())))
+        self.assertEqual((row["CAUSE_ID"], row["CAUSE_INDEX"]), ("C02", "1"))
+
+    def test_T06_unexpected_or_variant_CAUSE_fails_closed(self):
+        for bad in (None, "", " corrosion failure ", "UNKNOWN CAUSE"):
+            with self.subTest(value=bad), self.assertRaises(m.TargetMappingError):
+                build([make_row(cause=bad)])
+
+    def test_T07_temporal_partition_boundaries(self):
+        expected = {
+            2010: "Train", 2017: "Train", 2018: "Validation", 2020: "Validation",
+            2021: "Test_1", 2022: "Test_1", 2023: "Test_2", 2025: "Test_2",
+            2026: "Partial_2026",
+        }
+        for year, partition in expected.items():
+            self.assertEqual(m.assign_partition(year), partition)
+        with self.assertRaises(m.RowIntegrityError):
+            m.assign_partition(2009)
+
+    def test_T08_PIPELINE_FUNCTION_unseen_category_is_preserved_and_reported(self):
+        row = make_row()
+        result = build([row], reference_categories={"PIPELINE_FUNCTION": ["TRANSMISSION"]})
+        primary = list(csv.DictReader(io.StringIO(result.artifacts["mdm_primary_set_a.csv"].decode())))
+        self.assertEqual(primary[0]["PIPELINE_FUNCTION"], "TYPE C GATHERING")
+        quality = json.loads(result.artifacts["mdm_quality_report.json"])
+        self.assertEqual(quality["pipeline_function"]["unseen_vs_supplied_reference"],
+                         ["TYPE C GATHERING"])
+        self.assertIn("no encoder fitting", quality["pipeline_function"]["category_handling"])
+
+    def test_T09_leakage_and_metadata_columns_never_enter_primary_view(self):
+        result = build()
+        header = next(csv.reader(io.StringIO(result.artifacts["mdm_primary_set_a.csv"].decode())))
+        self.assertTrue(set(("CAUSE_DETAILS", "ROOT_CAUSE_CATEGORY", "NARRATIVE",
+                             "REPORT_TYPE", "G001_EXAMPLE", "J001_EXAMPLE",
+                             "K001_EXAMPLE", "I001_EXAMPLE")).isdisjoint(header))
+        exclusions = list(csv.DictReader(io.StringIO(result.artifacts["mdm_exclusion_audit.csv"].decode())))
+        dispositions = {x["source_field"]: x["disposition"] for x in exclusions}
+        self.assertEqual(dispositions["DIAMETER_CHANGE_IND"],
+                         "DEFERRED_CONDITIONAL_SET_A_E7_E8_EXCLUDED_FROM_PRIMARY")
+
+    def test_T10_duplicate_report_number_fails(self):
+        with self.assertRaises(m.RowIntegrityError):
+            build([make_row("DUP"), make_row("DUP", year=2011)])
+
+    def test_T11_required_schema_and_duplicate_columns_fail(self):
+        with self.assertRaises(m.SchemaLockError):
+            build(source_columns=["REPORT_NUMBER", "IYEAR", "CAUSE"])
+        columns = make_columns()
+        with self.assertRaises(m.SchemaLockError):
+            build(source_columns=columns + ["CAUSE"])
+
+    def test_T12_manifest_and_artifact_digests_are_emitted(self):
+        result = build()
+        manifest = json.loads(result.artifacts["mdm_schema_manifest.json"])
+        self.assertEqual(manifest["feature_sets"]["Primary_Set_A"], list(m.PRIMARY_SET_A))
+        self.assertEqual(manifest["source_identity"], SOURCE_IDENTITY)
+        for name, digest in manifest["artifact_sha256"].items():
+            self.assertEqual(hashlib.sha256(result.artifacts[name]).hexdigest(), digest)
+        self.assertIn("mdm_schema_manifest.json", result.artifact_sha256)
+
+    def test_T13_class_map_rejects_noncontiguous_or_duplicate_indices(self):
+        bad = json.loads(json.dumps(CLASS_MAP))
+        bad["classes"][7]["index"] = 6
+        with self.assertRaises(m.TargetMappingError):
+            m.validate_class_index_map(bad)
+
+    def test_T14_output_uses_io_guard_external_root_and_no_overwrite(self):
+        result = build()
+        with tempfile.TemporaryDirectory(prefix="tp-cause-mdm-synthetic-") as tmp:
+            root = Path(tmp) / "out"
+            root.mkdir()
+            records = m.write_build(result, output_root=str(root), repository_root=str(ROOT))
+            self.assertEqual(set(records), set(result.artifacts))
+            self.assertTrue(all(r.status == "SUCCESS" for r in records.values()))
+            self.assertEqual(records["mdm_schema_manifest.json"].details["publication_method"],
+                             "hard_link_no_replace" if callable(getattr(io_guard.os, "link", None))
+                             else "posix_exclusive_create")
+            with self.assertRaises(io_guard.OutputExistsError):
+                m.write_build(result, output_root=str(root), repository_root=str(ROOT))
+
+    def test_T15_builder_does_not_perform_preprocessing_or_model_fitting(self):
+        result = build()
+        quality = json.loads(result.artifacts["mdm_quality_report.json"])
+        self.assertFalse(quality["preprocessing_fit_performed"])
+        self.assertFalse(quality["model_fit_performed"])
+
+    def test_T16_source_profile_strict_checks_are_not_applied_to_synthetic_rows(self):
+        result = build()
+        self.assertEqual(result.row_count, 1)
+        with self.assertRaises(m.SchemaLockError):
+            build(strict_source_profile=True)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
