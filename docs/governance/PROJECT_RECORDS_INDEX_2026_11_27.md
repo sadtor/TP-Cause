@@ -244,3 +244,37 @@ A Linux run on a Linux filesystem is still required to exercise the native `hard
 - G01 Overall and G04 Overall remain `UNRESOLVED`.
 - MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and Training remain **NOT AUTHORIZED / STOPPED**.
 - Passing IO Guard synthetic tests does not authorize MDM materialization or any empirical/ML execution.
+
+
+## 15. MDM Builder v1 — Synthetic-Only Implementation and Validation (2026-11-28)
+
+**Owner authorization:** Direct Owner authorization in the project conversation on 2026-11-28 permits the isolated MDM Builder implementation and synthetic testing only. Real PHMSA archive access/materialization and all downstream preprocessing/ML execution remain prohibited.
+
+**Branch lineage:** `feat/layer2-mdm-builder-v1` was already present on the remote when this authorized execution began, at `e8504a480202fd24b9fa9810b96c1f1a7c964351`. It was not recreated or reset. GitHub compare confirms the branch's merge base is exactly the Owner-specified base `70acabb49f3fdc48a020df9391e1f4c8c8d72764`, with zero commits behind that base. The final implementation commit before this index update is `18d380bacd0f28e8dce98429199545d8032cacce`.
+
+**Changed files relative to the specified base (five files; no Layer-1 or raw-data changes):**
+- `.github/workflows/mdm-builder-synthetic-tests.yml` — branch/path-scoped, read-only GitHub Actions workflow; `actions/checkout@v4` uses `filter: blob:none` and sparse-checkout of only the canonical class map, IO Guard, MDM Builder, and synthetic test file.
+- `config/class_index_map.json` — the single version-controlled eight-class `CAUSE` mapping artifact.
+- `docs/governance/MDM_BUILDER_V1_AUTHORIZATION_AND_SOURCE_PROFILE.md` — owner authorization, source-profile evidence attribution, implementation constraints, and review boundary.
+- `src/tp_cause/mdm_builder.py` — synthetic-capable builder, schema/feature lock, target mapping, four-state missingness, temporal assignment, leakage controls, manifest/artifact digests, IO Guard v1.1 archive-read and output-write integration.
+- `tests/test_mdm_builder.py` — isolated synthetic acceptance suite.
+
+**Important source-profile evidence boundary:** The read-only Termux `zipfile -l` listing supplied by the Owner verifies only the root-level member name `incident_gas_transmission_gathering_jan2010_present.txt` and uncompressed size `6,954,199` bytes. Archive size `2,304,737`, archive SHA-256 `68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782`, and member SHA-256 `3dccc17a9c750afc7031e5333437eff325426c35d2d2fe90d3ba9b7f5fc2dc05` remain attributed to prior source-identity records, not the ZIP listing. See `MDM_BUILDER_V1_AUTHORIZATION_AND_SOURCE_PROFILE.md`.
+
+**Implementation safeguards:**
+- The locked 33-field Primary Set A is implemented; all 10 E7/E8 fields remain excluded from the primary baseline.
+- Four row-level Primary Set A missingness states are implemented. `ELIGIBLE_BUT_BLANK` is preserved. No Primary Set A structural-N/A rule is assumed; attempted overrides fail closed. Nonblank values require explicit field-specific validators before they can be classified `OBSERVED_VALID`; synthetic validators do not establish production domain rules.
+- The builder validates the canonical semantic SHA-256 of the single `config/class_index_map.json` mapping; it does not maintain a second class-order constant.
+- Temporal split assignment and leakage exclusions are covered by synthetic tests.
+- Synthetic ZIP ingestion calls IO Guard v1.1 `read_verified_zip_member`; external output emission calls `safe_write_output`. No raw PHMSA ZIP or Layer 1 artifact was accessed by this execution.
+- No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was performed.
+
+**Final synthetic CI validation — PASS:** GitHub Actions run `46132291395`, branch `feat/layer2-mdm-builder-v1`, commit `18d380bacd0f28e8dce98429199545d8032cacce`, conclusion `success`; job `140939893298`, conclusion `success`. The job log confirms sparse checkout with `filter=blob:none`, execution of `python3 -m unittest discover -s tests -p "test_mdm_builder.py" -v`, all 18 tests marked `ok`, and `Ran 18 tests in 0.028s — OK`. Run URL: https://github.com/sadtor/TP-Cause/actions/runs/46132291395.
+
+**Review status:** Implementation and synthetic testing are complete for handoff. Reviewer #2 source-level review is **PENDING**. Synthetic CI passage is not an independent code review and does not authorize real-data use.
+
+**Governance boundary — unchanged:**
+- `main` remains at `534177f7f52895523743399eea30b40f403ad426`; compare confirms the feature branch has zero commits behind main and no merge has occurred. No PR merge is authorized or performed.
+- No raw PHMSA archive or locked Layer 1 v4.9 artifact was accessed or materialized.
+- Real `MDM Materialization`, `Preprocessing`, `CV`, `Calibration`, `Conformal`, `SHAP`, and `Training` remain **NOT AUTHORIZED / STOPPED**.
+- G01 Overall and G04 Overall remain **UNRESOLVED**.
