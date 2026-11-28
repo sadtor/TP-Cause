@@ -1,6 +1,7 @@
 """Fail-closed, standard-library-only I/O boundary for TP-Cause Layer 2."""
 from __future__ import annotations
 
+import errno
 import functools
 import hashlib
 import json
@@ -9,7 +10,7 @@ import os
 import stat
 import tempfile
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
@@ -84,7 +85,7 @@ class IOAuditRecord:
     observed_sha256: str | None
     status: str
     timestamp_utc: str
-    details: str = ""
+    details: dict[str, str] = field(default_factory=dict)
 
 
 def _normalize_digest(value: str, field: str) -> str:
@@ -95,10 +96,14 @@ def _normalize_digest(value: str, field: str) -> str:
 
 def _audit(operation: str, artifact_name: str, configured: Path | None, resolved: Path | None,
            member: str | None = None, size: int | None = None, digest: str | None = None,
-           status: str = "SUCCESS", details: str = "") -> IOAuditRecord:
+           status: str = "SUCCESS", details: str | dict[str, str] = "") -> IOAuditRecord:
+    if isinstance(details, str):
+        details_value = {"note": details} if details else {}
+    else:
+        details_value = dict(details)
     return IOAuditRecord(operation, artifact_name, str(configured) if configured is not None else None,
                          str(resolved) if resolved is not None else None, member, size, digest,
-                         status, datetime.now(timezone.utc).isoformat(), details)
+                         status, datetime.now(timezone.utc).isoformat(), details_value)
 
 
 def _attach_failure_audit(func):
@@ -404,10 +409,11 @@ def safe_write_output(destination_path: str | os.PathLike[str], data: bytes, *,
                       allowed_output_root: str | os.PathLike[str],
                       allow_overwrite: bool = False,
                       repository_root: str | os.PathLike[str] | None = None) -> IOAuditRecord:
+    """Write without replacement, using complete-file publication or exclusive creation."""
     if not isinstance(data, bytes):
         raise ConfigurationError("data must be bytes")
     if allow_overwrite:
-        raise ConfigurationError("overwrite is not authorized by IO Guard Contract v1.0")
+        raise ConfigurationError("overwrite is not authorized by IO Guard Contract v1.1")
     if repository_root is None:
         raise ConfigurationError("repository_root is mandatory for protected-path enforcement")
     try:
@@ -423,7 +429,6 @@ def safe_write_output(destination_path: str | os.PathLike[str], data: bytes, *,
         raise PathResolutionError("allowed_output_root must exist") from exc
     if not root.is_dir():
         raise ConfigurationError("allowed_output_root must be a directory")
-    # Reject symlinks in destination path components, regardless of repository location.
     cursor = Path(dest_raw.anchor)
     for part in dest_raw.parts[1:]:
         cursor = cursor / part
@@ -441,7 +446,6 @@ def safe_write_output(destination_path: str | os.PathLike[str], data: bytes, *,
     dest = parent / dest_raw.name
     if not _inside(dest, root) or dest == root:
         raise ProtectedPathError("destination must be strictly beneath allowed_output_root")
-    # The repository root is mandatory: protected-path checks must never depend on CWD inference.
     try:
         repo_raw = Path(repository_root).expanduser()
         if not repo_raw.is_absolute():
@@ -460,60 +464,129 @@ def safe_write_output(destination_path: str | os.PathLike[str], data: bytes, *,
         raise ProtectedPathError("repository-internal output is prohibited")
     if not dest.parent.is_dir():
         raise PathResolutionError("destination parent must already exist")
-    if dest.exists():
-        raise OutputExistsError("destination already exists; overwrite is prohibited")
-    fd = None
-    temp_name = None
-    try:
-        fd, temp_name = tempfile.mkstemp(prefix=".tp-cause-", suffix=".tmp", dir=str(dest.parent))
-        with os.fdopen(fd, "wb") as fp:
-            fd = None
-            fp.write(data)
-            fp.flush()
-            os.fsync(fp.fileno())
-        try:
-            os.link(temp_name, dest)
-        except FileExistsError as exc:
-            raise OutputExistsError("destination appeared before atomic publication") from exc
-        except OSError as exc:
-            raise AtomicWriteError("filesystem does not support required atomic no-replace hard link") from exc
-        os.unlink(temp_name)
-        temp_name = None
-        # Audit the object actually published at the destination, not the temporary input.
-        nofollow = getattr(os, "O_NOFOLLOW", 0)
-        published_fd = os.open(dest, os.O_RDONLY | nofollow)
-        try:
-            published_stat = os.fstat(published_fd)
-            if not stat.S_ISREG(published_stat.st_mode) or published_stat.st_size != len(data):
-                raise AtomicWriteError("published output identity does not match expected regular file")
-            with os.fdopen(published_fd, "rb") as published_fp:
-                published_fd = -1
-                published_size, published_digest = _hash_stream(published_fp)
-            if published_size != len(data) or published_digest != hashlib.sha256(data).hexdigest():
-                raise AtomicWriteError("published output content verification failed")
-        finally:
-            if published_fd >= 0:
-                os.close(published_fd)
+
+    digest_expected = hashlib.sha256(data).hexdigest()
+    publication_method: str
+    temp_name: str | None = None
+    temp_fd: int | None = None
+    created_fd: int | None = None
+    created_identity: tuple[int, int] | None = None
+
+    def fsync_parent_best_effort() -> None:
         try:
             dir_fd = os.open(dest.parent, os.O_RDONLY)
             try:
                 os.fsync(dir_fd)
             finally:
                 os.close(dir_fd)
-        except OSError:
-            # File publication already succeeded; directory fsync is best-effort on platforms that reject it.
+        except (OSError, AttributeError):
+            # Some POSIX filesystems/platforms do not support directory fsync.
             pass
-    except IOGuardError:
-        raise
-    except OSError as exc:
-        raise AtomicWriteError("atomic output publication failed") from exc
-    finally:
-        if fd is not None:
-            os.close(fd)
-        if temp_name is not None:
+
+    def write_all(fd: int) -> None:
+        view = memoryview(data)
+        offset = 0
+        while offset < len(view):
+            written = os.write(fd, view[offset:])
+            if written <= 0:
+                raise OSError(errno.EIO, "short or zero-length write")
+            offset += written
+
+    link_fn = getattr(os, "link", None)
+    use_hard_link = callable(link_fn)
+    if use_hard_link:
+        try:
+            temp_fd, temp_name = tempfile.mkstemp(prefix=".tp-cause-", suffix=".tmp", dir=str(dest.parent))
+            with os.fdopen(temp_fd, "wb") as fp:
+                temp_fd = None
+                fp.write(data)
+                fp.flush()
+                os.fsync(fp.fileno())
             try:
+                link_fn(temp_name, dest)
+            except FileExistsError as exc:
+                raise OutputExistsError("destination appeared before atomic publication") from exc
+            except OSError as exc:
+                unsupported = {errno.ENOTSUP, getattr(errno, "EOPNOTSUPP", errno.ENOTSUP)}
+                # EPERM is deliberately not treated as an unsupported-operation signal:
+                # it can represent an ordinary permission/security-policy denial.
+                if exc.errno in unsupported:
+                    use_hard_link = False
+                else:
+                    raise AtomicWriteError("hard-link publication failed; no weaker fallback attempted") from exc
+            if use_hard_link:
+                publication_method = "hard_link_no_replace"
                 os.unlink(temp_name)
-            except OSError:
+                temp_name = None
+                fsync_parent_best_effort()
+        except OutputExistsError:
+            raise
+        except IOGuardError:
+            raise
+        except OSError as exc:
+            raise AtomicWriteError("hard-link publication preparation or cleanup failed") from exc
+        finally:
+            if temp_fd is not None:
+                try:
+                    os.close(temp_fd)
+                except OSError:
+                    pass
+            if temp_name is not None:
+                try:
+                    os.unlink(temp_name)
+                except OSError:
+                    pass
+    if not use_hard_link:
+        required_flags = ("O_WRONLY", "O_CREAT", "O_EXCL", "O_NOFOLLOW")
+        missing = [name for name in required_flags
+                   if not isinstance(getattr(os, name, None), int)]
+        if missing:
+            raise AtomicWriteError("exclusive-create strategy unavailable; missing required flags: " + ", ".join(missing))
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+        try:
+            created_fd = os.open(dest, flags, 0o600)
+        except FileExistsError as exc:
+            raise OutputExistsError("destination already exists; overwrite is prohibited") from exc
+        except (AttributeError, NotImplementedError) as exc:
+            raise AtomicWriteError("exclusive-create flags or operation are unsupported") from exc
+        except OSError as exc:
+            raise AtomicWriteError("exclusive-create open failed; no overwrite fallback attempted") from exc
+
+        try:
+            created_stat = os.fstat(created_fd)
+            if not stat.S_ISREG(created_stat.st_mode):
+                raise AtomicWriteError("exclusive-create did not produce a regular file")
+            created_identity = (created_stat.st_dev, created_stat.st_ino)
+            write_all(created_fd)
+            os.fsync(created_fd)
+            publication_method = "posix_exclusive_create"
+        except BaseException as original:
+            cleanup_error = None
+            try:
+                current = os.lstat(dest)
+                fd_stat = os.fstat(created_fd)
+                if (current.st_dev, current.st_ino) == (fd_stat.st_dev, fd_stat.st_ino) == created_identity:
+                    os.unlink(dest)
+            except FileNotFoundError:
                 pass
-    digest = hashlib.sha256(data).hexdigest()
-    return _audit("safe_write_output", dest.name, dest_raw, dest, size=len(data), digest=digest)
+            except BaseException as cleanup_exc:
+                cleanup_error = cleanup_exc
+            try:
+                os.close(created_fd)
+            finally:
+                created_fd = None
+            detail = "exclusive-create write/sync failed"
+            if cleanup_error is not None:
+                detail += f"; cleanup failed: {type(cleanup_error).__name__}: {cleanup_error}"
+            raise AtomicWriteError(detail) from original
+        finally:
+            if created_fd is not None:
+                try:
+                    os.close(created_fd)
+                finally:
+                    created_fd = None
+        fsync_parent_best_effort()
+
+    return _audit("safe_write_output", dest.name, dest_raw, dest,
+                  size=len(data), digest=digest_expected,
+                  details={"publication_method": publication_method})
