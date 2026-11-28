@@ -146,8 +146,12 @@ def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+CLASS_MAP_CANONICAL_SHA256 = "ddd96267b8f6b61189650ea79bca6355bc0d5721736dcee624a0e071ed1f7411"
+
+
 def validate_class_index_map(class_map: Mapping[str, object]) -> tuple[dict[str, tuple[str, int]], bytes]:
-    """Validate the one authoritative eight-class map; return raw->(id,index) and canonical bytes."""
+    """Validate the canonical config/class_index_map.json semantic digest and return its lookup."""
+
     if not isinstance(class_map, Mapping):
         raise TargetMappingError("class_index_map must be a mapping loaded from the versioned artifact")
     if class_map.get("mapping_version") != "1.0" or class_map.get("target_field") != "CAUSE":
@@ -175,7 +179,10 @@ def validate_class_index_map(class_map: Mapping[str, object]) -> tuple[dict[str,
         raise TargetMappingError("class indices must be contiguous 0..7")
     if [item["index"] for item in classes] != list(range(8)):
         raise TargetMappingError("class-map entries must be ordered by fixed index 0..7")
-    return result, _canonical_json(dict(class_map))
+    canonical = _canonical_json(dict(class_map))
+    if _sha256(canonical) != CLASS_MAP_CANONICAL_SHA256:
+        raise TargetMappingError("class map does not match the canonical version-controlled config/class_index_map.json")
+    return result, canonical
 
 
 def assign_partition(year: object) -> str:
@@ -303,7 +310,7 @@ def build_from_rows(
     for row_number, row in enumerate(materialized_rows, start=1):
         if not required.issubset(row):
             raise SchemaLockError(f"row {row_number} does not contain all required fields")
-        if strict_source_profile and (set(row) != set(columns) or None in row):
+        if strict_source_profile and (set(row) != set(columns) or None in row or None in row.values()):
             raise RowIntegrityError(f"strict source row {row_number} is ragged or differs from the declared schema")
         key_value = row.get("REPORT_NUMBER")
         if key_value is None or not str(key_value).strip():
@@ -477,7 +484,8 @@ def build_from_archive(
     archive_spec: io_guard.ExpectedArtifactSpec,
     repository_root: str,
     class_index_map: Mapping[str, object],
-    source_identity: Mapping[str, object],
+    validators: Mapping[str, Callable[[object], bool]] | None = None,
+    reference_categories: Mapping[str, Iterable[str]] | None = None,
     strict_source_profile: bool = True,
 ) -> MDMBuildResult:
     """Future real-source entry point. Calling it is separately unauthorized at present."""
@@ -499,9 +507,21 @@ def build_from_archive(
     if reader.fieldnames is None:
         raise SchemaLockError("CSV member has no header")
     rows = list(reader)
+    verified_identity = {
+        "artifact_name": archive_spec.artifact_name,
+        "expected_kind": archive_spec.expected_kind,
+        "archive_size_bytes": archive_spec.expected_size_bytes,
+        "archive_sha256": archive_spec.expected_sha256,
+        "member_name": archive_spec.member_name,
+        "member_size_bytes": archive_spec.member_size_bytes,
+        "member_sha256": archive_spec.member_sha256,
+        "verification": "IO Guard v1.1 read_verified_zip_member",
+    }
     return build_from_rows(
         rows, source_columns=reader.fieldnames, class_index_map=class_index_map,
-        source_identity=source_identity, strict_source_profile=strict_source_profile
+        source_identity=verified_identity, validators=validators,
+        reference_categories=reference_categories,
+        strict_source_profile=strict_source_profile
     )
 
 
