@@ -366,3 +366,78 @@ The manifest records Conditional Set A policy identifier `LAYER1_V4_9_E7_E8_CAND
 **Additional transient failure:** Run `46180254477` failed because T17 still asserted the pre-refinement manifest key. The test was corrected to assert `locked_source_parsing_profile` and the explicit PHMSA expected-profile status; the final run above passed. Earlier integration failures and their corrections remain documented in Sections 16–17 and the authorization/source-profile record.
 
 **Validation boundary:** Linux synthetic acceptance is closed for the final source/test commit. Post-remediation Termux evidence remains pending. Production-domain validator definitions remain a separate unresolved prerequisite. No real-data or downstream ML execution is authorized.
+
+
+## 19. MDM Builder v1 — Post-Remediation Code Gate Closure (2026-11-28)
+
+**Owner-supplied cross-environment evidence:**
+- Termux command: `python3 -m unittest discover -s tests -p "test_mdm_builder.py" -v`.
+- Result: all 23 tests passed; `Ran 23 tests in 3.083s — OK`.
+- The same owner-supplied terminal output included the complete `build_from_archive` / `write_build` tail and the complete T17–T22 test tail.
+- Reviewer #2 issued: **`PASS — POST-REMEDIATION SOURCE-LEVEL REVIEW COMPLETE`**, confirming inspection of `mdm_builder.py`, `test_mdm_builder.py`, `class_index_map.json`, and the provenance records.
+- Linux CI remains independently recorded in Section 18: run `46180265251`, 23/23 in 0.369s, tested commit `0e378f7e0e5a9265d578b282096dccb6bbf1f99e`.
+
+**Disposition:** The MDM Builder v1 synthetic code gate is **CLOSED / PASS** across Linux CI, owner-supplied Termux execution, and Reviewer #2 post-remediation source-level review. This closure applies only to the synthetic Builder implementation and its source-level controls. It does not validate production field-domain semantics.
+
+**Repository state at this review:** feature branch `feat/layer2-mdm-builder-v1` was at `ef49bfa067f282959a0a1d8f1eba824b5574fb1e) before this index-only update. `main` was independently read as `534177f7f52895523743399eea30b40f403ad426`. No merge or PR merge was performed or authorized. This update changes only this governance index on the feature branch.
+
+**Continuing boundary:** Production validators for the 33 Primary Set A fields remain the only identified technical prerequisite before real-data MDM materialization. Real-data materialization and all downstream ML execution remain **NOT AUTHORIZED / STOPPED**. G01 Overall and G04 Overall remain **UNRESOLVED**.
+
+## 20. Read-Only Inventory — Existing Layer 1 v4.9 Documentation for Primary Set A Domains (2026-11-28)
+
+**Owner authorization and scope:** This is the authorized read-only inventory of tracked Layer 1 v4.9 audit/specification documentation. No raw PHMSA ZIP, Layer 1 validation artifact, output matrix, manifest artifact, or other Layer 1 data output was opened or materialized. No code, data, or Layer 1 file was changed. The inventory is documentary, not a substitute for checking the official PHMSA F7100.2 Rev 9-2023 Data Fields specification.
+
+**Tracked documentation inspected:**
+1. `docs/audits/LAYER1_V4_9_OUTPUT_IDENTITY_AND_PRIMARY_SET_A_LOCK.md` — blob `3f723e9967141f7a463af168bb68d50bb3724b09`.
+2. `docs/governance/CHANGE_RECORD_LAYER1_v4_9.md` — blob `982fa364147fc2579235598814e1834b162b68f8`.
+3. `docs/governance/LAYER1_LOCK_RECORD_v4_9.md` — blob `05c608985c23c7115ab156982b764c61a6856696`.
+4. `docs/audits/G01_PRIORITY_2A_RECONCILER_V4_9_STATIC_AUDIT.md` — blob `d66d5a2ad311a1a5769bab3be00a597bbd1da232`.
+5. `docs/audits/G01_PRIORITY_2A_V2_4_GENERATOR_STATIC_AUDIT.md` — the v4.9 Batch Generator v2.4 static-audit record.
+
+The v4.9 Change Record and lock/identity record document field selection, leakage exclusions, temporal assumptions, and selected missingness/gate decisions. The static audit records explicitly state that controlled vocabularies and field semantics were not validated against the official PHMSA form. No inspected document supplies a complete per-field production type, accepted-value domain, normalization, and invalid-value contract for any of the 33 Primary Set A fields.
+
+**Field-by-field inventory:**
+
+| Primary Set A field | Existing tracked documentary evidence | Validator-spec disposition |
+|---|---|---|
+| `COMMODITY_RELEASED_TYPE` | Field membership/order only; no accepted values documented | F7100.2 evidence required |
+| `ON_OFF_SHORE` | Field membership/order only; no exact code/value set documented | F7100.2 evidence required |
+| `ONSHORE_STATE_ABBREVIATION` | Name indicates a state-abbreviation field; no accepted-code list or normalization rule documented | F7100.2 evidence required |
+| `FEDERAL` | Field membership/order only; no accepted values documented | F7100.2 evidence required |
+| `LOCATION_TYPE` | Field membership/order only; no controlled vocabulary documented | F7100.2 evidence required |
+| `CROSSING` | Field membership/order only; no accepted values or type contract documented | F7100.2 evidence required |
+| `BRIDGE_CROSSING_IND` | Indicator-like name only; no exact token set documented | F7100.2 evidence required |
+| `BRIDGE_TYPE` | Field membership/order only; no controlled vocabulary documented | F7100.2 evidence required |
+| `RAILROAD_CROSSING_IND` | Indicator-like name only; no exact token set documented | F7100.2 evidence required |
+| `RAILROAD_TYPE` | Field membership/order only; no controlled vocabulary documented | F7100.2 evidence required |
+| `ROAD_CROSSING_IND` | Indicator-like name only; no exact token set documented | F7100.2 evidence required |
+| `ROAD_TYPE` | Field membership/order only; no controlled vocabulary documented | F7100.2 evidence required |
+| `WATER_CROSSING_IND` | Indicator-like name only; no exact token set documented | F7100.2 evidence required |
+| `WATER_TYPE` | Field membership/order only; no controlled vocabulary documented | F7100.2 evidence required |
+| `WATER_DEPTH` | Field membership/order only; no unit, numeric format, bounds, or sentinel contract documented | F7100.2 evidence required |
+| `WATER_SUBTYPE` | Field membership/order only; no controlled vocabulary documented | F7100.2 evidence required |
+| `CROSSING_100_FEET` | Field membership/order only; no type or accepted values documented | F7100.2 evidence required |
+| `OFF_WATER_DEPTH` | Field membership/order only; no unit, numeric format, bounds, or sentinel contract documented | F7100.2 evidence required |
+| `OFF_ACCIDENT_ORIGIN` | Field membership/order only; no controlled vocabulary documented | F7100.2 evidence required |
+| `OFFSHORE_STATE_ABBREVIATION` | Name indicates a state-abbreviation field; no accepted-code list or normalization rule documented | F7100.2 evidence required |
+| `OFFSHORE_COUNTY_NAME` | Field membership/order only; no string/domain or blank/sentinel contract documented | F7100.2 evidence required |
+| `OCS_TYPE` | Field membership/order only; no controlled vocabulary documented | F7100.2 evidence required |
+| `OFF_AREA_ACCIDENT_TYPE` | Field membership/order only; no controlled vocabulary documented | F7100.2 evidence required |
+| `PIPE_FACILITY_TYPE` | Field membership/order only; no controlled vocabulary documented | F7100.2 evidence required |
+| `SYSTEM_PART_INVOLVED` | Field membership/order only; no controlled vocabulary documented | F7100.2 evidence required |
+| `CLASS_LOCATION_TYPE` | Field membership/order only; no controlled vocabulary documented | F7100.2 evidence required |
+| `COULD_BE_HCA` | One missing value is discussed in the Primary Set A lock record; it must retain its typed missingness state. No accepted nonblank values are documented | F7100.2 evidence required |
+| `DETERMINATION_METHOD` | Lock record documents 158 populated / 1 eligible blank among 159 records; no accepted nonblank values are documented | F7100.2 evidence required |
+| `PIR_RADIUS` | Owner accepts inclusion under an explicit pre-incident asset-specification assumption; two blanks remain eligible-but-blank. No unit, numeric format, bounds, or sentinel domain is documented | F7100.2 evidence required |
+| `MOP_PSIG` | Owner accepts inclusion under an explicit pre-incident asset-specification assumption. No unit/precision/range/sentinel contract is documented in the inspected records | F7100.2 evidence required |
+| `PRESSURE_RESTRICTION_IND` | Indicator-like name only; no exact token set documented | F7100.2 evidence required |
+| `PIPELINE_FUNCTION` | `TYPE C GATHERING` is documented as an observed unseen temporal category first appearing in 2022; complete allowed vocabulary and normalization rules are not documented | F7100.2 evidence required |
+| `SCADA_IN_PLACE_IND` | Indicator-like name only; no exact token set documented | F7100.2 evidence required |
+
+**Inventory result:** **0/33 complete production domain contracts** are evidenced in the inspected tracked Layer 1 v4.9 documentation. Seven fields have limited documentary clues (the two state-abbreviation names, `COULD_BE_HCA`, `DETERMINATION_METHOD`, `PIR_RADIUS`, `MOP_PSIG`, and `PIPELINE_FUNCTION`), but none of those clues is sufficient to define a production validator. The other 26 fields have only locked membership/order or a field-name-level hint in the inspected documents. Field names, common industry conventions, examples, and assumptions must not be promoted into accepted-value rules.
+
+**Important distinction:** The v4.9 Change Record documents E7/E8 parent-child candidate semantics for Conditional Set A, including eligible parent values `INTERNAL_INSPECTION_IND == NO` and `OPERATION_COMPLICATIONS_IND == YES`. Those two parent fields and the eight children are excluded from Primary Set A; those rules must not be reused as validators for the 33 primary fields. The Change Record also states that the v4.9 static review did not validate all controlled vocabularies against the authoritative form.
+
+**Recommended next design-only step:** Obtain the official PHMSA **F7100.2 Rev 9-2023 Data Fields PDF** through an explicitly approved source path, then create `docs/layer2/PRIMARY_SET_A_VALIDATOR_SPEC_v1_0.md`. For each of the 33 fields, record exact source page/field identifier, declared type, allowed values/ranges, units, normalization, blank/sentinel semantics, invalid-value behavior, and whether Layer 1 v4.9 records an additional transformation or anomaly rule. Mark unresolved items `EVIDENCE_REQUIRED`; do not infer domains. Reviewer #2 should independently review the completed specification before any validator implementation is considered.
+
+**Governance boundary:** This inventory did not inspect the raw PHMSA ZIP or Layer 1 output artifacts and made no changes to Layer 1. It does not authorize access to the PDF if doing so requires opening the raw archive or a Layer 1 output artifact; it does not authorize real-data MDM materialization or any preprocessing/CV/calibration/conformal/SHAP/model fitting/training. All remain **NOT AUTHORIZED / STOPPED**. G01 Overall and G04 Overall remain **UNRESOLVED**.
