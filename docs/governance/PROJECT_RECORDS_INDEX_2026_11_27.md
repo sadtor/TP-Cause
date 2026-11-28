@@ -1,4 +1,7 @@
-- `docs/layer2/IO_GUARD_CONTRACT_v1_0.md` — `FINAL DESIGN CONTRACT — REVIEWER #2 TECHNICAL REVIEW ACCEPTED — DESIGN ONLY; IMPLEMENTATION NOT AUTHORIZED`\n# TP-Cause — Project Governance & Audit Records Index (2026-11-27)
+# TP-Cause — Project Governance & Audit Records Index (2026-11-27)
+
+- `docs/layer2/IO_GUARD_CONTRACT_v1_0.md` — `FINAL DESIGN CONTRACT — REVIEWER #2 TECHNICAL REVIEW ACCEPTED — DESIGN ONLY; IMPLEMENTATION AUTHORIZATION RECORDED SEPARATELY`
+
 
 **Document Status:** CONSOLIDATION INDEX — GOVERNANCE RECORD ONLY  
 **Base Commit:** `57d459f67a5759883292b0a5c2864436d5224ccd` (`docs/layer2-approved-spec-v1`)  
@@ -94,4 +97,29 @@ The contract sets defensive ZIP limits of 64 MiB maximum member size and 25.0 ma
 
 Layer 2 output directories are restricted to a local POSIX filesystem supporting the required no-replace hard-link operation; Android shared/FUSE storage is excluded. Unsupported filesystems must fail closed.
 
-This is a documentation/design record only. It does not authorize `io_guard.py` implementation or execution, source-archive inspection, MDM materialization, preprocessing, CV, fitting, calibration, conformal fitting, SHAP, or training. G01 Overall and G04 Overall remain UNRESOLVED; Training remains STOPPED; Empirical Validation remains PENDING.
+At the time this contract was committed, it was a documentation/design record only and implementation/execution were not authorized. The subsequent, separately recorded Owner Authorization in Section 9 supersedes that initial implementation hold only within its expressly limited scope. It does not pass G01 or G04 Overall; Training remains STOPPED; Empirical Validation remains PENDING.
+
+
+## 9. Owner Authorization — Limited IO Guard Implementation (2026-11-28)
+
+**Authorization source:** Direct instruction from the TP-Cause Owner in the project conversation on 2026-11-28.  
+**Approved design:** `docs/layer2/IO_GUARD_CONTRACT_v1_0.md` (documentation commit `7a348db2feb782088d3c8cf372f815b462a6230c`; full contract blob SHA `4ca31a558f9aab5e8206eaa01621753c11dc65a5`).  
+**Authorization type:** LIMITED IMPLEMENTATION AND SYNTHETIC-TEST EXECUTION ONLY.
+
+### Authorized scope
+
+1. Correct the malformed literal `\\n` at the beginning of this index and record this authorization.
+2. Create isolated branch `feat/layer2-io-guard-v1` from exact commit `95d84820c2494a5dbb0d910eaf5030472cc4da07`.
+3. Implement only:
+   - `src/tp_cause/io_guard.py`, strictly against IO Guard Contract v1.0 and using Python standard library only;
+   - `tests/test_io_guard.py`, covering T01–T30;
+   - an empty `src/tp_cause/__init__.py` only if required for package imports.
+4. Execute T01–T30 only on synthetic files in isolated temporary directories. Record Python/runtime and filesystem details where available.
+
+### Explicit exclusions and continuing prohibitions
+
+This authorization does not permit reading, modifying, or otherwise touching the raw PHMSA archive, locked Layer 1 v4.9 artifacts, production manifests, or repository symlinks. It does not authorize changes to `main`, pull-request merging, or any other files beyond the three paths expressly listed above.
+
+MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and Training remain **NOT AUTHORIZED / STOPPED**. G01 Overall and G04 Overall remain **UNRESOLVED**. Passing synthetic IO Guard tests does not establish G01 passage or authorize analytical execution.
+
+**Review handoff:** After implementation and synthetic tests, report commit hashes, exact changed-file inventory, test results, and implementation summary for independent Reviewer #2 review. No MDM materialization may begin on the basis of this authorization or test report alone.
