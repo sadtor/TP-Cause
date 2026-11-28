@@ -114,7 +114,9 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
             build([make_row()], validators={})
 
     def test_T05_exact_CAUSE_mapping_and_fixed_index(self):
-        lookup, canonical = m.validate_class_index_map(CLASS_MAP)
+        canonical_file_map = json.loads((ROOT / "config" / "class_index_map.json").read_text(encoding="utf-8"))
+        self.assertEqual(canonical_file_map, CLASS_MAP)
+        lookup, canonical = m.validate_class_index_map(canonical_file_map)
         self.assertEqual(lookup["OTHER INCIDENT CAUSE"], ("C08", 7))
         self.assertEqual(hashlib.sha256(canonical).hexdigest(), m.CLASS_MAP_CANONICAL_SHA256)
         changed = json.loads(json.dumps(CLASS_MAP))
