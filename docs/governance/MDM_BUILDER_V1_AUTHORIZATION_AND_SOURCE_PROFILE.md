@@ -64,3 +64,32 @@ Only synthetic in-memory rows, temporary output directories, and synthetic ZIPs 
 ## 6. Review handoff
 
 After implementation and synthetic test execution, report exact branch/commit identities, changed-file inventory, test command and output, and source files for independent Reviewer #2 source-level review. Reviewer #2 review and a further explicit Owner decision are prerequisites before any separate real-data materialization authorization.
+
+
+## 7. Reviewer #2 remediation — synthetic-only bounded patch (2026-11-28)
+
+**Owner authorization:** The Owner directly authorized one bounded remediation pass on the existing `feat/layer2-mdm-builder-v1` branch after receipt of Reviewer #2's source-level verdict. Authorization is limited to code, synthetic tests, branch-scoped synthetic CI, and governance documentation. It does not expand into raw PHMSA or Layer 1 artifact access, real-data materialization, or downstream ML execution.
+
+**Reviewer #2 disposition:** `PASS (SYNTHETIC BUILDER PHASE) — BLOCKED FOR REAL-DATA MATERIALIZATION`. The remediation addresses the three blocking findings and the two minor implementation notes without changing the locked Primary Set A membership or methodology.
+
+**Parsing contract:** `build_from_archive` now accepts explicit `delimiter` and `encoding` arguments. The strict production profile is locked to tab (`\\t`) and `cp1252`, with CSV quoting disabled (`QUOTE_NONE`), matching the version-controlled Layer 1 v4.9 raw parser in `05_Scripts/reconcile_layer1_unified_v4_9.py`. Strict mode rejects alternate delimiter/encoding values before archive I/O. Synthetic ZIP regression coverage uses a tab-delimited member containing a Windows-1252 non-ASCII character. This is source-code contract review only; the raw PHMSA archive and Layer 1 output artifacts were not accessed.
+
+**Strict validators:** Before row iteration, strict mode now requires callable validators for every one of the 33 locked Primary Set A fields. The synthetic regression test deliberately makes one field entirely blank and omits its validator; strict mode must still reject the build before scanning rows. This check verifies validator registration only. Production field-domain validators remain unapproved and must be specified from the authoritative PHMSA F7100.2 schema / approved Layer 1 evidence before any real-data materialization.
+
+**Temporal count reconciliation:** Strict mode now checks all five partitions against the owner-accepted G04 audit: Train 985; Validation 377; Test_1 247; Test_2 374; Partial_2026 88. The Test_1 and Test_2 counts are taken directly from `docs/audits/G04_TEMPORAL_DESCRIPTIVE_REAUDIT.md`; they are not inferred by subtraction. Synthetic negative tests independently alter each expected Test partition count and require rejection.
+
+**Manifest traceability:** `mdm_schema_manifest.json` now records:
+- `conditional_set_a_gate_policy_version` = `LAYER1_V4_9_E7_E8_CANDIDATE_RELATIONSHIPS_ONLY`;
+- the E7/E8 candidate parent-child relationships and explicit status `CANDIDATE_RELATIONSHIPS_ONLY_NOT_EXECUTABLE`;
+- Layer 1 v4.9 lock branch, lock commit/tag, primary validation run/artifact IDs and digests, follow-up run/artifact IDs and digests, and matrix digest;
+- the parser profile and its source.
+
+The manifest explicitly states that candidate relationships do not certify executable gate definitions, normalized parent values, or anomaly resolutions. Conditional Set A remains excluded from the Primary Set A build. These provenance values are copied from the version-controlled identity audit; this remediation did not independently retrieve or re-hash Layer 1 artifacts. Runtime raw archive/member identity remains a separate IO Guard verification.
+
+**Minor corrections:** Non-empty `structural_na_by_key` overrides are rejected before consuming the row iterable; external output paths are joined with `pathlib.Path`. Empty structural override keys are still checked against observed report keys after row processing.
+
+**Missingness serialization:** `None` and empty strings may serialize to the same empty CSV cell because the delimited source format has no distinct native null token. The explicit `MISSINGNESS_STATE` column preserves `ELIGIBLE_BUT_BLANK`; this does not authorize conversion to `STRUCTURAL_NOT_APPLICABLE` or interpretation of literal strings such as `NA` as blank.
+
+**Synthetic acceptance tests added:** tab-delimited CP1252 ZIP ingestion; manifest parser/provenance fields; strict rejection when one all-blank Primary Set A field lacks a callable validator; independent Test_1 and Test_2 partition-count mismatch rejection; structural-N/A override rejection before row iteration; and strict parser-profile override rejection. Tests remain synthetic-only.
+
+**Continuing gate:** Synthetic passage does not establish that production validators are correct, nor does it authorize real-data MDM materialization. All real-data and downstream ML restrictions in Sections 1 and 5 remain in force. `main` remains unchanged; no merge or PR merge is authorized.
