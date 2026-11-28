@@ -284,7 +284,7 @@ def build_from_rows(
     structural = structural_na_by_key or {}
     validator_map = validators or {}
     for row_number, row in enumerate(materialized_rows, start=1):
-        if set(row) < required:
+        if not required.issubset(row):
             raise SchemaLockError(f"row {row_number} does not contain all required fields")
         key_value = row.get("REPORT_NUMBER")
         if key_value is None or not str(key_value).strip():
