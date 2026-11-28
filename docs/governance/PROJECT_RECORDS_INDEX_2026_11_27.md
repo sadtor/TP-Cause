@@ -678,3 +678,24 @@ The Stage 4 specification revision:
 **Stage 4 scope exclusions:** No validator code or tests; no change to `src/tp_cause/mdm_builder.py); no real-data MDM materialization; no preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training. The 623/621 positional-header remediation for `mdm_builder.py` remains a separate future authorization. G01 Overall and G04 Overall remain **UNRESOLVED**.
 
 **Commit identities:** Initial Stage 4 specification update commit: `3faa14d31ebd75a1c8912ad65a6ff16e99390dd1`; follow-up table-structure correction commit: `cd0541f34b7ca1babc6c3902dbe1e3e10c2c7a55`; final formatting commit: `872d5aac170115d71f37a92eda1b8f73df252335`; final raw-token detail commit: `698a95753939e8b849a105c7624e55690f133612`; final specification blob: `b641457878d9aceb56b4417400abb1349bde4183`. The per-field Stage 3 observations occupy a distinct table column, separate from the historical/evidence disposition. The governance index closure update is recorded in the subsequent commit. No merge was performed; `main` remains locked at the specified SHA.
+
+
+## 27. Stage 4 Conditional-Pass Corrections and Documentation Closure (2026-11-29)
+
+**Owner-reported independent review:** The Owner reports that Reviewer #2 completed Stage 4 review of the specification at blob `b641457878d9aceb56b4417400abb1349bde4183` (commit `f0fc7ce040b18e7426a61ffc8cbc7971870d71d9`) and issued **CONDITIONAL PASS**, requiring exactly three documentation corrections. This review result is recorded as Owner-reported evidence.
+
+**Direct Owner authorization:** The Owner directly authorized only the three specified documentation fixes in `docs/layer2/PRIMARY_SET_A_VALIDATOR_SPEC_v1_0.md` and this Stage 4 closure record, on `feat/layer2-mdm-builder-v1` from starting HEAD `f0fc7ce040b18e7426a61ffc8cbc7971870d71d9`. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`; no merge is authorized.
+
+**Three corrections applied:**
+1. Row 26, `CLASS_LOCATION_TYPE`: corrected the Stage 3 Train observation to the exact serialized tokens: `CLASS 1 LOCATION` (792), `CLASS 2 LOCATION` (78), `CLASS 3 LOCATION` (108), and `CLASS 4 LOCATION` (7).
+2. Section 1.3: removed the duplicate `SINGLE_SELECT_ENUM` archetype bullet; the single remaining definition retains the categorical-location example.
+3. Section 4.2: restored `CROSSING_100_FEET` to the `BINARY_YES_NO` field list. Its Stage 3 observation remains 985/985 blank; this classification does not create observed nonblank tokens or authorize a validator.
+
+**Changed artifacts and commits:**
+- `docs/layer2/PRIMARY_SET_A_VALIDATOR_SPEC_v1_0.md`: commit `5096dcb326012f167376b1172e6dc539a4b68ab0`; final blob `614ddf7e82ee7051557f53ef5ea0eecde13a29f1`.
+- `docs/governance/PROJECT_RECORDS_INDEX_2026_11_27.md`: this closure record is committed separately after the specification update.
+- The specification change is limited to the three authorized textual corrections. No validator code or tests were added.
+
+**Stage 4 disposition:** The three conditions attached to Reviewer #2's reported CONDITIONAL PASS have been applied. The Owner-authorized documentation Stage 4 closure is recorded here. This entry does not claim that Reviewer #2 has performed a further post-correction review or issued a new unconditional PASS; any such confirmation must be recorded separately if provided.
+
+**Continuing prohibitions:** No changes to `src/tp_cause/mdm_builder.py`; its 623/621 positional-header remediation remains a separate authorization gate. No validator implementation or tests, real-data MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training. G01 Overall and G04 Overall remain **UNRESOLVED**. `main` remains unchanged; no merge.
