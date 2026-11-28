@@ -510,5 +510,13 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
                     m._parse_positional_source(make_positional_text(header))
 
 
+    def test_T30_positional_header_requires_unnamed_positions_at_locked_indices(self):
+        header = make_positional_header()
+        header[620] = ""
+        header[621] = "SYNTHETIC_EXTRA_620"
+        with self.assertRaisesRegex(m.SchemaLockError, "indices 621 and 622"):
+            m._parse_positional_source(make_positional_text(header))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
