@@ -16,6 +16,7 @@ import io
 import json
 import re
 import sys
+import unicodedata
 from collections import Counter
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -76,7 +77,6 @@ MULTI_SELECT_FIELDS = {"RAILROAD_TYPE", "ROAD_TYPE"}
 NUMERIC_FIELDS = {"WATER_DEPTH", "OFF_WATER_DEPTH", "PIR_RADIUS", "MOP_PSIG"}
 STATE_FIELDS = {"ONSHORE_STATE_ABBREVIATION", "OFFSHORE_STATE_ABBREVIATION"}
 FREE_TEXT_FIELDS = {"OFFSHORE_COUNTY_NAME"}
-CANDIDATE_DELIMITERS = (",", ";", "|", "/")
 EXTRA_FIELDS_KEY = "__TP_CAUSE_STAGE3_EXTRA_FIELDS__"
 YEAR_RE = re.compile(r"^[0-9]{4}$")
 NUMBER_RE = re.compile(r"^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:[eE]([+-]?\d+))?$")
@@ -218,11 +218,11 @@ def inspect_train_value(field: str, value: str, acc: dict[str, object]) -> None:
 
     add_token(acc, value)
     if field in MULTI_SELECT_FIELDS:
-        for delimiter in CANDIDATE_DELIMITERS:
+        punctuation = sorted({char for char in value if unicodedata.category(char).startswith("P")})
+        for delimiter in punctuation:
             occurrences = value.count(delimiter)
-            if occurrences:
-                acc["candidate_delimiter_cell_counts"][delimiter] += 1
-                acc["candidate_delimiter_character_counts"][delimiter] += occurrences
+            acc["candidate_delimiter_cell_counts"][delimiter] += 1
+            acc["candidate_delimiter_character_counts"][delimiter] += occurrences
 
 
 def finalize_field(field: str, acc: dict[str, object]) -> dict[str, object]:
@@ -273,7 +273,7 @@ def finalize_field(field: str, acc: dict[str, object]) -> dict[str, object]:
                 sorted(acc["candidate_delimiter_character_counts"].items())
             )
             result["multi_select_note"] = (
-                "Raw cell strings are counted exactly; delimiter characters are candidates only. "
+                "Raw cell strings are counted exactly; all observed Unicode punctuation characters are candidates only. "
                 "No cell is split, normalized, or interpreted as a token list."
             )
         if field in STATE_FIELDS:
