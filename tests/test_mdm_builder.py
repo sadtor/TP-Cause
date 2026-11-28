@@ -244,6 +244,10 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
             "IO Guard v1.1 read_verified_zip_member",
         )
         self.assertEqual(manifest["source_identity"]["member_name"], "synthetic_member.txt")
+        audit = manifest["source_identity"]["verification_audit"]
+        self.assertEqual(audit["status"], "SUCCESS")
+        self.assertEqual(audit["observed_member_size_bytes"], len(member))
+        self.assertEqual(audit["observed_member_sha256"], hashlib.sha256(member).hexdigest())
 
     def test_T16_source_profile_strict_checks_are_not_applied_to_synthetic_rows(self):
         result = build()
