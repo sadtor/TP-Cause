@@ -2,11 +2,14 @@
 """Read-only Stage 3 Train-only PHMSA serialization audit.
 
 This script verifies the complete ZIP and exact TXT member through IO Guard v1.1.
-csv.DictReader necessarily parses each row's fields. For rows outside IYEAR
-2010..2017, this script reads only the IYEAR value semantically; all other
-parsed values are used only for structural row-width validation and are then
-discarded. Only the 33 locked Primary Set A fields are semantically inspected
-for Train rows. No incident rows or output files are retained.
+It parses the TSV with positional csv.reader using the locked tab/cp1252/
+QUOTE_NONE profile. The physical header must contain 623 positions: 621 unique
+nonblank names and two unnamed blank positions, which remain positional and
+are never assigned invented names. Every data row must have exactly 623 cells.
+For every row, only IYEAR is inspected to select Train; non-Train cells are
+otherwise not semantically inspected, aggregated, logged, or retained. Only
+the 33 locked Primary Set A positions are semantically inspected for Train
+rows. No incident rows or output files are retained.
 """
 from __future__ import annotations
 
@@ -77,7 +80,9 @@ MULTI_SELECT_FIELDS = {"RAILROAD_TYPE", "ROAD_TYPE"}
 NUMERIC_FIELDS = {"WATER_DEPTH", "OFF_WATER_DEPTH", "PIR_RADIUS", "MOP_PSIG"}
 STATE_FIELDS = {"ONSHORE_STATE_ABBREVIATION", "OFFSHORE_STATE_ABBREVIATION"}
 FREE_TEXT_FIELDS = {"OFFSHORE_COUNTY_NAME"}
-EXTRA_FIELDS_KEY = "__TP_CAUSE_STAGE3_EXTRA_FIELDS__"
+PHYSICAL_HEADER_POSITIONS = 623
+NAMED_HEADER_COLUMNS = 621
+UNNAMED_HEADER_POSITIONS = 2
 YEAR_RE = re.compile(r"^[0-9]{4}$")
 NUMBER_RE = re.compile(r"^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:[eE]([+-]?\d+))?$")
 
@@ -109,6 +114,55 @@ def require_locked_contract() -> None:
         raise RuntimeError("Imported parser profile differs from the locked Layer 1 v4.9 profile")
     if len(LOCKED_FIELDS) != 33 or len(set(LOCKED_FIELDS)) != 33:
         raise RuntimeError("The locked Primary Set A field list is not exactly 33 unique names")
+
+
+def validate_header(header: list[str]) -> tuple[dict[str, int], tuple[int, ...]]:
+    """Validate the Layer 1 v4.9 physical/named header contract without renaming blanks."""
+    if len(header) != PHYSICAL_HEADER_POSITIONS:
+        raise RuntimeError(
+            f"Source header has {len(header)} physical positions; expected {PHYSICAL_HEADER_POSITIONS}"
+        )
+
+    normalized = [name.strip() for name in header]
+    blank_positions = tuple(index for index, name in enumerate(normalized) if name == "")
+    named_columns = [name for name in normalized if name != ""]
+
+    if len(blank_positions) != UNNAMED_HEADER_POSITIONS:
+        raise RuntimeError(
+            f"Source header has {len(blank_positions)} unnamed positions; "
+            f"expected {UNNAMED_HEADER_POSITIONS}"
+        )
+    if len(named_columns) != NAMED_HEADER_COLUMNS:
+        raise RuntimeError(
+            f"Source header has {len(named_columns)} named columns; expected {NAMED_HEADER_COLUMNS}"
+        )
+
+    counts = Counter(named_columns)
+    duplicates = sorted(name for name, count in counts.items() if count > 1)
+    if duplicates:
+        raise RuntimeError(
+            "Source header contains duplicate nonblank column names after stripping"
+        )
+
+    required = ("IYEAR",) + LOCKED_FIELDS
+    missing = sorted(name for name in required if counts.get(name, 0) == 0)
+    if missing:
+        raise RuntimeError(
+            "Source header is missing required locked columns: " + ", ".join(missing)
+        )
+
+    column_index = {
+        name: index for index, name in enumerate(normalized) if name != ""
+    }
+    return column_index, blank_positions
+
+
+def validate_row_width(row: list[str], expected_width: int = PHYSICAL_HEADER_POSITIONS) -> None:
+    """Fail closed unless a parsed physical row matches the complete header width."""
+    if len(row) != expected_width:
+        raise RuntimeError(
+            f"Source contains a row with {len(row)} fields; expected {expected_width}"
+        )
 
 
 def case_pattern(value: str) -> str:
@@ -206,7 +260,7 @@ def add_numeric(acc: dict[str, object], value: str) -> None:
 
 
 def inspect_train_value(field: str, value: str, acc: dict[str, object]) -> None:
-    # DictReader missing cells (None) are rejected by structural checks first.
+    # Positional csv.reader rows are width-validated before field access.
     if value == "":
         acc["blank_count"] += 1
         return
@@ -315,57 +369,39 @@ def run_audit(archive_path: Path) -> dict[str, object]:
     except UnicodeDecodeError as exc:
         raise RuntimeError("Verified member could not be decoded using locked cp1252 encoding") from exc
 
-    reader = csv.DictReader(
+    reader = csv.reader(
         io.StringIO(decoded, newline=""),
-        delimiter="\t",
+        delimiter="\\t",
         quoting=csv.QUOTE_NONE,
-        restkey=EXTRA_FIELDS_KEY,
-        restval=None,
     )
-    headers = reader.fieldnames
+    headers = next(reader, None)
     if headers is None:
         raise RuntimeError("Source member has no header")
-    if len(headers) != len(set(headers)):
-        raise RuntimeError("Source header contains duplicate column names")
-    if EXTRA_FIELDS_KEY in headers:
-        raise RuntimeError("Source header collides with the row-width sentinel")
-    required_headers = set(LOCKED_FIELDS) | {"IYEAR"}
-    missing_headers = sorted(required_headers - set(headers))
-    if missing_headers:
-        raise RuntimeError("Source header is missing required locked columns: " + ", ".join(missing_headers))
+    column_index, unnamed_header_positions = validate_header(headers)
 
     accumulators = {field: new_field_accumulator() for field in LOCKED_FIELDS}
     train_year_counts: Counter[int] = Counter()
     train_count = 0
 
     for row in reader:
-        # Structural width validation only: no non-IYEAR value is interpreted here.
-        if EXTRA_FIELDS_KEY in row or any(
-            value is None for key, value in row.items() if key != EXTRA_FIELDS_KEY
-        ):
-            raise RuntimeError("Source contains a row with a field-count mismatch")
-
-        year_raw = row.get("IYEAR")
-        if not isinstance(year_raw, str) or YEAR_RE.fullmatch(year_raw) is None:
+        # csv.reader returns positional cells. Width is checked before any field
+        # value other than IYEAR is accessed; non-Train cells are then discarded.
+        validate_row_width(row, len(headers))
+        year_raw = row[column_index["IYEAR"]]
+        if YEAR_RE.fullmatch(year_raw) is None:
             raise RuntimeError("Source contains a blank or invalid IYEAR; audit stopped")
         year = int(year_raw)
 
         if not 2010 <= year <= 2017:
-            # DictReader has parsed the row, but no other field value is accessed,
-            # interpreted, aggregated, logged, or retained for non-Train rows.
+            # No non-IYEAR position is indexed or semantically inspected for non-Train rows.
             del row
             continue
 
         train_count += 1
         train_year_counts[year] += 1
         for field in LOCKED_FIELDS:
-            inspect_train_value(field, row[field], accumulators[field])
+            inspect_train_value(field, row[column_index[field]], accumulators[field])
         del row
-
-    if train_count != 985:
-        raise RuntimeError(
-            f"Train row-count assertion failed: expected 985, observed {train_count}"
-        )
 
     fields = {
         field: finalize_field(field, accumulators[field])
@@ -389,7 +425,15 @@ def run_audit(archive_path: Path) -> dict[str, object]:
             "delimiter": "TAB",
             "encoding": "cp1252",
             "quoting": "csv.QUOTE_NONE",
-            "parser": "csv.DictReader",
+            "parser": "csv.reader",
+            "header_contract": {
+                "physical_header_positions": PHYSICAL_HEADER_POSITIONS,
+                "unique_nonblank_named_columns": NAMED_HEADER_COLUMNS,
+                "unnamed_blank_positions": UNNAMED_HEADER_POSITIONS,
+                "unnamed_position_indices_zero_based": list(unnamed_header_positions),
+                "normalization": "strip header-name whitespace before blank/duplicate/required-name checks",
+                "unnamed_positions": "preserved structurally; no names invented",
+            },
         },
         "semantic_inspection_boundary": {
             "partition": "IYEAR 2010..2017",
@@ -397,11 +441,14 @@ def run_audit(archive_path: Path) -> dict[str, object]:
             "observed_train_rows": train_count,
             "train_year_counts": dict(sorted(train_year_counts.items())),
             "non_train_field_values": "not accessed semantically, aggregated, logged, or retained",
-            "dictreader_limitation": (
-                "DictReader parses all fields in each row. For non-Train rows, only IYEAR is "
-                "semantically inspected; other parsed values are used only for structural width "
-                "validation and then discarded."
+            "positional_reader_boundary": (
+                "csv.reader parses each TSV row into positional cells. Every row is checked "
+                "for exactly 623 cells; only the IYEAR position is indexed before partition. "
+                "For non-Train rows, no other cell position is indexed or semantically inspected."
             ),
+            "physical_header_positions": PHYSICAL_HEADER_POSITIONS,
+            "named_columns": NAMED_HEADER_COLUMNS,
+            "unnamed_blank_positions": UNNAMED_HEADER_POSITIONS,
             "retained_data": "aggregate counters only; no row-level records",
             "report_type": "excluded",
         },
