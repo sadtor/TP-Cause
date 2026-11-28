@@ -46,6 +46,12 @@ class TestStage3PositionalHeaderContract(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "duplicate nonblank"):
             stage3.validate_header(header)
 
+    def test_duplicate_after_header_whitespace_stripping_is_rejected(self):
+        header = synthetic_header()
+        header[header.index("IYEAR")] = " IYEAR "
+        with self.assertRaisesRegex(RuntimeError, "duplicate nonblank"):
+            stage3.validate_header(header)
+
     def test_whitespace_padded_header_names_are_stripped_before_mapping(self):
         header = synthetic_header()
         header[header.index("IYEAR")] = "  IYEAR  "
