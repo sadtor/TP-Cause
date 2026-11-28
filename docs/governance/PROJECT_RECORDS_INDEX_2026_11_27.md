@@ -190,3 +190,32 @@ MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, mo
 **Branch protection check:** At the latest GitHub comparison, `feat/layer2-io-guard-v1` was 50 commits ahead and 0 behind `main`; the comparison base was `534177f7f52895523743399eea30b40f403ad426`. No merge or PR merge was performed. This comparison does not imply test passage.
 
 **Continuing governance boundary:** The code and test updates are committed but validation is pending. Reviewer #2 source-level review remains required. MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and Training remain `NOT AUTHORIZED / STOPPED`; G01 Overall and G04 Overall remain `UNRESOLVED`.
+
+## 13. IO Guard v1.1 Reviewer #2 Source-Level Review and Termux Validation (2026-11-28)
+
+**Owner authorization:** Direct Owner instruction in the project conversation on 2026-11-28 authorizes this governance-index update on `feat/layer2-io-guard-v1` only. `main` must remain unchanged; no merge or PR merge is authorized.
+
+**Termux v1.1 synthetic validation — PASS (Owner-supplied execution evidence):**
+- Command: `python3 -m unittest discover -s tests -p "test_io_guard.py" -v`
+- Result: `Ran 30 tests in 0.342s — OK`; 30 passed, 0 failed, 0 errors.
+- The owner-provided terminal transcript shows fetch and fast-forward pull of `feat/layer2-io-guard-v1` from the remote branch reported as `4eaecbd` before the test run.
+- T01–T30 passed on the owner's Termux environment. The v1.1 suite exercises the `posix_exclusive_create` path and associated fail-closed boundaries.
+- Evidence is owner-supplied terminal output; this record does not claim independent reproduction by the governance auditor.
+- The historical pre-v1.1 Termux result of 28 passed / 2 errors remains preserved in Section 11 and is not overwritten or reclassified.
+
+**Reviewer #2 source-level review — PASS (Reviewer verdict supplied by Owner):**
+Reviewer #2 reported `PASS — SOURCE-LEVEL REVIEW COMPLETE` for `src/tp_cause/io_guard.py` and `tests/test_io_guard.py` v1.1. The supplied review reports standard-library-only implementation; path-component `lstat()` symlink checks; open-descriptor/`fstat()` consistency; same-file-object ZIP verification; exact member matching; bounded in-memory decompression; member compression-ratio calculation with zero-size guard; two-tier no-overwrite publication; fail-closed `EPERM` handling; inode-identity-checked cleanup; and `publication_method` audit reporting. The review also reports T29–T30 coverage of fallback, races, unsupported flags, `EPERM`, cleanup, and replacement-file preservation.
+
+**Three minor non-blocking Reviewer #2 notes (no v1.1 patch requested):**
+1. `safe_write_output` prohibits all repository-internal destinations. Future Layer 2 / MDM outputs must therefore use an external output root outside the repository (for example, `~/tp_cause_outputs/`).
+2. `ExpectedArtifactSpec.member_name` checks non-empty string but does not lexically reject leading slash or `..`; Reviewer #2 considers this non-exploitable in the current exact-match, no-extraction ZIP-read design.
+3. The `except BaseException` cleanup handler in `posix_exclusive_create` wraps `KeyboardInterrupt` / `SystemExit` after cleanup; Reviewer #2 accepts this for v1.1.
+
+**Remaining validation gate — Linux T01–T30: PENDING.**
+A Linux run on a Linux filesystem is still required to exercise the native `hard_link_no_replace` (`os.link`) path without mocks. No Linux v1.1 T01–T30 pass is claimed by this entry. Until that run is recorded, IO Guard v1.1 is not fully closed.
+
+**Governance boundary — unchanged:**
+- `main` remains unchanged; no merge or PR merge is authorized or performed by this update.
+- G01 Overall and G04 Overall remain `UNRESOLVED`.
+- MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and Training remain **NOT AUTHORIZED / STOPPED**.
+- This record logs the supplied Termux test evidence and Reviewer #2 verdict; it does not independently reproduce the tests or replace the outstanding Linux validation.
