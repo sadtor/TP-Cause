@@ -1,6 +1,6 @@
 # TP-Cause — Project Governance & Audit Records Index (2026-11-27)
 
-- `docs/layer2/IO_GUARD_CONTRACT_v1_0.md` — `FINAL DESIGN CONTRACT — REVIEWER #2 TECHNICAL REVIEW ACCEPTED — DESIGN ONLY; IMPLEMENTATION AUTHORIZATION RECORDED SEPARATELY`
+- `docs/layer2/IO_GUARD_CONTRACT_v1_0.md` — historical design baseline; superseded for implementation behavior by `docs/layer2/IO_GUARD_CONTRACT_v1_1.md` — `OWNER-APPROVED v1.1 AMENDMENT`
 
 
 **Document Status:** CONSOLIDATION INDEX — GOVERNANCE RECORD ONLY  
@@ -93,9 +93,9 @@ The addendum explicitly amends the specified calibration and SHAP clauses of the
 
 `docs/layer2/IO_GUARD_CONTRACT_v1_0.md` records the final design-only I/O boundary: generic artifact identity specifications, fail-closed path and symlink rules, same-open-file-object ZIP verification, exact in-memory member validation, and atomic no-replace output publication with an explicit `allowed_output_root`.
 
-The contract sets defensive ZIP limits of 64 MiB maximum member size and 25.0 maximum member compression ratio. The ratio is defined using ZIP member metadata (`file_size / compress_size`); whole-archive-size divisions are not treated as member compression ratios. The exact raw PHMSA TXT member path remains unestablished in the ENV-01 evidence and must be obtained from an authoritative record before a future member-read call.
+The v1.0 baseline sets defensive ZIP limits of 64 MiB maximum member size and 25.0 maximum member compression ratio. v1.1 preserves those limits and amends no-overwrite publication to support the two documented strategies. The ratio is defined using ZIP member metadata (`file_size / compress_size`); whole-archive-size divisions are not treated as member compression ratios. The exact raw PHMSA TXT member path remains unestablished in the ENV-01 evidence and must be obtained from an authoritative record before a future member-read call.
 
-Layer 2 output directories are restricted to a local POSIX filesystem supporting the required no-replace hard-link operation; Android shared/FUSE storage is excluded. Unsupported filesystems must fail closed.
+Layer 2 output directories are restricted to a local POSIX-capable filesystem; Android shared/FUSE storage is excluded. Under v1.1, the hard-link strategy is preferred, with POSIX exclusive-create as a bounded fallback when hard links are absent or positively unsupported.
 
 At the time this contract was committed, it was a documentation/design record only and implementation/execution were not authorized. The subsequent, separately recorded Owner Authorization in Section 9 supersedes that initial implementation hold only within its expressly limited scope. It does not pass G01 or G04 Overall; Training remains STOPPED; Empirical Validation remains PENDING.
 
@@ -149,3 +149,23 @@ MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, mo
 **Package initialization:** No `src/tp_cause/__init__.py` was added. The test module explicitly inserts the `src` directory into `sys.path`, and the tested Python 3.13 runtime supports the package as a namespace package. No package initializer was necessary for the authorized test/import path.
 
 **Current governance boundary:** Implementation and synthetic acceptance tests are complete on the isolated feature branch, pending independent Reviewer #2 review. `main` remains unchanged; no merge or PR merge was performed. G01 Overall and G04 Overall remain `UNRESOLVED`; MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and Training remain `NOT AUTHORIZED / STOPPED`. Reviewer #2 acceptance and any later owner decision are required before considering the next project phase.
+
+
+## 11. IO Guard Contract v1.1 Amendment and Termux Portability Record (2026-11-28)
+
+**Owner authorization:** Direct Owner approval in the project conversation on 2026-11-28 authorizes the v1.1 contract amendment, bounded implementation/test updates, and synthetic T01–T30 testing on `feat/layer2-io-guard-v1`. No merge or `main` change is authorized.
+
+**Contract versioning:** `docs/layer2/IO_GUARD_CONTRACT_v1_0.md` is retained unchanged as the historical baseline. `docs/layer2/IO_GUARD_CONTRACT_v1_1.md` supersedes it for implementation behavior and records:
+- `hard_link_no_replace`: atomic publication of an already-complete file;
+- `posix_exclusive_create`: atomic no-overwrite creation, without all-or-nothing visibility to concurrent readers during the write;
+- required `O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW` flags and fail-closed behavior if unavailable/unsupported;
+- cleanup after secondary-strategy write/sync failure only when destination `lstat` and still-open descriptor `fstat` match by `(st_dev, st_ino)`;
+- no automatic fallback on `EPERM` unless the specific error can be positively identified as unsupported hard-link operation;
+- successful audit records identify the actual strategy in `IOAuditRecord.details["publication_method"]`;
+- `resolve_configured_path(...)` returns `tuple[Path, IOAuditRecord]`.
+
+**Historical Termux test run — preserved, not overwritten:** Owner-supplied Termux output from the pre-v1.1 implementation reported `Ran 30 tests`, `28 passed`, and `2 errors`. T29 errored in test setup at `real_link = os.link`; T30 errored at the implementation call to `os.link`. Both raised `AttributeError: module 'os' has no attribute 'link'`. This establishes that `os.link` was unavailable in that Termux Python environment. It does not establish why it was unavailable; SELinux or any other specific cause is not asserted. This historical result is retained alongside, and is not substituted by, later v1.1 test results.
+
+**Implementation/test update scope:** Only `src/tp_cause/io_guard.py`, `tests/test_io_guard.py`, the new v1.1 contract, and this governance index are in scope. All tests must remain synthetic-only and use isolated temporary directories. The owner authorization does not permit touching the PHMSA archive, Layer 1 v4.9 artifacts, production manifests, repository symlinks, or `main`.
+
+**Continuing governance boundary:** MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and Training remain `NOT AUTHORIZED / STOPPED`. G01 Overall and G04 Overall remain `UNRESOLVED`. Passing synthetic tests does not establish G01 or G04 passage or authorize empirical analysis.
