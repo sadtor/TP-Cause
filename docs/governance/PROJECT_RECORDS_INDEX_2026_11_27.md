@@ -250,7 +250,7 @@ A Linux run on a Linux filesystem is still required to exercise the native `hard
 
 **Owner authorization:** Direct Owner authorization in the project conversation on 2026-11-28 permits the isolated MDM Builder implementation and synthetic testing only. Real PHMSA archive access/materialization and all downstream preprocessing/ML execution remain prohibited.
 
-**Branch lineage:** `feat/layer2-mdm-builder-v1` was already present on the remote when this authorized execution began, at `e8504a480202fd24b9fa9810b96c1f1a7c964351`. It was not recreated or reset. GitHub compare confirms the branch's merge base is exactly the Owner-specified base `70acabb49f3fdc48a020df9391e1f4c8c8d72764`, with zero commits behind that base. The final implementation commit before this index update is `18d380bacd0f28e8dce98429199545d8032cacce`.
+**Branch lineage:** `feat/layer2-mdm-builder-v1` was already present on the remote when this authorized execution began, at `e8504a480202fd24b9fa9810b96c1f1a7c964351`. It was not recreated or reset. GitHub compare confirms the branch's merge base is exactly the Owner-specified base `70acabb49f3fdc48a020df9391e1f4c8c8d72764`, with zero commits behind that base. The final source/test/workflow commit before this index update is `c6f30f23b723c26b87b5ea26d3e33ea4a2e9dd57`. The source-profile record was then clarified in commit `2171c45adf1a1f724e7afd437f777947446f9bf4`.
 
 **Changed files relative to the specified base (five files; no Layer-1 or raw-data changes):**
 - `.github/workflows/mdm-builder-synthetic-tests.yml` — branch/path-scoped, read-only GitHub Actions workflow; `actions/checkout@v4` uses `filter: blob:none` and sparse-checkout of only the canonical class map, IO Guard, MDM Builder, and synthetic test file.
@@ -266,10 +266,10 @@ A Linux run on a Linux filesystem is still required to exercise the native `hard
 - Four row-level Primary Set A missingness states are implemented. `ELIGIBLE_BUT_BLANK` is preserved. No Primary Set A structural-N/A rule is assumed; attempted overrides fail closed. Nonblank values require explicit field-specific validators before they can be classified `OBSERVED_VALID`; synthetic validators do not establish production domain rules.
 - The builder validates the canonical semantic SHA-256 of the single `config/class_index_map.json` mapping; it does not maintain a second class-order constant.
 - Temporal split assignment and leakage exclusions are covered by synthetic tests.
-- Synthetic ZIP ingestion calls IO Guard v1.1 `read_verified_zip_member`; external output emission calls `safe_write_output`. No raw PHMSA ZIP or Layer 1 artifact was accessed by this execution.
+- Synthetic ZIP ingestion calls IO Guard v1.1 `read_verified_zip_member`; the manifest records the observed member size, SHA-256, verification status, and timestamp. External output emission calls `safe_write_output`. No raw PHMSA ZIP or Layer 1 artifact was accessed by this execution.
 - No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was performed.
 
-**Final synthetic CI validation — PASS:** GitHub Actions run `46132291395`, branch `feat/layer2-mdm-builder-v1`, commit `18d380bacd0f28e8dce98429199545d8032cacce`, conclusion `success`; job `140939893298`, conclusion `success`. The job log confirms sparse checkout with `filter=blob:none`, execution of `python3 -m unittest discover -s tests -p "test_mdm_builder.py" -v`, all 18 tests marked `ok`, and `Ran 18 tests in 0.028s — OK`. Run URL: https://github.com/sadtor/TP-Cause/actions/runs/46132291395.
+**Final synthetic CI validation — PASS:** GitHub Actions run `46132383864`, branch `feat/layer2-mdm-builder-v1`, source/test commit `c6f30f23b723c26b87b5ea26d3e33ea4a2e9dd57`, conclusion `success`; job `140940170522`, conclusion `success`. The job log confirms sparse checkout with `filter=blob:none`, execution of `python3 -m unittest discover -s tests -p "test_mdm_builder.py" -v`, all 18 tests marked `ok`, and `Ran 18 tests in 0.016s — OK`. Run URL: https://github.com/sadtor/TP-Cause/actions/runs/46132383864.
 
 **Review status:** Implementation and synthetic testing are complete for handoff. Reviewer #2 source-level review is **PENDING**. Synthetic CI passage is not an independent code review and does not authorize real-data use.
 
