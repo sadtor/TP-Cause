@@ -408,6 +408,8 @@ def safe_write_output(destination_path: str | os.PathLike[str], data: bytes, *,
         raise ConfigurationError("data must be bytes")
     if allow_overwrite:
         raise ConfigurationError("overwrite is not authorized by IO Guard Contract v1.0")
+    if repository_root is None:
+        raise ConfigurationError("repository_root is mandatory for protected-path enforcement")
     try:
         root_raw = Path(allowed_output_root).expanduser()
         dest_raw = Path(destination_path).expanduser()
@@ -439,21 +441,23 @@ def safe_write_output(destination_path: str | os.PathLike[str], data: bytes, *,
     dest = parent / dest_raw.name
     if not _inside(dest, root) or dest == root:
         raise ProtectedPathError("destination must be strictly beneath allowed_output_root")
-    if repository_root is not None:
-        try:
-            repo_raw = Path(repository_root).expanduser()
-            if not repo_raw.is_absolute():
-                raise ConfigurationError("repository_root must be absolute")
-            repo = repo_raw.resolve(strict=True)
-        except (OSError, TypeError, ValueError) as exc:
-            if isinstance(exc, ConfigurationError):
-                raise
-            raise ConfigurationError("repository_root cannot be resolved") from exc
-        if _inside(dest, repo):
-            rel = dest.relative_to(repo)
-            if rel.parts and rel.parts[0] in {"01_Raw_Data", "02_Batch_Inputs", "05_Scripts", "docs"}:
-                raise ProtectedPathError("destination is within a protected repository path")
-            raise ProtectedPathError("repository-internal output is prohibited")
+    # The repository root is mandatory: protected-path checks must never depend on CWD inference.
+    try:
+        repo_raw = Path(repository_root).expanduser()
+        if not repo_raw.is_absolute():
+            raise ConfigurationError("repository_root must be absolute")
+        repo = repo_raw.resolve(strict=True)
+    except (OSError, TypeError, ValueError) as exc:
+        if isinstance(exc, ConfigurationError):
+            raise
+        raise ConfigurationError("repository_root cannot be resolved") from exc
+    if not repo.is_dir():
+        raise ConfigurationError("repository_root must be a directory")
+    if _inside(dest, repo):
+        rel = dest.relative_to(repo)
+        if rel.parts and rel.parts[0] in {"01_Raw_Data", "02_Batch_Inputs", "05_Scripts", "docs"}:
+            raise ProtectedPathError("destination is within a protected repository path")
+        raise ProtectedPathError("repository-internal output is prohibited")
     if not dest.parent.is_dir():
         raise PathResolutionError("destination parent must already exist")
     if dest.exists():
