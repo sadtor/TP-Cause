@@ -568,8 +568,8 @@ The audit must record each result as one of: directly observed in Train; not obs
 
 **Authorized deliverables created:**
 - scripts/audits/stage3_train_serialization_audit.py
-- Script creation commit: d19ccfa401776d546ee207959cbebb4a32de12bf
-- Script Git blob SHA: 2dff7c43897330a005679cecc81b99913c60cdb1
+- Script creation commit: d19ccfa401776d546ee207959cbebb4a32de12bf; bounded diagnostic refinement commit: ed17add833fdeba453bb6cb403362c9bf3aa1318
+- Final script Git blob SHA: a49f863a8e67846fd804ca143b90a5a6965d07fe
 - Script is read-only and uses only the standard library plus the repository's existing tp_cause.io_guard and static source-profile/Primary Set A constants from tp_cause.mdm_builder. It does not invoke build_from_archive or write_build.
 
 **Script controls and exact scope:**
@@ -579,7 +579,7 @@ The audit must record each result as one of: directly observed in Train; not obs
 4. Inspects IYEAR for every parsed row. For non-Train rows, it does not access or semantically inspect any other field value; parsed non-IYEAR values are used only to detect structural row-width problems and then discarded.
 5. For Train rows only (IYEAR 2010–2017), inspects exactly the 33 locked Primary Set A values. It asserts exactly 985 Train rows before printing results.
 6. Retains only aggregate counts/token summaries/numeric format summaries and Train-year counts. It does not retain row records, write files, emit per-row diagnostics, or print raw source rows.
-7. Reports blank/nonblank denominators, exact categorical/binary/state/county token strings with counts and casing/whitespace characteristics, raw multi-select cell patterns and candidate delimiter-character counts without splitting cells, and numeric lexical-format/precision/sign/zero/non-numeric/descriptive-extrema summaries.
+7. Reports blank/nonblank denominators, exact categorical/binary/state/county token strings with counts and casing/whitespace characteristics, raw multi-select cell patterns and counts of all observed Unicode punctuation characters as candidate delimiters, without splitting cells, and numeric lexical-format/precision/sign/zero/non-numeric/descriptive-extrema summaries.
 8. REPORT_TYPE, REPORT_NUMBER, CAUSE, CAUSE_DETAILS, root-cause derivatives, NARRATIVE, dates other than IYEAR, G/J/K/I leakage fields, Conditional Set A E7/E8 fields, and NOT_FLAMMABLE_IND are excluded. Consequently, the script does not perform report-type stratification, duplicate-identity checks based on REPORT_NUMBER, or any PIR_RADIUS / NOT_FLAMMABLE_IND relationship analysis. OFF_ACCIDENT_ORIGIN is summarized only as a raw column; its B13 mapping remains provisional.
 9. Any archive/member identity mismatch, unsafe ZIP, parser/schema/row-width problem, invalid IYEAR, or Train count other than 985 stops the audit without printing aggregate results.
 
