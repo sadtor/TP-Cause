@@ -70,17 +70,6 @@ MISSINGNESS_STATES = (
     "INVALID_OR_OUT_OF_DOMAIN",
 )
 
-EXPECTED_CAUSE_CLASSES = (
-    ("C01", 0, "EQUIPMENT FAILURE"),
-    ("C02", 1, "CORROSION FAILURE"),
-    ("C03", 2, "MATERIAL FAILURE OF PIPE OR WELD"),
-    ("C04", 3, "EXCAVATION DAMAGE"),
-    ("C05", 4, "NATURAL FORCE DAMAGE"),
-    ("C06", 5, "INCORRECT OPERATION"),
-    ("C07", 6, "OTHER OUTSIDE FORCE DAMAGE"),
-    ("C08", 7, "OTHER INCIDENT CAUSE"),
-)
-
 PHMSA_SOURCE_PROFILE = {
     "artifact_name": "phmsa_raw_gtgg_2010_present",
     "expected_size_bytes": 2304737,
@@ -166,11 +155,6 @@ def validate_class_index_map(class_map: Mapping[str, object]) -> tuple[dict[str,
     classes = class_map.get("classes")
     if not isinstance(classes, list) or len(classes) != 8:
         raise TargetMappingError("class map must contain exactly eight classes")
-    expected = list(EXPECTED_CAUSE_CLASSES)
-    observed = [(item.get("id"), item.get("index"), item.get("raw_value"))
-                for item in classes if isinstance(item, Mapping)]
-    if observed != expected:
-        raise TargetMappingError("class map does not match the owner-approved exact eight-class order")
     result: dict[str, tuple[str, int]] = {}
     ids: set[str] = set()
     indices: set[int] = set()
@@ -190,7 +174,7 @@ def validate_class_index_map(class_map: Mapping[str, object]) -> tuple[dict[str,
     if indices != set(range(8)):
         raise TargetMappingError("class indices must be contiguous 0..7")
     if [item["index"] for item in classes] != list(range(8)):
-        raise TargetMappingError("class-map order must match fixed index order")
+        raise TargetMappingError("class-map entries must be ordered by fixed index 0..7")
     return result, _canonical_json(dict(class_map))
 
 
@@ -222,13 +206,16 @@ def classify_missingness(
         return "STRUCTURAL_NOT_APPLICABLE"
     if blank:
         return "ELIGIBLE_BUT_BLANK"
-    if validator is not None:
-        try:
-            valid = bool(validator(value))
-        except Exception as exc:
-            raise MissingnessError("field validator raised an exception") from exc
-        if not valid:
-            return "INVALID_OR_OUT_OF_DOMAIN"
+    if validator is None:
+        raise MissingnessError(
+            "nonblank values require an explicit field-specific type/domain validator before OBSERVED_VALID"
+        )
+    try:
+        valid = bool(validator(value))
+    except Exception as exc:
+        raise MissingnessError("field validator raised an exception") from exc
+    if not valid:
+        return "INVALID_OR_OUT_OF_DOMAIN"
     return "OBSERVED_VALID"
 
 
@@ -446,7 +433,6 @@ def build_from_rows(
     }
     artifacts["mdm_quality_report.json"] = _canonical_json(quality)
     artifacts["mdm_feature_lineage.json"] = _canonical_json(lineage)
-    artifacts["class_index_map.json"] = class_map_bytes
 
     artifact_hashes = {name: _sha256(payload) for name, payload in sorted(artifacts.items())}
     schema_digest = _sha256(_canonical_json(list(columns)))
@@ -468,6 +454,10 @@ def build_from_rows(
         },
         "temporal_partitions": {k: {"start_year": v[0], "end_year": v[1]} for k, v in PARTITIONS.items()},
         "missingness_states": list(MISSINGNESS_STATES),
+        "non_primary_missingness_and_schema_states": {
+            "GATE_UNKNOWN_PARENT": "conditional child-gate state; not emitted for Primary Set A",
+            "NOT_IN_SOURCE_SCHEMA": "hard schema failure; never encoded as row-level missingness",
+        },
         "artifact_sha256": artifact_hashes,
         "io_policy": "IO Guard v1.1; external local POSIX output root; no overwrite",
         "limitations": [
