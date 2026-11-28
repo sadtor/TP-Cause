@@ -1,6 +1,7 @@
 """Synthetic-only acceptance tests T01-T30 for TP-Cause IO Guard v1.0."""
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import os
@@ -336,30 +337,93 @@ class TestIOGuardAcceptance(unittest.TestCase):
         with self.assertRaises(g.OutputExistsError):
             g.safe_write_output(dest, b"new", allowed_output_root=allowed, repository_root=self.repo)
         self.assertEqual(dest.read_bytes(), b"old")
-        raced = allowed / "raced.bin"
-        real_link = os.link
-        def create_racer_then_link(src, dst):
-            Path(dst).write_bytes(b"racer")
-            return real_link(src, dst)
-        with mock.patch.object(g.os, "link", side_effect=create_racer_then_link):
-            with self.assertRaises(g.OutputExistsError):
-                g.safe_write_output(raced, b"guard", allowed_output_root=allowed, repository_root=self.repo)
-        self.assertEqual(raced.read_bytes(), b"racer")
+
+        # Primary-strategy race: a competing writer wins before link publication.
+        real_link = getattr(os, "link", None)
+        if callable(real_link):
+            raced = allowed / "raced-link.bin"
+            def create_racer_then_link(src, dst):
+                Path(dst).write_bytes(b"racer")
+                return real_link(src, dst)
+            with mock.patch.object(g.os, "link", side_effect=create_racer_then_link):
+                with self.assertRaises(g.OutputExistsError):
+                    g.safe_write_output(raced, b"guard", allowed_output_root=allowed, repository_root=self.repo)
+            self.assertEqual(raced.read_bytes(), b"racer")
+
+        # Secondary-strategy race: O_EXCL must reject a destination created at open time.
+        raced_exclusive = allowed / "raced-exclusive.bin"
+        real_open = g.os.open
+        def create_racer_then_exclusive_open(path, flags, *args, **kwargs):
+            if Path(path) == raced_exclusive and flags & os.O_EXCL:
+                raced_exclusive.write_bytes(b"racer")
+            return real_open(path, flags, *args, **kwargs)
+        with mock.patch.object(g.os, "link", None):
+            with mock.patch.object(g.os, "open", side_effect=create_racer_then_exclusive_open):
+                with self.assertRaises(g.OutputExistsError):
+                    g.safe_write_output(raced_exclusive, b"guard", allowed_output_root=allowed, repository_root=self.repo)
+        self.assertEqual(raced_exclusive.read_bytes(), b"racer")
+
         with self.assertRaises(g.ConfigurationError):
             g.safe_write_output(allowed / "other.bin", b"new", allowed_output_root=allowed,
                                 allow_overwrite=True, repository_root=self.repo)
 
-    def test_T30_atomic_publication_and_unsupported_primitive_fail_closed(self):
+    def test_T30_both_publication_strategies_and_fail_closed_boundaries(self):
         allowed = self.external / "out"
         allowed.mkdir()
-        dest = allowed / "new.bin"
-        rec = g.safe_write_output(dest, b"atomic", allowed_output_root=allowed, repository_root=self.repo)
-        self.assertEqual(dest.read_bytes(), b"atomic")
-        self.assertEqual(rec.observed_sha256, digest(b"atomic"))
-        with mock.patch.object(g.os, "link", side_effect=OSError("unsupported")):
+
+        # Primary strategy publishes a complete file before exposing its final path.
+        if callable(getattr(os, "link", None)):
+            dest = allowed / "hard-link.bin"
+            rec = g.safe_write_output(dest, b"complete", allowed_output_root=allowed, repository_root=self.repo)
+            self.assertEqual(dest.read_bytes(), b"complete")
+            self.assertEqual(rec.observed_sha256, digest(b"complete"))
+            self.assertEqual(rec.details["publication_method"], "hard_link_no_replace")
+
+        # Missing os.link selects O_EXCL creation and records its weaker reader-visibility semantics.
+        fallback = allowed / "exclusive.bin"
+        with mock.patch.object(g.os, "link", None):
+            rec = g.safe_write_output(fallback, b"exclusive", allowed_output_root=allowed, repository_root=self.repo)
+        self.assertEqual(fallback.read_bytes(), b"exclusive")
+        self.assertEqual(rec.details["publication_method"], "posix_exclusive_create")
+
+        # ENOTSUP is an explicit unsupported-operation signal and may select the secondary strategy.
+        unsupported_link = allowed / "unsupported-link.bin"
+        with mock.patch.object(g.os, "link", side_effect=OSError(errno.ENOTSUP, "unsupported")):
+            rec = g.safe_write_output(unsupported_link, b"fallback", allowed_output_root=allowed, repository_root=self.repo)
+        self.assertEqual(unsupported_link.read_bytes(), b"fallback")
+        self.assertEqual(rec.details["publication_method"], "posix_exclusive_create")
+
+        # EPERM is not assumed to mean unsupported; do not silently change strategy.
+        denied_link = allowed / "permission-denied.bin"
+        with mock.patch.object(g.os, "link", side_effect=PermissionError(errno.EPERM, "permission denied")):
             with self.assertRaises(g.AtomicWriteError):
-                g.safe_write_output(allowed / "unsupported.bin", b"x", allowed_output_root=allowed, repository_root=self.repo)
-        self.assertFalse((allowed / "unsupported.bin").exists())
+                g.safe_write_output(denied_link, b"x", allowed_output_root=allowed, repository_root=self.repo)
+        self.assertFalse(denied_link.exists())
+
+        # If O_NOFOLLOW is missing/unsupported, the secondary strategy fails closed.
+        nofollow_missing = allowed / "missing-nofollow.bin"
+        with mock.patch.object(g.os, "link", None):
+            with mock.patch.object(g.os, "O_NOFOLLOW", None):
+                with self.assertRaises(g.AtomicWriteError):
+                    g.safe_write_output(nofollow_missing, b"x", allowed_output_root=allowed, repository_root=self.repo)
+        self.assertFalse(nofollow_missing.exists())
+
+        nofollow_unsupported = allowed / "unsupported-nofollow.bin"
+        real_open = g.os.open
+        def reject_nofollow(path, flags, *args, **kwargs):
+            if Path(path) == nofollow_unsupported and flags & getattr(os, "O_NOFOLLOW", 0):
+                raise OSError(errno.EINVAL, "O_NOFOLLOW unsupported")
+            return real_open(path, flags, *args, **kwargs)
+        with mock.patch.object(g.os, "link", None):
+            with mock.patch.object(g.os, "open", side_effect=reject_nofollow):
+                with self.assertRaises(g.AtomicWriteError):
+                    g.safe_write_output(nofollow_unsupported, b"x", allowed_output_root=allowed, repository_root=self.repo)
+        self.assertFalse(nofollow_unsupported.exists())
+
+        with mock.patch.object(g.os, "link", None):
+            with mock.patch.object(g.os, "O_EXCL", None):
+                with self.assertRaises(g.AtomicWriteError):
+                    g.safe_write_output(allowed / "missing-excl.bin", b"x", allowed_output_root=allowed, repository_root=self.repo)
 
 
 if __name__ == "__main__":
