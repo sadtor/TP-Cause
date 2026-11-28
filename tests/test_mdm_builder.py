@@ -498,5 +498,17 @@ class TestMDMBuilderSynthetic(unittest.TestCase):
         self.assertEqual(identity["positional_header_contract"]["unnamed_physical_indices"], [621, 622])
 
 
+    def test_T29_positional_header_requires_exactly_two_unnamed_positions(self):
+        for blank_count in (1, 3):
+            with self.subTest(blank_count=blank_count):
+                header = make_positional_header()
+                if blank_count == 1:
+                    header[621] = "SYNTHETIC_REPLACEMENT_621"
+                else:
+                    header[-3] = ""
+                with self.assertRaisesRegex(m.SchemaLockError, "621 nonblank named columns and 2 unnamed"):
+                    m._parse_positional_source(make_positional_text(header))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
