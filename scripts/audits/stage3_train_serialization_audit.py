@@ -371,7 +371,7 @@ def run_audit(archive_path: Path) -> dict[str, object]:
 
     reader = csv.reader(
         io.StringIO(decoded, newline=""),
-        delimiter="\\t",
+        delimiter="\t",
         quoting=csv.QUOTE_NONE,
     )
     headers = next(reader, None)
@@ -402,6 +402,11 @@ def run_audit(archive_path: Path) -> dict[str, object]:
         for field in LOCKED_FIELDS:
             inspect_train_value(field, row[column_index[field]], accumulators[field])
         del row
+
+    if train_count != 985:
+        raise RuntimeError(
+            f"Train row-count assertion failed: expected 985, observed {train_count}"
+        )
 
     fields = {
         field: finalize_field(field, accumulators[field])
