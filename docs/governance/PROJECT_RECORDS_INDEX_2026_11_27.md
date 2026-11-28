@@ -129,13 +129,13 @@ MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, mo
 
 **Implementation branch:** `feat/layer2-io-guard-v1`  
 **Exact base:** `95d84820c2494a5dbb0d910eaf5030472cc4da07`  
-**Implementation commit:** `05c7fbd094e3fb4965c6cc11182baea039cdcc59` — `src/tp_cause/io_guard.py`  
-**Test-suite commit:** `246523eb057689d1560ceeeadf26b369f5d89db4` — `tests/test_io_guard.py`
+**Final implementation commit:** `c03d9554c814880a37799c2b1d12ae518582f83d` — `src/tp_cause/io_guard.py`  
+**Final test-suite commit:** `0afd76c085adadf39603d33268e0de7c3073116c` — `tests/test_io_guard.py`
 
 | File | Git blob SHA | SHA-256 |
 |---|---|---|
-| `src/tp_cause/io_guard.py` | `43be88de25dd0d1072ead6ed072f35d20eb401c4` | `f99841ab2f25d0150af2cebdbd5b2a99644ec3efd7a9bbb650f8f1ca999faa19` |
-| `tests/test_io_guard.py` | `234e483f792d24c7a1bb669e4f83af6534dd1f06` | `5644b2d61a4dc25956cacdbd2e7a32260fb5c28aae344aeac54bccec192e96e8` |
+| `src/tp_cause/io_guard.py` | `167c3728c64e0d1fabd507f289480e719a7ed45d` | `95894c262e3353593f3fa1870d27beb04d7790b39e4bced8f2155ea50ae1491e` |
+| `tests/test_io_guard.py` | `dde3bedf5f5573c7cfee589957eafe111e3d511f` | `5ea41f1de7edc8d37e9e86681fe07e5cf6be4f45e032e0cf25bd68ee4f15d2e1` |
 
 **Test result:** `30 passed / 30 total; 0 failed; 0 skipped`.  
 **Execution command:** `python -m unittest discover -s /tmp/tp_cause_guard_work/tests -v`  
@@ -144,7 +144,7 @@ MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, mo
 
 **Synthetic edge-case notes:** T10 used synthetic directory/FIFO/socket objects and mocked character-device metadata without opening a real device node. T20 intentionally created duplicate ZIP member names. T23 used patched synthetic ZIP central-directory metadata to exercise the 64 MiB cap without allocating a 64 MiB fixture. T24 used synthetic highly compressible content. T29 simulated a destination-creation race at the hard-link boundary. T30 simulated an unsupported hard-link primitive. These tests establish only the tested local synthetic behaviors; they do not establish G01 or G04 passage.
 
-**Implementation summary:** Standard-library-only immutable artifact/audit records; typed fail-closed exceptions; explicit argument/environment/JSON path precedence; repository symlink-component checks and external-symlink restrictions; regular-file descriptor verification with bounded SHA-256 streaming and observable metadata rechecks; same-open-file-object ZIP identity/member validation; exact duplicate-safe member selection; ZIP member size and `file_size / compress_size` ratio limits; in-memory member reads; and atomic hard-link no-replace output publication with final-object verification. The resolver returns the resolved `Path` together with its `IOAuditRecord`; ZIP member reads return bytes together with their audit record. Failure exceptions carry structured failure audit records.
+**Implementation summary:** Standard-library-only immutable artifact/audit records; typed fail-closed exceptions; explicit argument/environment/JSON path precedence; repository symlink-component checks and external-symlink restrictions; regular-file descriptor verification with bounded SHA-256 streaming and observable metadata rechecks; same-open-file-object ZIP identity/member validation; exact duplicate-safe member selection; ZIP member size and `file_size / compress_size` ratio limits; in-memory member reads; and atomic hard-link no-replace output publication with final-object verification. Output publication requires an explicit absolute `repository_root` so protected-path enforcement cannot silently be bypassed by omission; repository-internal destinations are rejected. The resolver returns the resolved `Path` together with its `IOAuditRecord`; ZIP member reads return bytes together with their audit record. Failure exceptions carry structured failure audit records.
 
 **Package initialization:** No `src/tp_cause/__init__.py` was added. The test module explicitly inserts the `src` directory into `sys.path`, and the tested Python 3.13 runtime supports the package as a namespace package. No package initializer was necessary for the authorized test/import path.
 
