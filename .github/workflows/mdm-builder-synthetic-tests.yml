@@ -5,6 +5,7 @@ on:
     branches:
       - feat/layer2-mdm-builder-v1
     paths:
+      - config/class_index_map.json
       - src/tp_cause/io_guard.py
       - src/tp_cause/mdm_builder.py
       - tests/test_mdm_builder.py
@@ -25,6 +26,7 @@ jobs:
         with:
           filter: blob:none
           sparse-checkout: |
+            config/class_index_map.json
             src/tp_cause/io_guard.py
             src/tp_cause/mdm_builder.py
             tests/test_mdm_builder.py
