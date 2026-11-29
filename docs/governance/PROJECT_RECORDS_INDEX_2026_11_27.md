@@ -2290,3 +2290,142 @@ These final blobs supersede the earlier Stage 6D-3B blob values listed in Sectio
 | `tests/test_mdm_validation_adapter_prototype.py` | `ce4cd1c769e1c39b2e59fc2d687b35c3bfe5888b` |
 
 The governance-index blob for this final Section 50.7 update is reported with the final commit identity in the Owner-facing completion record. The five authorized paths remain the only changed paths. Owner Termux execution and Reviewer #2 read-only source audit remain pending.
+
+
+## 51. Stage 6D-3B Formal Closure — Synthetic-Only MDM Validation Adapter (2026-11-29)
+
+**Stage disposition: CLOSED — SYNTHETIC-ONLY ADAPTER PROTOTYPE AND TESTS.** This closure records Owner-reported Termux runtime evidence and the Owner-reported completion of Reviewer #2's read-only source audit. It does not establish production integration, real-PHMSA domain validity, field promotion, or passage of G01/G04.
+
+### 51.1 Audited commit and final artifact identities
+
+The audited implementation commit is `bf17c53af6c5063a66425b6dfbe6d5bf68166ed4` on `feat/layer2-mdm-builder-v1`. The Owner reports that Reviewer #2 audited the following exact source/test blobs and the pre-closure governance-index blob:
+
+| Artifact | Git blob |
+|---|---|
+| `src/tp_cause/tristate_validation_prototype.py` | `0fbe5dece2bff979fe396d38788f69956b3252dd` |
+| `tests/test_tristate_validation_prototype.py` | `061549c10ea6b461a17bbdcdef1bd4b3de640d06` |
+| `src/tp_cause/mdm_validation_adapter_prototype.py` | `894d95127daf9704d8d5f0a5386f5eea74010f60` |
+| `tests/test_mdm_validation_adapter_prototype.py` | `ce4cd1c769e1c39b2e59fc2d687b35c3bfe5888b` |
+| Governance index before Section 51 | `424fb9091be33275081567a1df648924d96cb534` |
+
+The Owner reports that all protected baseline files were unchanged and all three untracked ZIP archives remained untouched. These are recorded as Owner-reported audit findings; this closure does not claim independent local inspection of those untracked archives.
+
+### 51.2 Owner-reported Termux synthetic runtime evidence
+
+The Owner confirms executing the combined Stage 6D-3A and Stage 6D-3B synthetic-only suites in Termux at commit `bf17c53af6c5063a66425b6dfbe6d5bf68166ed4`:
+
+- Stage 6D-3A: 30/30 passed.
+- Stage 6D-3B: 23/23 passed.
+- Combined: 53 tests; 53 passed; 0 failures; 0 errors.
+- Runtime: 0.029 seconds.
+- Terminal result: `Ran 53 tests in 0.029s — OK`.
+
+Exact command:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "test_*prototype.py" -v
+```
+
+This is explicitly **Owner-reported Termux runtime evidence**. Reviewer #1 did not independently execute the test suite. The passing synthetic tests do not establish real-data correctness or production readiness.
+
+### 51.3 Reviewer #2 read-only source audit
+
+The Owner reports that Reviewer #2 completed a read-only source audit of all four source/test files and this governance record's pre-closure identity at the audited commit, issuing the following verdict:
+
+> PASS — STAGE 6D-3B SYNTHETIC-ONLY MDM VALIDATION ADAPTER & PROTOTYPE REFINEMENTS CONFORM TO STAGE 6D-2/6D-3A BOUNDARIES AND OWNER GUARDRAILS
+
+The reported audit found **zero blocking defects** and recorded two minor, non-blocking hardening observations for a future integration gate:
+
+1. In `evaluate_domain()`, validate `isinstance(context, SourceRowContext)` before the `not rule.evidence_refs` early return, and reuse `_CONTEXT_FIELDS` in `ValidationRule.__post_init__`.
+2. Extend `guard_predictive_feature_matrix()` to reject adapter-layer objects including `RawMDMValues`, `FieldValidationAudit`, `ValidationSidecar`, `MDMValidationAdapterResult`, and `ValidationRule`.
+
+These observations are retained as explicit future integration requirements, not as blocking defects in the audited synthetic-only gate. No source or test change is made by this closure.
+
+### 51.4 Preserved production readiness and governance posture
+
+Stage 6D-3B closure does not promote any production field and does not change the production validator registry. The readiness distribution remains:
+
+| Readiness | Field count |
+|---|---:|
+| READY_FOR_IMPLEMENTATION | 13 |
+| DESIGN_CANDIDATE | 16 |
+| BLOCKED | 4 |
+| EXCLUDED | 0 |
+
+Option A remains the active production posture. Production-ready validators remain 13/33. The production `export_production_validators()` remains fail-closed. No Tier 3 field is promoted. **G01 Overall and G04 Overall remain UNRESOLVED.**
+
+### 51.5 Closure boundary and continuing prohibitions
+
+This closure applies only to the Stage 6D-3B synthetic-only MDM validation adapter and its prototype refinements/tests. It does not integrate the adapter into `mdm_builder.py`, materialize a real-data MDM, establish PHMSA export serialization or temporal validity, pass G01/G04, or authorize field promotion.
+
+No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP was accessed for this closure. No real-data MDM was materialized. Preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and training remain **NOT AUTHORIZED / STOPPED**. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`; no merge occurred.
+
+---
+
+## 52. Proposed Stage 6D-4 — Synthetic Builder Integration and Evidence-Gated Real-Data Authorization Path (PROPOSAL ONLY)
+
+**Status: PROPOSED — NOT AUTHORIZED; NO IMPLEMENTATION OR DATA ACCESS.** This proposal is submitted for Owner decision and Reviewer #2 review. It does not modify any code or authorize real-data MDM materialization.
+
+### 52.1 Objective and bounded gate
+
+Stage 6D-4 should be one bounded **synthetic-only builder-integration gate**. Its objective is to integrate the Stage 6D-3A tri-state contract and Stage 6D-3B immutable validation sidecar architecture at the `mdm_builder.py` boundary, while keeping raw values, four-state missingness, validation metadata, and predictive features strictly separate.
+
+The gate should include the two Reviewer #2 hardening observations from Section 51.3 before or as part of the integration:
+- Move the explicit `SourceRowContext` type check ahead of the evidence-reference early return in `evaluate_domain()`, and reuse `_CONTEXT_FIELDS` in `ValidationRule.__post_init__`.
+- Extend the feature-matrix guard to reject all named adapter-layer objects, including nested occurrences, without weakening the existing metadata-name/value checks.
+
+### 52.2 Proposed implementation scope — synthetic inputs only
+
+Subject to separate direct Owner authorization, the proposed file scope is limited to:
+
+1. `src/tp_cause/mdm_builder.py`: a narrowly scoped optional integration seam that accepts an explicitly supplied adapter/context/rule registry and keeps existing builder behavior unchanged when the seam is not invoked. No implicit context inference, normalization, archive I/O, or production activation.
+2. `src/tp_cause/tristate_validation_prototype.py`: only the two Reviewer #2 hardening corrections described above.
+3. `src/tp_cause/mdm_validation_adapter_prototype.py`: only the adapter-object leakage-guard extension and any strictly necessary integration interface.
+4. Existing builder tests, preferably `tests/test_mdm_builder.py` if that is the repository's actual canonical builder test module; otherwise the exact existing builder test path must be confirmed before authorization. Add synthetic-only integration tests.
+5. The two prototype test modules and governance index, only to the extent required to test and record this gate.
+
+No new production validator is promoted. `primary_set_a_validators.py`, its existing tests, Layer 1, raw data, and earlier locked planning/contract/ledger/specification documents remain outside scope unless a separately reviewed change is explicitly authorized.
+
+### 52.3 Required integration invariants and acceptance tests
+
+The integration must demonstrate, with synthetic fixtures only:
+
+- Existing `mdm_builder` public behavior and `build_from_rows()` compatibility remain unchanged when the optional integration seam is unused.
+- Raw MDM values remain byte-for-byte/string-for-string unchanged; no trimming, case folding, token rewriting, or in-place mutation.
+- Four-state missingness is resolved at its existing boundary before tri-state validation; blank/whitespace values never become VALID/INVALID/UNRESOLVED outcomes.
+- Every validation attempt is bound to an explicit typed row context; missing, wrong-type, inferred, unknown, or conflicting context fails closed. Event year or receipt date alone never infers a form revision.
+- Sidecars remain immutable and separate from raw MDM output and predictive feature matrices.
+- Validation outcomes, reason codes, evidence/context metadata, adapter-layer objects, and nested metadata cannot enter predictive features.
+- Opaque-preservation rules remain `UNRESOLVED / FIELD_BLOCKED`.
+- Context cannot bleed across rows; output is deterministic for identical inputs.
+- The builder integration performs no filesystem, ZIP, network, or PHMSA access in the synthetic test path.
+- Production export remains fail-closed, and no integration path silently changes the active Option A production posture.
+
+Acceptance requires repository-root `unittest` discovery, Owner-run Termux results, and a Reviewer #2 read-only audit of the exact final commit and blobs. Any failed invariant blocks closure.
+
+### 52.4 Explicit non-goals and stop conditions
+
+Stage 6D-4, if authorized, must **not**:
+- Read or inspect the real PHMSA archive, incident TXT, Layer 1 outputs, or any untracked ZIP.
+- Materialize or export a real-data MDM.
+- Promote any field or change the 13/16/4/0 readiness distribution.
+- Enable production validator export or relax any fail-closed guard.
+- Run preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training.
+- Merge to `main`.
+
+A synthetic builder integration passing tests is not evidence that G01 or G04 has passed and is not sufficient authorization for real-data materialization.
+
+### 52.5 Separate evidence path for G01/G04 and real-data MDM authorization
+
+The path from this synthetic integration to real-data work must be a sequence of separately reviewed and explicitly authorized gates, not an automatic consequence of Stage 6D-4:
+
+1. **G01 evidence closure:** independently reconcile source/archive identity, manifests, paths/symlinks, source-script independence, pinned source digests, and output-side-effect controls against the actual authoritative artifacts. Record exact hashes, file/path evidence, reproducible commands, and unresolved exceptions. G01 Overall remains UNRESOLVED until its complete acceptance criteria are independently satisfied and Owner-accepted.
+2. **G04 evidence closure:** independently verify temporal descriptive evidence against the authoritative dataset and reporting lifecycle, including date semantics, split boundaries, temporal coverage, and the known limitations of receipt-date/form-revision inference. Record reproducible evidence and limitations. G04 Overall remains UNRESOLVED until its full acceptance criteria are independently satisfied and Owner-accepted.
+3. **Real-data MDM authorization review:** only after G01/G04 evidence is complete, submit a separate MDM materialization plan specifying the exact source artifact identity and member, allowed read path, schema/parser contract, row-count and column-count invariants, missingness and tri-state handling, audit outputs, output destination, atomicity/no-overwrite controls, and abort/rollback conditions. Reviewer #2 must audit the plan and the Owner must issue a new explicit authorization naming the exact operation and scope.
+4. **Controlled real-data materialization gate:** if separately authorized, execute only the approved MDM materialization operation, preserve raw input immutability, produce a verifiable audit trail, and stop before preprocessing or model analysis. Any subsequent analytical operation requires its own applicable authorization.
+
+No step in this sequence is implied by Stage 6D-4 approval. **G01 Overall and G04 Overall remain UNRESOLVED unless and until their separate evidence gates are passed and formally accepted.**
+
+### 52.6 Owner decision required
+
+Stage 6D-4 is a proposal only. Before implementation, the Owner should decide whether to approve, revise, or reject the bounded synthetic builder-integration scope, and Reviewer #2 should review the exact proposed file list and acceptance criteria. A separate direct Owner authorization must identify the branch, base commit, permitted paths, exclusions, and test/commit requirements. Until then, `mdm_builder.py` and all other source/test files remain unchanged, and real-data access/materialization remains NOT AUTHORIZED.
