@@ -923,7 +923,7 @@ This closure is documentation/governance only. It does not authorize validator i
 **Direct Owner authorization:** The Owner directly authorized Stage 5 governance closure and Stage 6A documentation-only validator-contract drafting on `feat/layer2-mdm-builder-v1`, from exact starting HEAD `db70e02170e0a087a4d2bc185e57608d45e71a69`. Locked `main` remains `534177f7f52895523743399eea30b40f403ad426`; no merge.
 
 **Stage 6A artifact:** `docs/layer2/PRIMARY_SET_A_VALIDATOR_CONTRACT_v1_0.md`  
-**Contract Git blob:** `e8a22616f0108b21a39f71f511fb51b229910c97`  
+**Contract Git blob:** `c71050d9d4bb252648bdc30ba987b5c9b35662eb`  
 **Stage 5 evidence-plan baseline:** `docs/layer2/PRIMARY_SET_A_VALIDATOR_STAGE5_PLAN_v1_0.md`, blob `2248030be674f73de793258f55a270806d700f16` (unchanged).
 
 ### 32.1 Owner policy decisions encoded
