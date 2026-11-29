@@ -2069,3 +2069,45 @@ The first Section 47 governance-index update is committed as follows:
 The final governance-index identity for this completed Stage 6D-3A work is reported in the completion message. The GitHub compare from the authorized base `9f31acfdb1bf1e15bf88c8d89a4842ccbdb04ba2` to the pre-amendment Section 47 commit `f8be9f42f5ff11bf1fc24dcd25fa261e03f5c5fe` reported exactly three changed paths: this governance index, the new prototype module, and the new synthetic test module; three commits ahead, zero behind. The branch ref was verified at that commit. The `main` ref was independently read and remained exactly `534177f7f52895523743399eea30b40f403ad426`. No merge occurred.
 
 The protected production validator, its existing test file, and `mdm_builder.py` were fetched at the branch HEAD and their blobs matched the Owner-specified baselines. No local/untracked archive was accessed; no claim of a new local filesystem inspection is made. The Owner's Termux test run remains pending.
+
+## 48. Stage 6D-3A Owner-Reported Termux Synthetic Test Execution (2026-11-29)
+
+**Owner-reported runtime evidence:** The Owner reports executing the Stage 6D-3A synthetic-only test suite in Termux on `feat/layer2-mdm-builder-v1` at commit `af5519e146b5ecb84e155eab55721a04430dc98f`. The supplied terminal output reports:
+
+- Command: `PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "test_tristate_validation_prototype.py" -v`
+- Result: `Ran 27 tests in 0.011s — OK`
+- Passed: 27; failures: 0; errors: 0.
+
+This is explicitly **Owner-reported Termux runtime evidence**. Reviewer #1 did not independently execute the test suite, and this entry does not represent an independent reproduction or CI result.
+
+### 48.1 Source-review status and artifact identities
+
+The final Stage 6D-3A implementation/test identities at the reported execution commit are:
+
+| Artifact | Git blob |
+|---|---|
+| `src/tp_cause/tristate_validation_prototype.py` | `9787b970e6a5c65c106129870a24a1677a931b87` |
+| `tests/test_tristate_validation_prototype.py` | `398691e09ccb745e36ca72574723f18a67dc5ee9` |
+
+**Reviewer #2 read-only source audit: PENDING.** The Owner reports that file attachments remain unavailable in the review session; therefore Reviewer #2's source audit of these post-`9f31acfdb1bf1e15bf88c8d89a4842ccbdb04ba2` Stage 6D-3A source and test files has not yet been completed. The Owner-reported passing test run does not substitute for that source audit.
+
+The pending Owner test-execution statements in Sections 47.3 and 47.7 are historical snapshots and are superseded only as to the execution status by this Section 48. The Reviewer #2 source-audit status remains pending.
+
+### 48.2 Unchanged production readiness and governance posture
+
+The Termux synthetic test result makes no production field promotion and does not change the production validator registry. The readiness distribution remains exactly:
+
+| Readiness | Field count |
+|---|---:|
+| READY_FOR_IMPLEMENTATION | 13 |
+| DESIGN_CANDIDATE | 16 |
+| BLOCKED | 4 |
+| EXCLUDED | 0 |
+
+**Production-ready validators remain 13/33.** Option A remains the active production posture. The production `export_production_validators()` guard remains fail-closed because 20 fields are not READY. All four Tier 3 fields remain BLOCKED. **G01 Overall and G04 Overall remain UNRESOLVED.**
+
+### 48.3 Scope and continuing prohibitions
+
+This entry records only the Owner-reported synthetic test execution and the pending independent source audit. It does not authorize or perform source/test changes, field promotion, production integration, or changes to any planning, contract, ledger, assessment, or specification document. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`; no merge is authorized or performed.
+
+No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP was accessed. No real-data MDM was materialized. Preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and training remain **NOT AUTHORIZED / STOPPED**. The passing synthetic test result does not establish PHMSA domain validity, temporal correctness, production readiness, G01 passage, or G04 passage. Any next implementation or analytical phase requires the applicable independent review and separate direct Owner authorization.
