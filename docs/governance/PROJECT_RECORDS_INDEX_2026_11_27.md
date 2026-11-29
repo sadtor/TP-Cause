@@ -1707,3 +1707,132 @@ No interface decision is adopted by this record. Any Stage 6D-2 design, validato
 Only the new Stage 6D-1 assessment and this governance index are in scope. No validator module, test, `mdm_builder.py`, Stage 5 plan, Stage 6A contract, Stage 6B-2A ledger, Stage 6C-1 assessment, or Stage 6C-2 ledger was modified. No incident TXT, raw PHMSA ZIP, Layer 1 data output, or untracked ZIP was accessed. No real-data MDM was materialized. No merge or change to `main` occurred.
 
 No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**.
+
+
+## 44. Stage 6D-1 Formal Closure and Stage 6D-2 Design-Only Proposal (2026-11-29)
+
+**Direct Owner authorization:** The Owner authorized this single documentation-only update to this governance index on `feat/layer2-mdm-builder-v1`, from feature-branch HEAD `6dd013d33d3fe1b8217dfa4a139566526d89b51d`, with locked `main` unchanged at `534177f7f52895523743399eea30b40f403ad426` and no merge. Only this index is modified.
+
+### 44.1 Audited Stage 6D-1 artifact identities
+
+| Artifact | Identity |
+|---|---|
+| Reviewer #2 audited commit | `6dd013d33d3fe1b8217dfa4a139566526d89b51d` |
+| Branch | `feat/layer2-mdm-builder-v1` |
+| `docs/layer2/PRIMARY_SET_A_STAGE6D1_EVIDENCE_AND_INTERFACE_ASSESSMENT_v1_0.md` blob | `dbc4215d7167481fad1adb49af3ef524e40a263e` |
+| Pre-closure `docs/governance/PROJECT_RECORDS_INDEX_2026_11_27.md` blob | `675695380e4a2ee999b8a8ef44c5676acf786c40` |
+
+### 44.2 Reviewer #2 read-only review disposition
+
+**Reviewer #2 verdict (Owner-reported):**
+
+> PASS — STAGE 6D-1 EVIDENCE & INTERFACE ASSESSMENT AND GOVERNANCE INDEX CONFORM TO STAGE 6A–6C CONTRACTS AND GOVERNANCE BOUNDARIES.
+
+The Owner reports zero blocking defects. Reviewer #1 records this as Reviewer #2's reported read-only review finding and does not claim to have independently performed Reviewer #2's audit.
+
+Reviewer #2's three non-blocking technical observations are preserved as follows:
+
+1. **Packaged field-description file:** Reviewer #2 noted that the ZIP's packaged field-description file had already been inspected in Stage 1 as the annotated Rev. 9-2023 PDF, rather than a tabular export dictionary. This distinction remains important: the annotated form is not an authoritative tabular export schema and does not establish all serialized field domains or export mappings.
+2. **SHA-256 limitation:** Reviewer #2 accepted the transparently disclosed limitation that SHA-256 digests were not computed for the newly opened public PDF/HTML sources, because no fields were promoted in Stage 6D-1. The source-register limitation remains recorded; no digest is inferred or fabricated.
+3. **Stage 6D-2 design endorsement:** Reviewer #2 endorsed a design-only Stage 6D-2 specification for a provenance-aware tri-state validation contract (`VALID` / `INVALID` / `UNRESOLVED`) and optional Tier 3 opaque-value preservation, while keeping Option A as the active production posture. This endorsement is not authorization to implement or adopt a new interface.
+
+### 44.3 Formal Stage 6D-1 closure and unchanged production posture
+
+**Formal disposition: STAGE 6D-1 CLOSED — REVIEWER #2 PASS ACCEPTED; ZERO BLOCKING DEFECTS.**
+
+No field was promoted by Stage 6D-1. Option A remains the current production posture: retain all existing readiness states and do not activate, relax, or bypass the production validator guard.
+
+| Readiness | Field count |
+|---|---:|
+| `READY_FOR_IMPLEMENTATION` | 13 |
+| `DESIGN_CANDIDATE` | 16 |
+| `BLOCKED` | 4 |
+| `EXCLUDED` | 0 |
+
+**Production-ready validators remain 13/33.** The `export_production_validators()` function remains fail-closed because 20 fields are not READY. The four Tier 3 fields remain BLOCKED. No new export schema evidence or field-level promotion was established by this closure.
+
+### 44.4 Stage 6D-2 proposal — bounded design-only specification (not yet authorized)
+
+The following is Reviewer #1's proposed next-stage scope for Owner decision and Reviewer #2 review. It is a proposal only. It does not amend the Stage 6A contract, change the validator interface, alter field readiness, or authorize implementation.
+
+**Proposed objective:** Produce a versioned design specification for representing uncertainty in field-domain validation without conflating it with the existing four-state missingness model, and define the minimum provenance/context contract needed to decide whether a raw value is valid, invalid, or unresolved. Separately assess whether and how Tier 3 raw values could be preserved opaquely without treating them as validated.
+
+#### Workstream A — Provenance-aware tri-state validation semantics
+
+Specify a validation result with exactly three domain-validation outcomes:
+
+- `VALID`: the non-missing raw value is accepted by an applicable, evidence-backed rule for the supplied source context.
+- `INVALID`: the value is demonstrably outside an applicable, sufficiently evidenced rule/domain for that source context.
+- `UNRESOLVED`: available evidence or context is insufficient to determine validity, including unknown tokens, unavailable revision mappings, or fields whose export serialization is not established.
+
+The specification must define the result payload and error/diagnostic semantics, including how it identifies the field, raw value (without mutation), rule/version, evidence provenance, and reason code. It must state explicitly that an unknown token must not be collapsed into `INVALID` merely because it is absent from a non-exhaustive Train-observed candidate set.
+
+Tri-state domain validation is **separate from missingness classification**. The existing four missingness states and precedence remain unchanged. Missingness is evaluated first; a structurally or semantically missing value is not passed to the domain validator as an ordinary non-missing token. In particular:
+
+- `ELIGIBLE_BUT_BLANK` remains distinct from structural N/A and other existing missingness states.
+- Checkbox blanks are not converted to `NO`.
+- The exact `UNKNOWN` token on `WATER_DEPTH` retains its existing field-specific treatment and is not generalized to other fields.
+- No new missingness state or implicit structural N/A may be introduced by the tri-state design.
+
+The design must define how `UNRESOLVED` is represented downstream and prevent it from being silently coerced to either valid or invalid, or from being used to satisfy a production-readiness requirement.
+
+#### Workstream B — Row/source context contract and interface impact
+
+Design, but do not implement, a minimal immutable validation context. Evaluate the need for distinct fields for:
+
+- incident/event year (`IYEAR`), where available;
+- source archive/export release or schema identifier;
+- applicable PHMSA form revision/period, if known;
+- report type/record lifecycle context where it is genuinely needed and evidenced;
+- provenance identifier linking the row to the source artifact and its field-domain rule set.
+
+The specification must distinguish **known context**, **inferred context**, and **unknown context**. It must not infer a form/export revision from `REPORT_RECEIVED_DATE` alone, and must not assume `IYEAR` uniquely identifies a form or export schema. If multiple context dimensions are not independently available, the result must be `UNRESOLVED` rather than a guessed revision assignment.
+
+Document candidate signatures and data-flow impacts without changing code, including:
+- the current value-only `Callable[[object], bool]` validator boundary;
+- a context-aware validator callable and structured result type;
+- the validator registry/spec metadata needed to bind a rule to evidence and effective periods;
+- context and result propagation through `build_from_rows` and `build_from_archive`;
+- the boundary between missingness classification, raw-value preservation, domain validation, and production export.
+
+Compare a minimal context-aware design with any provenance-tagged token-union alternative. Explain why a token union alone cannot distinguish an invalid value from an unseen but potentially valid value, and why context-aware tri-state semantics may be required for revision-dependent fields. No single interface is adopted by this proposal.
+
+#### Workstream C — Optional Tier 3 opaque raw-value preservation
+
+Assess, as a separate optional design branch, whether raw values for the four currently BLOCKED fields could be retained opaquely for audit/reconciliation without claiming they are valid or enabling strict MDM use:
+
+- `CROSSING_100_FEET`
+- `RAILROAD_TYPE`
+- `ROAD_TYPE`
+- `OFF_ACCIDENT_ORIGIN`
+
+The design must distinguish raw preservation from domain validation. If considered, an opaque value must retain exact source text/serialization and provenance, and carry an explicit unresolved status; it must not be normalized, tokenized, split, or silently interpreted. The design must specify how blank/missing values remain governed by the existing four-state missingness model, how unresolved raw values are represented in any downstream schema, and how they are excluded from production-ready validator export and strict MDM eligibility.
+
+For `RAILROAD_TYPE` and `ROAD_TYPE`, do not propose a delimiter or parsing convention without authoritative evidence. For `OFF_ACCIDENT_ORIGIN`, do not assume the form question and export field mapping are identical without an authoritative mapping. For `CROSSING_100_FEET`, do not infer export serialization or historical availability from the form question alone.
+
+The specification must compare:
+- **Option A:** retain current BLOCKED status and do not preserve these values through a new pathway;
+- **Option B:** define an explicitly non-production opaque-preservation pathway with provenance and unresolved status;
+- the data-integrity, privacy, auditability, schema, and downstream-use consequences of each.
+
+Option A remains active unless and until the Owner separately approves a different policy. Even if Option B is recommended, it must not unblock any Tier 3 field or permit strict MDM export.
+
+#### Required Stage 6D-2 deliverables and review gates
+
+If separately authorized, Stage 6D-2 should produce documentation only:
+
+1. A versioned tri-state validation and provenance contract, including outcome semantics, reason codes, and fail-closed behavior.
+2. A versioned row/source-context design, including known/inferred/unknown provenance and explicit temporal/revision limitations.
+3. A separate Tier 3 opaque-preservation policy assessment, with Option A retained as the default and any Option B clearly non-production.
+4. An interface impact matrix covering validator registry, validator callable/result types, builder entry points, missingness boundary, and any downstream schema implications.
+5. A field-level applicability matrix identifying which existing READY/candidate/blocked rules could eventually use tri-state semantics, without promoting any field.
+6. A threat/edge-case register covering unknown tokens, mixed revisions, missing context, supplemental/final reports, blank-vs-unknown distinctions, raw serialization fidelity, and accidental coercion of `UNRESOLVED`.
+7. A Reviewer #2 read-only review and explicit Owner decision before any implementation or contract adoption.
+
+**Acceptance criteria:** the specification must preserve the present 13/16/4/0 readiness distribution, retain `export_production_validators()` fail-closed, keep Option A active, and make no claim that design documentation establishes export-domain evidence. The design must be internally consistent with the Stage 6A missingness and evidence contract and the Stage 6C promotion ledger.
+
+### 44.5 Boundaries and continuing prohibitions
+
+This closure modifies only `docs/governance/PROJECT_RECORDS_INDEX_2026_11_27.md`. It does not modify the Stage 6D-1 assessment, validator module, synthetic tests, `mdm_builder.py`, Stage 5 plan, Stage 6A contract, Stage 6B-2A promotion ledger, Stage 6C-1 assessment, or Stage 6C-2 promotion ledger. No field is promoted. No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP was accessed. No real-data MDM was materialized. No merge or change to `main` occurred.
+
+No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. Stage 6D-2 remains a proposal only and requires separate direct Owner authorization before any work begins.
