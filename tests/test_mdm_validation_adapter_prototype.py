@@ -203,5 +203,25 @@ class TestMDMValidationAdapterPrototype(unittest.TestCase):
             adapt_synthetic_row({"OTHER":"x"}, make_context(), {"SYNTHETIC_FIELD":make_rule()})
 
 
+
+    def test_feature_matrix_guard_rejects_all_adapter_layer_objects(self):
+        from tp_cause.mdm_validation_adapter_prototype import (
+            FieldValidationAudit, MDMValidationAdapterResult, ValidationSidecar,
+        )
+        rule = make_rule()
+        raw = RawMDMValues({"SYNTHETIC_FIELD": "A"})
+        fingerprint = make_context().fingerprint
+        audit = FieldValidationAudit(
+            "SYNTHETIC_FIELD", Outcome.VALID, ReasonCode.RULE_MATCH_VERSIONED_TOKEN,
+            rule.rule_id, rule.rule_version, rule.evidence_refs, fingerprint, False,
+        )
+        sidecar = ValidationSidecar((audit,), fingerprint)
+        result = MDMValidationAdapterResult(raw, sidecar)
+        for value in (raw, audit, sidecar, result, rule):
+            with self.subTest(value_type=type(value).__name__):
+                with self.assertRaises(PrototypeNotProductionReady):
+                    guard_predictive_feature_matrix({"row:1": {"ordinary": value}})
+
+
 if __name__ == "__main__":
     unittest.main()
