@@ -274,5 +274,23 @@ class TestTriStatePrototype(unittest.TestCase):
             result.evidence_references = ("changed",)
 
 
+
+    def test_wrong_context_type_precedes_missing_evidence_early_return(self):
+        result = evaluate_domain("A", rule(evidence=()), context={"form_revision": "Rev X"})
+        self.assertEqual(result.outcome, Outcome.UNRESOLVED)
+        self.assertEqual(result.reason_code, ReasonCode.CONTEXT_MISSING)
+
+    def test_validation_rule_reuses_context_field_registry(self):
+        with self.assertRaises(ValueError):
+            ValidationRule(
+                rule_id="SYNTHETIC.BAD.CONTEXT", rule_version="1.0",
+                field_name="SYNTHETIC_FIELD",
+                scope=ValidationScope.OBSERVED_TOKEN_MATCH,
+                accepted_values=("A",), exhaustive=False,
+                evidence_refs=("evidence:test",),
+                required_context=("not_a_context_dimension",),
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
