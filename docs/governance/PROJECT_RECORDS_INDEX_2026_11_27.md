@@ -1964,3 +1964,83 @@ If separately authorized, the prototype should be confined to a new standalone i
 The prototype should end with a Reviewer #2 read-only review and a separate Owner decision on whether the interface contract is mature enough for a later integration design. Option A remains the production default throughout. A non-strict/raw-MDM pathway should not be the next step: it would introduce builder and downstream-schema semantics before the tri-state contract has been exercised, and it would not resolve the four Tier 3 evidence blockers.
 
 **No Stage 6D-3A work is authorized by this proposal.** A separate direct Owner authorization must specify the exact files and permitted changes before implementation begins.
+
+
+## 47. Stage 6D-3A Synthetic-Only Tri-State Interface Prototype (2026-11-29)
+
+**Direct Owner authorization:** The Owner accepted Stage 6D-2 closure at commit `9f31acfdb1bf1e15bf88c8d89a4842ccbdb04ba2` and directly authorized Stage 6D-3A on `feat/layer2-mdm-builder-v1`, from that exact base, with `main` locked at `534177f7f52895523743399eea30b40f403ad426` and no merge. The authorized scope was limited to the standalone synthetic prototype, its synthetic-only tests, and this governance-index entry.
+
+### 47.1 Artifact and commit identities
+
+| Artifact | Commit | Git blob |
+|---|---|---|
+| `src/tp_cause/tristate_validation_prototype.py` | `d06145e3e2e51f104ab3371e3bf949d4bc3259e1` | `9c9470499e47c21f2d807f9f4edf79c9c4a15b63` |
+| `tests/test_tristate_validation_prototype.py` | `9d5f6ce6ad92626f6e476bc627f47ecd2c2c0769` | `bf63228df5e0a3e41feb7996cc8b94e6272a45e0` |
+| Governance index, Section 47 | Pending this index-only commit | Recorded by the resulting commit/blob identity |
+
+Authorized base HEAD: `9f31acfdb1bf1e15bf88c8d89a4842ccbdb04ba2`.  
+Branch: `feat/layer2-mdm-builder-v1`.  
+`main`: `534177f7f52895523743399eea30b40f403ad426`, unchanged; no merge.
+
+### 47.2 Prototype contract and implementation boundary
+
+The new standard-library-only module is standalone and synthetic-only. It does not import, wrap, or integrate with `primary_set_a_validators.py`, `classify_missingness()`, or `mdm_builder.py`.
+
+It defines:
+
+- Immutable `VALID`, `INVALID`, and `UNRESOLVED` outcomes; frozen result, rule, context-datum, and source/row-context records; and a closed `ReasonCode` enum.
+- Explicit rule identity/version, validation scope, evidence references, candidate-domain exhaustiveness, required context dimensions, and optional explicitly mapped form revisions.
+- Context dimensions for event year, export/schema identity, form revision, report lifecycle, receipt date, source artifact, row locator, and provenance. Every dimension carries `KNOWN`, `INFERRED`, `UNKNOWN`, or explicit `CONFLICT` knowledge status.
+- No derivation of form revision from `IYEAR` or `REPORT_RECEIVED_DATE`. Unknown revision, inferred-only revision, conflicting revision, and known-but-unmapped revision produce `UNRESOLVED` with controlled reason codes.
+- Fail-closed handling: missing rule evidence yields `UNRESOLVED`; an unknown token outside a non-exhaustive candidate set yields `UNRESOLVED`; `INVALID` is permitted only for a complete rule after its required context is satisfied.
+- Missingness-first boundary enforcement: blank raw strings are rejected from domain validation for prior handling by the existing missingness boundary. The prototype separately names the four existing missingness states but does not classify, mutate, or project tri-state results into them. `UNRESOLVED` cannot be consumed as `VALID` or `INVALID`.
+- Production export and four-state projection guards that always fail closed because this prototype is not a production implementation.
+
+The context fingerprint is a deterministic SHA-256 digest of the immutable context representation; it is an in-memory prototype identity, not a digest of a PHMSA source artifact or incident row.
+
+### 47.3 Synthetic test coverage and execution status
+
+The test module inserts the repository `src` directory for portable repository-root `unittest` discovery and uses synthetic fixtures only. Coverage includes:
+
+1. All three outcome classifications and controlled reason codes.
+2. Non-exhaustive candidate domains and incomplete evidence.
+3. Missing, inferred, conflicting, and known-but-unmapped form revision context.
+4. Explicit proof that known `IYEAR` and `REPORT_RECEIVED_DATE` do not infer form revision.
+5. Frozen context, context datum, rule, result, and immutable evidence-reference behavior.
+6. Raw-value preservation and blank-precedence rejection.
+7. Separation of the exact four-state missingness vocabulary from tri-state outcomes.
+8. Refusal to coerce `UNRESOLVED`, four-state projection guard, and always-failing production export guard.
+
+**Owner Termux execution: PENDING.** No Python test execution or test-pass claim is made in this record.
+
+Exact command for execution from the repository root:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "test_tristate_validation_prototype.py" -v
+```
+
+After the Owner supplies the test output, the exact audited source/test blobs should be submitted for Reviewer #2 read-only review. A passing synthetic suite does not establish PHMSA domain validity, source-revision applicability, production readiness, or permission to integrate the prototype.
+
+### 47.4 Unchanged readiness and production posture
+
+Stage 6D-3A makes no field promotion and does not alter the production validator registry.
+
+| Readiness | Field count |
+|---|---:|
+| READY_FOR_IMPLEMENTATION | 13 |
+| DESIGN_CANDIDATE | 16 |
+| BLOCKED | 4 |
+| EXCLUDED | 0 |
+
+Option A remains the active production posture. Production-ready validators remain 13/33. The existing `export_production_validators()` in the production registry remains fail-closed. The new prototype's own export guard also always fails closed.
+
+### 47.5 Exact scope and continuing prohibitions
+
+The Stage 6D-3A change is limited to exactly:
+- `src/tp_cause/tristate_validation_prototype.py`
+- `tests/test_tristate_validation_prototype.py`
+- `docs/governance/PROJECT_RECORDS_INDEX_2026_11_27.md` (this Section 47)
+
+The following protected files remain outside scope and must remain unchanged: `src/tp_cause/primary_set_a_validators.py` (baseline blob `978a89f962f4065f3d46f97cb8b08e8bc63e9297`), `tests/test_primary_set_a_validators.py` (baseline blob `46d77d500482b16612a363978148ad9b1042916f`), and `src/tp_cause/mdm_builder.py` (baseline blob `cb5235350828df26f2ba866429cb9e936156467b`). No earlier Stage 5/6A/6B/6C/6D planning, contract, ledger, assessment, or specification document is modified. No field is promoted; no production validator integration or real-data MDM is authorized.
+
+No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP was accessed. No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. No merge or change to `main` occurred. **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. Stage 6D-3A remains a synthetic-only prototype pending Owner execution of the tests, Reviewer #2 read-only review, and a separate Owner decision before any integration work.
