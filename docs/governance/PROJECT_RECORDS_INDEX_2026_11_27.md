@@ -2268,3 +2268,25 @@ A final source-level hardening pass was applied within the same five-file author
 - Added synthetic tests for opaque blocking with absent context, context-dimension feature-key rejection, and nested feature-value rejection.
 
 These follow-up edits supersede the corresponding earlier Stage 6D-3B source/test blobs in Sections 50.1–50.2. The latest source/test commits and blobs are recorded in the Owner-facing completion report. No additional file path was changed. Owner Termux execution and Reviewer #2 audit remain pending.
+
+
+### 50.7 Final refinement commit and superseding blob identities
+
+The final hardening changes were committed within the same five-path authorization:
+
+| Final refinement | Commit |
+|---|---|
+| Opaque-preservation precedence in `tristate_validation_prototype.py` | `fd0f5c49a333c62dba9385c91af5005ab9de70c2` |
+| Expanded context/validation metadata and nested-value leakage guards in `mdm_validation_adapter_prototype.py` | `d820e051a61bd8ea317d6f51381ab8026d6a527a` |
+| Additional synthetic tests for context-independent opaque blocking and metadata leakage | `f5c649349386681ad88a505d692e89868694e9ac` |
+
+These final blobs supersede the earlier Stage 6D-3B blob values listed in Section 50.2:
+
+| Artifact | Final Git blob |
+|---|---|
+| `src/tp_cause/tristate_validation_prototype.py` | `0fbe5dece2bff979fe396d38788f69956b3252dd` |
+| `tests/test_tristate_validation_prototype.py` | `061549c10ea6b461a17bbdcdef1bd4b3de640d06` |
+| `src/tp_cause/mdm_validation_adapter_prototype.py` | `894d95127daf9704d8d5f0a5386f5eea74010f60` |
+| `tests/test_mdm_validation_adapter_prototype.py` | `ce4cd1c769e1c39b2e59fc2d687b35c3bfe5888b` |
+
+The governance-index blob for this final Section 50.7 update is reported with the final commit identity in the Owner-facing completion record. The five authorized paths remain the only changed paths. Owner Termux execution and Reviewer #2 read-only source audit remain pending.
