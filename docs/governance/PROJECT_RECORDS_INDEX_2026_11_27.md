@@ -1011,7 +1011,7 @@ No edits were made to either document. Stage 5 remains closed. The Stage 6A cont
 | File | Change / purpose | Git blob |
 |---|---|---|
 | `src/tp_cause/primary_set_a_validators.py` | New 33-field registry, candidate validators, provenance metadata, Tier 3 blocked entries, fail-closed strict-MDM export guard | `550ce5955f663a7e1d6240a7ebcd4f8f19b26d51` |
-| `tests/test_primary_set_a_validators.py` | New synthetic acceptance suite, including cp1252 printable-character cases and blocked/readiness guard tests | `3da05c3b26af4c44af434820e765967617dd3572` |
+| `tests/test_primary_set_a_validators.py` | New synthetic acceptance suite, including cp1252 printable-character cases and blocked/readiness guard tests | `4e7d3f6984e2faac93e210d7c25d07d626fde5ca` |
 | `docs/governance/PROJECT_RECORDS_INDEX_2026_11_27.md` | This Section 33 governance record | updated in the present commit |
 
 Implementation details:
@@ -1039,6 +1039,7 @@ This command runs only the new synthetic acceptance test module. It does not ope
 - Stage 6B-1 registry commit: `8ed5f99ac452ba27dfc9dfdcb6dc9aefa0da13bd`.
 - Initial synthetic-test commit: `7fc2594a1d09e9966f9ef33830a3d38011144c94`.
 - Synthetic-test coverage refinement commit: `c3c1813eebe0eca8f2bef04ce2d1c1d6a800000c`.
+- Unicode-normalization fixture correction commit: `58634a42131cc4804fd16cfac17770abe8c86bd0`.
 - The current governance-index update is committed separately after those implementation commits.
 
 **Protected files verified unchanged at their authorized blobs:**
