@@ -1,7 +1,7 @@
 """Synthetic-only candidate validators for the locked Primary Set A.
 
 This module deliberately does not integrate with the real-data MDM builder.
-Seven bounded Tier 2 rules are READY_FOR_IMPLEMENTATION; Tier 1 remains DESIGN_CANDIDATE and Tier 3 remains BLOCKED.
+Seven bounded Tier 2 rules and six bounded Tier 1 exact-token rules are READY_FOR_IMPLEMENTATION; the remaining Tier 1 candidates and Tier 3 blockers retain their prior states.
 """
 from __future__ import annotations
 
@@ -191,13 +191,14 @@ def _t1(
     form_only: tuple[str, ...] = (),
     form_only_revision: str | None = None,
     rule_type: str = "VERSIONED_EXACT_RAW_TOKEN",
+    readiness: str = "DESIGN_CANDIDATE",
 ) -> FieldValidatorSpec:
     metadata = _observed_tokens(*tokens) + _form_only_tokens(
         *form_only, source_revision=form_only_revision
     )
     return _field(
         name, 1, rule_type, dependency, evidence_status,
-        _exact_validator(metadata), metadata,
+        _exact_validator(metadata), metadata, readiness=readiness,
     )
 
 
@@ -230,10 +231,11 @@ _specs = (
         "USPS_JURISDICTION_REFERENCE",
         "USPS Publication 28 Appendix B; historical PHMSA geographic applicability unresolved",
         "REFERENCE_SELECTED_NOT_TEMPORALLY_CROSSED"),
-    _t1("FEDERAL", ("YES", "NO"), rule_type="EXACT_RAW_TOKEN"),
+    _t1("FEDERAL", ("YES", "NO"), rule_type="EXACT_RAW_TOKEN", readiness="READY_FOR_IMPLEMENTATION", dependency="Train-observed exact raw tokens only; 2010–2017 aggregate observations are non-exhaustive; export-domain completeness and continuity across PHMSA revisions are unverified; value-only validation does not enforce year/revision-specific applicability", evidence_status="TRAIN_RAW_TOKEN_OBSERVED; NON_EXHAUSTIVE; HISTORICAL_CONTINUITY_UNVERIFIED; NO_TEMPORAL_VALIDATION"),
     _t1("LOCATION_TYPE", ("OPERATOR-CONTROLLED PROPERTY", "PIPELINE RIGHT-OF-WAY"),
-        rule_type="EXACT_RAW_TOKEN"),
-    _t1("CROSSING", ("YES", "NO"), rule_type="EXACT_RAW_TOKEN"),
+        rule_type="EXACT_RAW_TOKEN", readiness="READY_FOR_IMPLEMENTATION",
+        dependency="Train-observed exact raw tokens only; 2010–2017 aggregate observations are non-exhaustive; export-domain completeness and continuity across PHMSA revisions are unverified; value-only validation does not enforce year/revision-specific applicability", evidence_status="TRAIN_RAW_TOKEN_OBSERVED; NON_EXHAUSTIVE; HISTORICAL_CONTINUITY_UNVERIFIED; NO_TEMPORAL_VALIDATION"),
+    _t1("CROSSING", ("YES", "NO"), rule_type="EXACT_RAW_TOKEN", readiness="READY_FOR_IMPLEMENTATION", dependency="Train-observed exact raw tokens only; 2010–2017 aggregate observations are non-exhaustive; export-domain completeness and continuity across PHMSA revisions are unverified; value-only validation does not enforce year/revision-specific applicability", evidence_status="TRAIN_RAW_TOKEN_OBSERVED; NON_EXHAUSTIVE; HISTORICAL_CONTINUITY_UNVERIFIED; NO_TEMPORAL_VALIDATION"),
     _t1("BRIDGE_CROSSING_IND", ("YES",), rule_type="CHECKBOX_YES_ONLY",
         dependency="blank remains ELIGIBLE_BUT_BLANK; no NO token inferred",
         evidence_status="TRAIN_RAW_TOKEN_OBSERVED; CHECKBOX_SEMANTICS_UNRESOLVED"),
@@ -301,7 +303,7 @@ _specs = (
         "riser outside splash zone",
     ), form_only_revision="B14 form-choice categories summarized in Stage 5; no export crosswalk",
         dependency="form-only choices and historical export compatibility unresolved"),
-    _t1("PIPE_FACILITY_TYPE", ("INTERSTATE", "INTRASTATE"), rule_type="EXACT_RAW_TOKEN"),
+    _t1("PIPE_FACILITY_TYPE", ("INTERSTATE", "INTRASTATE"), rule_type="EXACT_RAW_TOKEN", readiness="READY_FOR_IMPLEMENTATION", dependency="Train-observed exact raw tokens only; 2010–2017 aggregate observations are non-exhaustive; export-domain completeness and continuity across PHMSA revisions are unverified; value-only validation does not enforce year/revision-specific applicability", evidence_status="TRAIN_RAW_TOKEN_OBSERVED; NON_EXHAUSTIVE; HISTORICAL_CONTINUITY_UNVERIFIED; NO_TEMPORAL_VALIDATION"),
     _t1("SYSTEM_PART_INVOLVED", (
         '"ABOVEGROUND STORAGE, INCLUDING ASSOCIATED EQUIPMENT AND PIPING"',
         '"BELOWGROUND STORAGE, INCLUDING ASSOCIATED EQUIPMENT AND PIPING"',
@@ -313,7 +315,9 @@ _specs = (
     ), dependency="historical export continuity across question relocation unresolved"),
     _t1("CLASS_LOCATION_TYPE", (
         "CLASS 1 LOCATION", "CLASS 2 LOCATION", "CLASS 3 LOCATION", "CLASS 4 LOCATION",
-    ), rule_type="EXACT_RAW_TOKEN"),
+    ), rule_type="EXACT_RAW_TOKEN", readiness="READY_FOR_IMPLEMENTATION",
+        dependency="Train-observed exact raw tokens only; 2010–2017 aggregate observations are non-exhaustive; export-domain completeness and continuity across PHMSA revisions are unverified; value-only validation does not enforce year/revision-specific applicability",
+        evidence_status="TRAIN_RAW_TOKEN_OBSERVED; NON_EXHAUSTIVE; HISTORICAL_CONTINUITY_UNVERIFIED; NO_TEMPORAL_VALIDATION"),
     _t1("COULD_BE_HCA", ("YES", "NO"), rule_type="EXACT_RAW_TOKEN",
         dependency="incident-time meaning does not prove pre-event availability or row-level gates",
         evidence_status="TRAIN_RAW_TOKEN_OBSERVED; PREDICTION_TIME_AVAILABILITY_UNRESOLVED"),
@@ -325,7 +329,7 @@ _specs = (
     _t2("MOP_PSIG", _numeric_validator, "ASCII_UNSIGNED_INTEGER_OR_DECIMAL",
         "Owner-approved ASCII lexical grammar; no bounds or precision; zero is valid",
         "LEXICAL_RULE_OWNER_APPROVED; PREDICTION_TIME_AVAILABILITY_UNRESOLVED"),
-    _t1("PRESSURE_RESTRICTION_IND", ("YES", "NO"), rule_type="EXACT_RAW_TOKEN"),
+    _t1("PRESSURE_RESTRICTION_IND", ("YES", "NO"), rule_type="EXACT_RAW_TOKEN", readiness="READY_FOR_IMPLEMENTATION", dependency="Train-observed exact raw tokens only; 2010–2017 aggregate observations are non-exhaustive; export-domain completeness and continuity across PHMSA revisions are unverified; value-only validation does not enforce year/revision-specific applicability", evidence_status="TRAIN_RAW_TOKEN_OBSERVED; NON_EXHAUSTIVE; HISTORICAL_CONTINUITY_UNVERIFIED; NO_TEMPORAL_VALIDATION"),
     _t1("PIPELINE_FUNCTION", (
         "OFFSHORE GATHERING",
         "TRANSMISSION IN STORAGE FIELD",
@@ -354,13 +358,19 @@ _READY_FIELDS = frozenset({
     "ONSHORE_STATE_ABBREVIATION",
     "OFFSHORE_STATE_ABBREVIATION",
     "OFFSHORE_COUNTY_NAME",
+    "FEDERAL",
+    "LOCATION_TYPE",
+    "CROSSING",
+    "PIPE_FACILITY_TYPE",
+    "CLASS_LOCATION_TYPE",
+    "PRESSURE_RESTRICTION_IND",
 })
 if {spec.field for spec in _specs if spec.readiness == "READY_FOR_IMPLEMENTATION"} != _READY_FIELDS:
-    raise RuntimeError("only the seven Owner-approved Tier 2 fields may be READY_FOR_IMPLEMENTATION")
-if sum(spec.readiness == "READY_FOR_IMPLEMENTATION" for spec in _specs) != 7:
-    raise RuntimeError("validator registry must contain exactly seven READY_FOR_IMPLEMENTATION fields")
-if sum(spec.readiness == "DESIGN_CANDIDATE" for spec in _specs) != 22:
-    raise RuntimeError("validator registry must retain 22 DESIGN_CANDIDATE fields")
+    raise RuntimeError("only the 13 Owner-approved bounded fields may be READY_FOR_IMPLEMENTATION")
+if sum(spec.readiness == "READY_FOR_IMPLEMENTATION" for spec in _specs) != 13:
+    raise RuntimeError("validator registry must contain exactly 13 READY_FOR_IMPLEMENTATION fields")
+if sum(spec.readiness == "DESIGN_CANDIDATE" for spec in _specs) != 16:
+    raise RuntimeError("validator registry must retain 16 DESIGN_CANDIDATE fields")
 if sum(spec.readiness == "BLOCKED" for spec in _specs) != 4:
     raise RuntimeError("validator registry must retain four BLOCKED fields")
 if sum(spec.readiness == "EXCLUDED" for spec in _specs) != 0:
