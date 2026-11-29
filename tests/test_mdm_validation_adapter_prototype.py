@@ -158,6 +158,21 @@ class TestMDMValidationAdapterPrototype(unittest.TestCase):
         with self.assertRaises(PrototypeNotProductionReady):
             guard_predictive_feature_matrix({"row:1":{"ordinary":Outcome.VALID}})
 
+    def test_opaque_field_is_blocked_even_when_context_is_missing(self):
+        opaque = make_rule(ValidationScope.OPAQUE_PRESERVATION)
+        result = adapt_synthetic_row(
+            {"SYNTHETIC_FIELD": "A"}, None, {"SYNTHETIC_FIELD": opaque}
+        )
+        record = result.validation_sidecar.records[0]
+        self.assertEqual(record.outcome, Outcome.UNRESOLVED)
+        self.assertEqual(record.reason_code, ReasonCode.FIELD_BLOCKED)
+
+    def test_feature_matrix_guard_rejects_context_metadata_and_nested_values(self):
+        with self.assertRaises(PrototypeNotProductionReady):
+            guard_predictive_feature_matrix({"row:1": {"FORM_REVISION": "Rev X"}})
+        with self.assertRaises(PrototypeNotProductionReady):
+            guard_predictive_feature_matrix({"row:1": {"ordinary": {"context": "hidden"}}})
+
     def test_feature_matrix_guard_accepts_ordinary_raw_values(self):
         guard_predictive_feature_matrix({"row:1":{"FIELD":"raw token"}})
 
