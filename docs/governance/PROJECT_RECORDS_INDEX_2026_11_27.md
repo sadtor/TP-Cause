@@ -2429,3 +2429,95 @@ No step in this sequence is implied by Stage 6D-4 approval. **G01 Overall and G0
 ### 52.6 Owner decision required
 
 Stage 6D-4 is a proposal only. Before implementation, the Owner should decide whether to approve, revise, or reject the bounded synthetic builder-integration scope, and Reviewer #2 should review the exact proposed file list and acceptance criteria. A separate direct Owner authorization must identify the branch, base commit, permitted paths, exclusions, and test/commit requirements. Until then, `mdm_builder.py` and all other source/test files remain unchanged, and real-data access/materialization remains NOT AUTHORIZED.
+
+
+## 53. Stage 6D-4 — Synthetic Builder Integration and Hardening (Implementation Record; Runtime Pending)
+
+**Disposition: IMPLEMENTATION COMMITTED; OWNER TERMUX REGRESSION EXECUTION AND REVIEWER #2 READ-ONLY AUDIT PENDING.** This section records the bounded synthetic-only Stage 6D-4 implementation on `feat/layer2-mdm-builder-v1`. No real PHMSA data or untracked archive was accessed. The implementation does not promote fields, authorize real-data MDM materialization, or resolve G01/G04.
+
+### 53.1 Base, branch, and commit sequence
+
+Owner-authorized base: `20de20533089d165a425c4bc7b38dff6c32c6201`. The implementation was committed as the following seven commits, in order:
+
+| Scope | Commit |
+|---|---|
+| Tri-state context-ordering hardening | `6e7ae2d29e1be56bd97ede042e3d4e74e5ea0783` |
+| Tri-state targeted tests | `bd491aac77de7b2e70732773c397acb99a96e067` |
+| Adapter-layer feature-object guard | `15d56abce4f2ead017c55b422f2b6ed579364bb4` |
+| Adapter targeted tests | `ebb53ad49feea22dd623ef66ad44bb868de65f09` |
+| Opt-in MDM builder integration seam | `0d02a59e934a0ff1e3862781704f713ac0d5f233` |
+| Dedicated builder integration test file | `582265867459aa77948b34d7f383b87038e22975` |
+| Expanded synthetic end-to-end builder integration test | `a35ef2e4d28e448eff75b5a45befa2505af890ae` |
+
+Final implementation HEAD before this governance update: `a35ef2e4d28e448eff75b5a45befa2505af890ae`.
+
+### 53.2 Final seven-file scope and blob identities
+
+The final implementation changes exactly the seven Owner-authorized paths:
+
+| Authorized path | Final Git blob |
+|---|---|
+| `src/tp_cause/tristate_validation_prototype.py` | `f1e07d45736a8c15cca7ed76c7f7163140c9314a` |
+| `tests/test_tristate_validation_prototype.py` | `4d59ec1e6c39d74132fbbf6fe11a9a7d45933823` |
+| `src/tp_cause/mdm_validation_adapter_prototype.py` | `f1fd8d37aa56260c679dab2a7781a607199a0c86` |
+| `tests/test_mdm_validation_adapter_prototype.py` | `5d2b5964bb8f8efa28427cc6cf3caa34b00c9b2f` |
+| `src/tp_cause/mdm_builder.py` | `060fa6ba2bb4db1d2d32eb1399ee5939ee1cc5` |
+| `tests/test_mdm_builder_tristate_integration.py` | `797f54e9938813dfa8992a2d946a399d8b2d86b8` |
+| Governance index before Section 53 | `4b4eb96a4c3de916be37c1e711a82d768194d3fb` |
+
+The dedicated integration test module is new. The existing `tests/test_mdm_builder.py`, `src/tp_cause/primary_set_a_validators.py`, and `tests/test_primary_set_a_validators.py` were not changed. No earlier Stage 5/6A/6B/6C/6D planning, contract, ledger, assessment, or specification document was changed.
+
+### 53.3 Implemented integration and hardening boundaries
+
+The tri-state prototype now validates a non-None context as `SourceRowContext` before the missing-evidence early return. `ValidationRule.__post_init__` reuses the shared `_CONTEXT_FIELDS` registry. Targeted tests cover wrong-type context combined with absent evidence and rejection of an unknown context dimension.
+
+The adapter feature-matrix guard now explicitly rejects `RawMDMValues`, `FieldValidationAudit`, `ValidationSidecar`, `MDMValidationAdapterResult`, and `ValidationRule` as feature values. Targeted synthetic tests cover all five object types.
+
+The legacy `build_from_rows()` function, its signature, and its result type were left unchanged. Integration is strictly opt-in through the separate `build_from_rows_with_validation_adapter()` wrapper, which:
+- Requires an explicit per-row context sequence with exactly one entry per materialized row; no context is inferred or carried across rows.
+- Delegates the ordinary build to the unchanged `build_from_rows()` implementation.
+- Produces a separate immutable adapter result for each row; validation sidecars are not inserted into MDM artifacts.
+- Relies on the adapter's missingness-first behavior, exact raw-string preservation, typed-context fail-closed behavior, and opaque-preservation `UNRESOLVED / FIELD_BLOCKED` routing.
+- Performs no filesystem, ZIP, network, or PHMSA access in its synthetic in-memory path.
+- Does not alter the production validator registry or production export guard.
+
+The dedicated integration test module covers legacy API signature isolation, opt-in delegation, raw-value/sidecar separation, blank-value missingness precedence, absent/wrong/inferred/conflicting context, opaque blocking, row-context isolation, row-context cardinality checks, feature-matrix leakage rejection, production-export fail-closed behavior, and a synthetic builder execution that checks four-state missingness and asserts no file-open operation occurs.
+
+### 53.4 Owner Termux test command — execution pending
+
+**No Stage 6D-4 runtime pass is claimed in this record.** The following repository-root command is the required Owner Termux regression command. It discovers and runs the complete existing test suite, including both Stage 6D-3 prototype suites, the existing MDM builder regression tests, and the new Stage 6D-4 integration tests:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
+```
+
+A focused Stage 6D-4 command, if needed for diagnosis, is:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "test_mdm_builder_tristate_integration.py" -v
+```
+
+Owner execution output and Reviewer #2's read-only audit must be recorded against the exact final commit and all seven final blobs before formal Stage 6D-4 closure.
+
+### 53.5 Preserved readiness posture and exclusions
+
+No field is promoted. The readiness distribution remains:
+
+| Readiness | Field count |
+|---|---:|
+| READY_FOR_IMPLEMENTATION | 13 |
+| DESIGN_CANDIDATE | 16 |
+| BLOCKED | 4 |
+| EXCLUDED | 0 |
+
+Option A remains active; production-ready validators remain 13/33; production `export_production_validators()` remains fail-closed. No production MDM export is enabled. **G01 Overall and G04 Overall remain UNRESOLVED.**
+
+No real PHMSA archive, incident TXT, Layer 1 output, or untracked ZIP was accessed. No real-data MDM was materialized. No field promotion, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was performed. No merge to `main` occurred; `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`.
+
+### 53.6 Required next actions
+
+1. Owner runs the complete Termux regression command in Section 53.4 and supplies the full output.
+2. Reviewer #2 performs a read-only audit of the exact final Stage 6D-4 commit and all seven final blobs, including backward compatibility of the unchanged legacy builder API and the strict opt-in boundary.
+3. Any test failure or blocking audit finding requires a separately scoped Owner authorization before further source/test changes.
+4. Stage 6D-4 closure requires Owner acceptance of both runtime and audit evidence. Passing Stage 6D-4 does not resolve G01/G04 and does not authorize real-data MDM materialization.
+
