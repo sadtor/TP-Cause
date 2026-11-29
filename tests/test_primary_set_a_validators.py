@@ -26,8 +26,8 @@ class RegistryStructureTests(unittest.TestCase):
         self.assertEqual(tuple(VALIDATOR_REGISTRY), PRIMARY_SET_A)
         self.assertEqual(len(PRIMARY_SET_A), 33)
         states = [spec.readiness for spec in VALIDATOR_REGISTRY.values()]
-        self.assertEqual(states.count("READY_FOR_IMPLEMENTATION"), 7)
-        self.assertEqual(states.count("DESIGN_CANDIDATE"), 22)
+        self.assertEqual(states.count("READY_FOR_IMPLEMENTATION"), 13)
+        self.assertEqual(states.count("DESIGN_CANDIDATE"), 16)
         self.assertEqual(states.count("BLOCKED"), 4)
         self.assertEqual(states.count("EXCLUDED"), 0)
 
@@ -64,8 +64,60 @@ class RegistryStructureTests(unittest.TestCase):
         self.assertTrue(VALIDATOR_REGISTRY["MOP_PSIG"].validator("12.50"))
         after = tuple(spec.readiness for spec in VALIDATOR_REGISTRY.values())
         self.assertEqual(after, before)
-        self.assertEqual(after.count("READY_FOR_IMPLEMENTATION"), 7)
-        self.assertEqual(after.count("DESIGN_CANDIDATE"), 22)
+        self.assertEqual(after.count("READY_FOR_IMPLEMENTATION"), 13)
+        self.assertEqual(after.count("DESIGN_CANDIDATE"), 16)
+
+
+class PromotedTierOneExactTokenTests(unittest.TestCase):
+    ACCEPTED = {
+        "FEDERAL": ("YES", "NO"),
+        "LOCATION_TYPE": ("OPERATOR-CONTROLLED PROPERTY", "PIPELINE RIGHT-OF-WAY"),
+        "CROSSING": ("YES", "NO"),
+        "PIPE_FACILITY_TYPE": ("INTERSTATE", "INTRASTATE"),
+        "CLASS_LOCATION_TYPE": ("CLASS 1 LOCATION", "CLASS 2 LOCATION", "CLASS 3 LOCATION", "CLASS 4 LOCATION"),
+        "PRESSURE_RESTRICTION_IND": ("YES", "NO"),
+    }
+
+    def test_every_approved_train_observed_raw_token_is_accepted_exactly(self):
+        for field, tokens in self.ACCEPTED.items():
+            validator = VALIDATOR_REGISTRY[field].validator
+            self.assertIsNotNone(validator)
+            for raw_token in tokens:
+                with self.subTest(field=field, token=raw_token):
+                    self.assertTrue(validator(raw_token))
+
+    def test_case_whitespace_punctuation_and_non_string_variants_are_rejected(self):
+        for field, tokens in self.ACCEPTED.items():
+            validator = VALIDATOR_REGISTRY[field].validator
+            for raw_token in tokens:
+                if " " in raw_token:
+                    first_space = raw_token.index(" ")
+                    internal_space_variant = raw_token[:first_space] + "  " + raw_token[first_space + 1:]
+                else:
+                    internal_space_variant = raw_token[:1] + " " + raw_token[1:]
+                punctuation_variant = (raw_token.replace("-", "—", 1) if "-" in raw_token else raw_token + "!")
+                variants = (raw_token.lower(), " " + raw_token, raw_token + " ", internal_space_variant, punctuation_variant, None, 123, raw_token.encode("ascii"))
+                for variant in variants:
+                    with self.subTest(field=field, token=raw_token, variant=repr(variant)):
+                        self.assertFalse(validator(variant))
+
+    def test_class_location_requires_the_complete_location_suffix(self):
+        validator = VALIDATOR_REGISTRY["CLASS_LOCATION_TYPE"].validator
+        for value in ("CLASS 1", "CLASS 1 LOCATIO", "CLASS 1 LOCATION ", "CLASS 1 location"):
+            with self.subTest(value=value):
+                self.assertFalse(validator(value))
+
+    def test_only_the_six_owner_approved_tier_one_fields_are_ready(self):
+        expected = set(self.ACCEPTED) | {"MOP_PSIG", "PIR_RADIUS", "OFF_WATER_DEPTH", "WATER_DEPTH", "ONSHORE_STATE_ABBREVIATION", "OFFSHORE_STATE_ABBREVIATION", "OFFSHORE_COUNTY_NAME"}
+        actual = {field for field, spec in VALIDATOR_REGISTRY.items() if spec.readiness == "READY_FOR_IMPLEMENTATION"}
+        self.assertEqual(actual, expected)
+        for field in self.ACCEPTED:
+            spec = VALIDATOR_REGISTRY[field]
+            self.assertEqual(spec.rule_type, "EXACT_RAW_TOKEN")
+            self.assertIn("NON_EXHAUSTIVE", spec.evidence_status)
+            self.assertIn("HISTORICAL_CONTINUITY_UNVERIFIED", spec.evidence_status)
+            self.assertIn("historical", spec.dependency.lower())
+            self.assertTrue(all(token.evidence_class == "TRAIN_OBSERVED_EXPORT_TOKEN" and token.accepted_by_candidate_validator for token in spec.token_metadata))
 
 
 class ExactRawTokenTests(unittest.TestCase):
@@ -305,7 +357,8 @@ class MissingnessCompatibilityTests(unittest.TestCase):
                 "READY_FOR_IMPLEMENTATION" if spec.field in {
                     "MOP_PSIG", "PIR_RADIUS", "OFF_WATER_DEPTH", "WATER_DEPTH",
                     "ONSHORE_STATE_ABBREVIATION", "OFFSHORE_STATE_ABBREVIATION",
-                    "OFFSHORE_COUNTY_NAME",
+                    "OFFSHORE_COUNTY_NAME", "FEDERAL", "LOCATION_TYPE", "CROSSING",
+                    "PIPE_FACILITY_TYPE", "CLASS_LOCATION_TYPE", "PRESSURE_RESTRICTION_IND",
                 } else "DESIGN_CANDIDATE"
             )
             self.assertEqual(spec.readiness, expected)
@@ -323,7 +376,7 @@ class ReadinessAndInterfaceBoundaryTests(unittest.TestCase):
                     self.assertEqual(token.observed_coverage,
                                      "2010–2017; aggregate observations; not exhaustive")
 
-    def test_only_seven_bounded_tier_two_rules_are_ready_and_export_stays_blocked(self):
+    def test_only_thirteen_approved_bounded_rules_are_ready_and_export_stays_blocked(self):
         ready = {
             name for name, spec in VALIDATOR_REGISTRY.items()
             if spec.readiness == "READY_FOR_IMPLEMENTATION"
@@ -331,12 +384,13 @@ class ReadinessAndInterfaceBoundaryTests(unittest.TestCase):
         self.assertEqual(ready, {
             "MOP_PSIG", "PIR_RADIUS", "OFF_WATER_DEPTH", "WATER_DEPTH",
             "ONSHORE_STATE_ABBREVIATION", "OFFSHORE_STATE_ABBREVIATION",
-            "OFFSHORE_COUNTY_NAME",
+            "OFFSHORE_COUNTY_NAME", "FEDERAL", "LOCATION_TYPE", "CROSSING",
+            "PIPE_FACILITY_TYPE", "CLASS_LOCATION_TYPE", "PRESSURE_RESTRICTION_IND",
         })
         self.assertEqual(
             sum(s.readiness == "READY_FOR_IMPLEMENTATION"
                 for s in VALIDATOR_REGISTRY.values()),
-            7,
+            13,
         )
         with self.assertRaises(ValidatorReadinessError):
             export_production_validators()
