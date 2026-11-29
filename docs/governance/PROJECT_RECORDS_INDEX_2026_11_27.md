@@ -1056,3 +1056,76 @@ This command runs only the new synthetic acceptance test module. It does not ope
 - No changes to any other repository files or untracked local archives.
 
 **Stage 6B-1 status:** source and synthetic tests are committed; Owner Termux test execution and Reviewer #2 read-only source audit remain pending. A passing synthetic suite will not alter readiness. **Stage 6B-2 is NOT AUTHORIZED.** Strict real-data MDM remains blocked by the four Tier 3 fields and the 0/33 production-ready state. G01 Overall and G04 Overall remain **UNRESOLVED**. Downstream ML remains **NOT AUTHORIZED / STOPPED**.
+
+
+## 34. Stage 6B-1 Formal Closure — Reviewer #2 PASS and Owner-Reported Synthetic Verification (2026-11-29)
+
+**Direct Owner authorization and starting state:** The Owner directly authorized this single documentation-only update on `feat/layer2-mdm-builder-v1`, from exact starting HEAD `4ef758059954c2ceb319b87990c695d58ad97164`. The branch was verified identical to that commit before this update. Locked `main` was independently checked and remains `534177f7f52895523743399eea30b40f403ad426`; no merge is authorized or performed.
+
+### 34.1 Audited implementation identity and protected artifacts
+
+Reviewer #2's read-only source audit was reported by the Owner against commit `4ef758059954c2ceb319b87990c695d58ad97164`. The audited source/test blobs are:
+
+| Artifact | Git blob |
+|---|---|
+| `src/tp_cause/primary_set_a_validators.py` | `550ce5955f663a7e1d6240a7ebcd4f8f19b26d51` |
+| `tests/test_primary_set_a_validators.py` | `4e7d3f6984e2faac93e210d7c25d07d626fde5ca` |
+
+The following protected artifacts were confirmed by the Owner as unchanged at the audited state:
+
+- `src/tp_cause/mdm_builder.py`: `cb5235350828df26f2ba866429cb9e936156467b`.
+- Stage 6A contract `docs/layer2/PRIMARY_SET_A_VALIDATOR_CONTRACT_v1_0.md`: `c71050d9d4bb252648bdc30ba987b5c9b35662eb`.
+- Stage 5 plan `docs/layer2/PRIMARY_SET_A_VALIDATOR_STAGE5_PLAN_v1_0.md`: `2248030be674f73de793258f55a270806d700f16`.
+
+The Owner also reports that all three untracked ZIP archives remained untouched:
+`incident_gas_transmission_gathering_jan2010_present.zip`,
+`tp_cause_audit_batch1.zip`, and
+`tp_cause_audit_batch2_ABC_v2.zip).
+No archive was accessed as part of this closure.
+
+### 34.2 Owner-reported synthetic test execution
+
+The Owner supplied Termux output reporting:
+
+- Exact command: `PYTHONPATH=src python -m unittest discover -s tests -p 'test_primary_set_a_validators.py' -v`.
+- Result: **29 tests run; 29 passed; 0 failures; 0 errors; 0.020 seconds**.
+- The initial zero-test discovery was traced to the local checkout still being at the Stage 6A baseline, before the Stage 6B-1 commits had been synchronized. After fast-forward synchronization to the audited commit, the test module was present and all 29 tests passed.
+
+This is recorded as **Owner-reported Termux synthetic verification**, not as an execution independently performed by Reviewer #1 or by GitHub. The test suite used synthetic inputs and did not access the PHMSA archive or materialize an MDM.
+
+### 34.3 Reviewer #2 read-only source-audit disposition
+
+**Reviewer #2 verdict (Owner-reported):**
+
+> PASS — STAGE 6B-1 SYNTHETIC-ONLY VALIDATOR REGISTRY & TESTS CONFORM TO STAGE 6A CONTRACT AND OWNER POLICY DECISIONS.
+
+The Owner reports zero blocking defects. The three minor, non-blocking Reviewer #2 notes are preserved without recharacterization:
+
+1. **Test import-path portability:** the test invocation depends on `PYTHONPATH=src`; the command is recorded explicitly. Any future change to make test discovery self-contained must be separately scoped and tested.
+2. **`form_only` metadata symmetry:** Reviewer #2 noted metadata symmetry considerations for `PIPELINE_FUNCTION`, `OCS_TYPE`, and `OFF_AREA_ACCIDENT_TYPE`. This is a metadata/documentation follow-up, not a basis for promoting form-only choices into accepted exported tokens.
+3. **Trailing-newline rejection:** the source's use of `.fullmatch()` was source-verified to reject a trailing newline. Reviewer #2 noted this behavior was not separately covered by a dedicated test. This remains a non-blocking test-coverage observation.
+
+These notes do not change the reported PASS verdict, but remain visible for any future implementation/test revision. No claim is made that Reviewer #1 independently repeated Reviewer #2's source audit.
+
+### 34.4 Formal Stage 6B-1 closure and unchanged readiness
+
+**Formal disposition: STAGE 6B-1 CLOSED — REVIEWER #2 PASS ACCEPTED; OWNER-REPORTED SYNTHETIC TESTS 29/29 PASS.**
+
+The registry remains synthetic-only and disconnected from production MDM construction. Stage 6B-1 does not promote readiness:
+
+| Readiness | Field count |
+|---|---:|
+| `READY_FOR_IMPLEMENTATION` | 0 |
+| `DESIGN_CANDIDATE` | 29 |
+| `BLOCKED` | 4 |
+| `EXCLUDED` | 0 |
+
+**Production-ready validators remain 0/33.** The four Tier 3 fields remain `BLOCKED` with `validator=None`: `CROSSING_100_FEET`, `RAILROAD_TYPE`, `ROAD_TYPE`, and `OFF_ACCIDENT_ORIGIN`. The strict-MDM validator-export guard remains fail-closed. No candidate validator is activated in `mdm_builder.py`.
+
+### 34.5 Boundaries and continuing prohibitions
+
+This closure changes governance documentation only. No source module, test file, Stage 6A contract, Stage 5 plan, builder, or data artifact is changed by this closure. No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP archive was accessed. No real-data MDM was materialized. No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. No merge or change to `main` was made.
+
+**G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. Stage 6B-2 and any readiness promotion require a separate evidence review and explicit future Owner authorization.
+
+**Review/decision handoff:** Stage 6B-1 is closed. The next-gate roadmap is proposed in the completion report only; this record does not authorize or initiate that gate.
