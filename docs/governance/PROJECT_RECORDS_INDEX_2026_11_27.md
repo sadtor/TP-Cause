@@ -2044,3 +2044,15 @@ The Stage 6D-3A change is limited to exactly:
 The following protected files remain outside scope and must remain unchanged: `src/tp_cause/primary_set_a_validators.py` (baseline blob `978a89f962f4065f3d46f97cb8b08e8bc63e9297`), `tests/test_primary_set_a_validators.py` (baseline blob `46d77d500482b16612a363978148ad9b1042916f`), and `src/tp_cause/mdm_builder.py` (baseline blob `cb5235350828df26f2ba866429cb9e936156467b`). No earlier Stage 5/6A/6B/6C/6D planning, contract, ledger, assessment, or specification document is modified. No field is promoted; no production validator integration or real-data MDM is authorized.
 
 No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP was accessed. No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. No merge or change to `main` occurred. **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. Stage 6D-3A remains a synthetic-only prototype pending Owner execution of the tests, Reviewer #2 read-only review, and a separate Owner decision before any integration work.
+
+
+### 47.6 Final source/test refinement trail
+
+The initial source and test commits were followed by two in-scope refinements before Owner execution:
+
+- Source refinement commit `23aab096e5698bef6f2c6fb78980f6ca8cdfdc1e` (final source blob `9787b970e6a5c65c106129870a24a1677a931b87`) makes context values immutable scalars and requires explicit authoritative `form_revision` context for `VERSIONED_TOKEN_DOMAIN` rules. Context-free observed-token recognition uses the narrower `OBSERVED_TOKEN_MATCH` scope. It also adds a guard preventing tri-state result/outcome objects from being used as predictive features.
+- Test refinement commit `8a15f45172c07a60440dcbc518925db1e2b063d6` (final test blob `398691e09ccb745e36ca72574723f18a67dc5ee9`) adds tests for mutable-context rejection, versioned-rule construction requirements, and predictive-feature isolation. The final suite contains 27 test methods.
+
+The final source/test blob identities in Section 47.1 supersede their initial creation blobs. The initial commits `d06145e3e2e51f104ab3371e3bf949d4bc3259e1` and `9d5f6ce6ad92626f6e476bc627f47ecd2c2c0769` remain in branch history as the original creation commits.
+
+The refinements do not add a production integration path. A versioned token rule cannot be constructed without requiring authoritative form-revision context; a non-exhaustive observed-token match can be reported only at the narrower observed-token scope. Test execution remains pending.
