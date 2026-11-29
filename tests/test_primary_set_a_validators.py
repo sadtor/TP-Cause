@@ -4,6 +4,8 @@ import unittest
 from tp_cause.primary_set_a_validators import (
     PRIMARY_SET_A,
     USPS_PUBLICATION_28_CODES,
+    USPS_REFERENCE_URL,
+    USPS_REFERENCE_SNAPSHOT_DATE,
     VALIDATOR_REGISTRY,
     ValidatorReadinessError,
     export_production_validators,
@@ -90,6 +92,18 @@ class ExactRawTokenTests(unittest.TestCase):
         self.assertTrue(validator("SHORELINE/BANK/MARSH CROSSING"))
         self.assertFalse(validator("SHORELINE;BANK;MARSH CROSSING"))
 
+    def test_form_only_commodity_choices_are_not_accepted(self):
+        validator = VALIDATOR_REGISTRY["COMMODITY_RELEASED_TYPE"].validator
+        self.assertTrue(validator("NATURAL GAS"))
+        self.assertFalse(validator("PROPANE GAS"))
+        self.assertFalse(validator("SYNTHETIC GAS"))
+
+    def test_no_unicode_normalization_or_punctuation_repair_occurs(self):
+        validator = VALIDATOR_REGISTRY["CLASS_LOCATION_TYPE"].validator
+        self.assertTrue(validator("CLASS 1 LOCATION"))
+        self.assertFalse(validator("CLASS 1 LOCATIO\\u0301N"))
+        self.assertFalse(validator("CLASS 1-LOCATION"))
+
     def test_form_only_tokens_are_not_accepted(self):
         for field in ("BRIDGE_TYPE", "WATER_TYPE"):
             with self.subTest(field=field):
@@ -160,6 +174,11 @@ class PostalCodeTests(unittest.TestCase):
             for code in USPS_PUBLICATION_28_CODES:
                 with self.subTest(field=field, code=code):
                     self.assertTrue(validator(code))
+
+    def test_postal_reference_source_snapshot_and_scope_are_recorded(self):
+        self.assertEqual(USPS_REFERENCE_URL,
+                         "https://pe.usps.com/text/pub28/pub28apb.htm")
+        self.assertEqual(USPS_REFERENCE_SNAPSHOT_DATE, "2026-11-29")
 
     def test_postal_reference_rejects_lowercase_arbitrary_and_excluded_codes(self):
         rejected = ("ca", "ZZ", "FM", "MH", "PW", "AA", "AE", "AP", " CA", "CA ")
