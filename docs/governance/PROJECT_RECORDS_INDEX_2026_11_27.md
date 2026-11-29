@@ -848,3 +848,44 @@ The recommended next bounded gate is an evidence-to-rule planning stage for all 
 The proposal is for evidence synthesis and implementation planning only. It does not include production validator code, validator tests, real archive access, post-2017 incident-row inspection, MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training. No Stage 5 file is authorized or created by this record.
 
 Reviewer #2 should review the proposed evidence classification and readiness criteria before the Owner authorizes any Stage 5 artifact or implementation work. G01 Overall and G04 Overall remain **UNRESOLVED**; downstream ML execution remains **NOT AUTHORIZED / STOPPED**. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`; no merge.
+
+
+
+## 30. Stage 5 — Primary Set A Validator Evidence & Implementation Planning (2026-11-29)
+
+**Direct Owner authorization:** The Owner directly authorized Stage 5 documentation/design work on `feat/layer2-mdm-builder-v1`, from starting HEAD `1a2f56b1dc059f2b63dc102d70c7a221e86da02e`. Locked `main` remains `534177f7f52895523743399eea30b40f403ad426`; no merge is authorized.
+
+**Stage 5 planning artifact:** `docs/layer2/PRIMARY_SET_A_VALIDATOR_STAGE5_PLAN_v1_0.md`  
+**Artifact Git blob:** `2248030be674f73de793258f55a270806d700f16`  
+**Artifact creation commit:** `af871c62301e50f481580be858f5de3b59e32978`
+
+### 30.1 Scope and evidence provenance
+
+The Stage 5 plan covers all 33 owner-locked Primary Set A fields and is based only on previously reviewed/recorded evidence: the PHMSA F 7100.2 Rev. 9/2023 annotated PDF, sampled 2011/2014/2020/2022/Rev. 9/2023 forms, Stage 3 Train-only aggregate observations for 2010–2017, and existing Layer 1/Layer 2 governance records. No new incident-row or raw archive access was performed for this planning artifact.
+
+The artifact contains all five authorized sections:
+1. Field-by-field evidence ledger with form evidence, Stage 3 Train observations, historical crosswalk evidence, temporal coverage, and explicit limits.
+2. Three-tier candidate rule matrix: Tier 1 exact serialized-token/enum candidates; Tier 2 lexical/structural-format candidates; Tier 3 blocked items.
+3. Per-field readiness classification across all 33 fields.
+4. Historical compatibility matrix with sampled form changes and post-2017 extensions explicitly tagged as unverified export compatibility.
+5. Unresolved evidence register with leakage-safe resolution options.
+
+### 30.2 Three-tier disposition
+
+- **Tier 1 — 22 exact-token/enum candidates:** candidate-only raw-token checks; literal outer quote characters on comma-containing Train tokens are preserved. Train-observed subsets and form-only options are not treated as exhaustive production allowlists. Checkbox blanks are not converted to NO.
+- **Tier 2 — 7 lexical/structural candidates:** candidate ASCII numeric lexical grammar without Train-derived bounds; literal `UNKNOWN` exception only for `WATER_DEPTH`; authoritative, versioned two-letter postal-code reference required for state abbreviations; printable nonblank free-text check for `OFFSHORE_COUNTY_NAME`.
+- **Tier 3 — 4 blocked fields:** `CROSSING_100_FEET`; `RAILROAD_TYPE` and `ROAD_TYPE` multi-select serialization; and `OFF_ACCIDENT_ORIGIN` exact PDF overlay-to-column mapping. The plan records source-documentary/controlled-example resolution options and safe interim handling without delimiter or mapping guesses.
+
+### 30.3 Readiness and limits
+
+The plan classifies 29 fields as design candidates with explicit limitations and four fields as blocked pending evidence. **Production-ready validators remain 0/33.** Design-candidate status does not authorize implementation or production enforcement.
+
+Historical form snapshots are not treated as a year-by-year census; no exact portal deployment dates, report-type-specific export behavior, or unverified post-2017 serialized tokens are asserted. Train extrema are not numeric bounds. Aggregate counts do not establish row-wise gates or field mappings.
+
+### 30.4 Authorization boundary and review handoff
+
+This Stage 5 pass is documentation/design only. No production validator code, Python tests, real PHMSA archive access, Layer 1 data-output access, real-data MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was performed or authorized. No changes to `src/tp_cause/mdm_builder.py` or other production source files were made.
+
+G01 Overall and G04 Overall remain **UNRESOLVED**. Downstream ML work remains **NOT AUTHORIZED / STOPPED**. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`; no merge.
+
+**Disposition:** STAGE 5 DOCUMENTATION / DESIGN PLAN COMPLETE — SUBMITTED FOR REVIEWER #2 READ-ONLY REVIEW. Production validator readiness remains **0/33**.
