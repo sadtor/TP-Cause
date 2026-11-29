@@ -1500,3 +1500,73 @@ This closure changes only this governance index. The Stage 6C-1 assessment, vali
 No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**.
 
 Stage 6C-2 is not authorized by this closure. Any field promotion, validator implementation, Tier 3 interface alternative, builder amendment, production integration, or real-data MDM consideration requires a separate explicit Owner authorization after the proposed scope has been reviewed.
+
+
+## 41. Stage 6C-2 — Bounded Six-Field Tier 1 Promotion, Synthetic Tests & Promotion Ledger (2026-11-29)
+
+**Direct Owner authorization:** The Owner accepted the Stage 6C-1 closure at fd6fc958fdde6a4c3be4da1003e775c291c96b51 and authorized Stage 6C-2 from that feature-branch HEAD, with main locked at 534177f7f52895523743399eea30b40f403ad426 and no merge. Scope was limited to the validator module, its synthetic test file, the new Stage 6C-2 promotion ledger, and this governance index.
+
+### 41.1 Authorized field promotion and resulting readiness
+
+Only these six Tier 1 fields were promoted to READY_FOR_IMPLEMENTATION by exact Train-observed raw-token matching:
+
+- FEDERAL: YES, NO
+- LOCATION_TYPE: OPERATOR-CONTROLLED PROPERTY; PIPELINE RIGHT-OF-WAY
+- CROSSING: YES, NO
+- PIPE_FACILITY_TYPE: INTERSTATE, INTRASTATE
+- CLASS_LOCATION_TYPE: CLASS 1 LOCATION; CLASS 2 LOCATION; CLASS 3 LOCATION; CLASS 4 LOCATION
+- PRESSURE_RESTRICTION_IND: YES, NO
+
+The implementation does not trim, case-convert, remove quotes, normalize punctuation, or promote form-only choices. Dependency/evidence metadata retain the non-exhaustiveness and historical-continuity caveats. A non-match is not a definitive invalidity finding; no temporal applicability is claimed.
+
+The registry readiness is exactly:
+
+| Readiness | Field count |
+|---|---:|
+| READY_FOR_IMPLEMENTATION | 13 |
+| DESIGN_CANDIDATE | 16 |
+| BLOCKED | 4 |
+| EXCLUDED | 0 |
+
+The 16 remaining candidates include BRIDGE_TYPE and WATER_TYPE, which remain candidates because form-only CASED is not established as an export token. The four blocked fields remain CROSSING_100_FEET, RAILROAD_TYPE, ROAD_TYPE, and OFF_ACCIDENT_ORIGIN, each with validator=None.
+
+### 41.2 Artifact identities and implementation record
+
+| Artifact | Commit / blob identity |
+|---|---|
+| Authorized base | fd6fc958fdde6a4c3be4da1003e775c291c96b51 |
+| Validator source commit | 403c6480a9541b62b1ee7beb297f9a4b3f84bf43 |
+| src/tp_cause/primary_set_a_validators.py blob | 978a89f962f4065f3d46f97cb8b08e8bc63e9297 |
+| Synthetic test commit | afa9ff7ed4974019977d0f31d4476b0f496e9c71 |
+| tests/test_primary_set_a_validators.py blob | 990f1c2b09c02534c1a0af44e56315f7ff9eb62f |
+| Promotion ledger commit | 7d494cebad2eac15c90f50b082a02f89228b694e |
+| docs/layer2/PRIMARY_SET_A_STAGE6C2_PROMOTION_LEDGER_v1_0.md blob | ece7951ef5bed2ac1a22ec71c23ce92476f9ca8e |
+| Pre-update governance-index blob | 2b41d1130c1c74b8b35eec55144b9a44a7a983ed |
+
+The source module pins the exact 13-field READY set and asserts the 13/16/4/0 readiness counts. The production export function remains fail-closed and raises ValidatorReadinessError while any field is not READY or lacks a validator. The test module preserves repository-root unittest discovery portability without externally setting PYTHONPATH=src and adds synthetic positive/negative coverage for every accepted token across the six promoted fields, including case, leading/trailing/internal whitespace, punctuation, non-string inputs, and the complete CLASS_LOCATION_TYPE LOCATION suffix.
+
+### 41.3 Synthetic test command — Owner execution pending
+
+The exact command for Owner execution from the repository root in Termux is:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "test_primary_set_a_validators.py" -v
+```
+
+**Execution status at this commit: PENDING.** Reviewer #1 did not execute the command; no test-pass result is claimed. Owner-supplied test output and Reviewer #2's read-only source-audit result should be recorded in a subsequent governance closure.
+
+### 41.4 Protected baselines and continuing prohibitions
+
+The following protected files were independently fetched from the feature branch and their blobs match the Owner-specified baselines:
+
+| Protected file | Verified blob |
+|---|---|
+| src/tp_cause/mdm_builder.py | cb5235350828df26f2ba866429cb9e936156467b |
+| docs/layer2/PRIMARY_SET_A_VALIDATOR_STAGE5_PLAN_v1_0.md | 2248030be674f73de793258f55a270806d700f16 |
+| docs/layer2/PRIMARY_SET_A_VALIDATOR_CONTRACT_v1_0.md | c71050d9d4bb252648bdc30ba987b5c9b35662eb |
+| docs/layer2/PRIMARY_SET_A_VALIDATOR_PROMOTION_LEDGER_v1_0.md | 6fb1f312909a7b394249d9b1d716f115c4a221be |
+| docs/layer2/PRIMARY_SET_A_STAGE6C1_READINESS_ASSESSMENT_v1_0.md | 8ce67129d10caaa3f737ce311e446001a66b6b26 |
+
+No validators are activated in build_from_archive(); no real PHMSA archive, incident TXT, Layer 1 output, or untracked ZIP was accessed; no real-data MDM was materialized. No merge or change to main occurred. Preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and training remain NOT AUTHORIZED / STOPPED. G01 Overall and G04 Overall remain UNRESOLVED.
+
+Stage 6C-2 is submitted for Owner synthetic execution and Reviewer #2 read-only source audit. Its bounded READY status does not authorize production export, strict MDM integration, or downstream ML.
