@@ -101,7 +101,7 @@ class ExactRawTokenTests(unittest.TestCase):
     def test_no_unicode_normalization_or_punctuation_repair_occurs(self):
         validator = VALIDATOR_REGISTRY["CLASS_LOCATION_TYPE"].validator
         self.assertTrue(validator("CLASS 1 LOCATION"))
-        self.assertFalse(validator("CLASS 1 LOCATIO\\u0301N"))
+        self.assertFalse(validator("CLASS 1 LOCATIO\u0301N"))
         self.assertFalse(validator("CLASS 1-LOCATION"))
 
     def test_form_only_tokens_are_not_accepted(self):
