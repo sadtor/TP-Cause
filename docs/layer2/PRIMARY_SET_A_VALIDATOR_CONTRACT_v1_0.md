@@ -32,7 +32,7 @@ The following decisions are normative for any later implementation proposal:
 2. **Closed readiness vocabulary:** exactly `READY_FOR_IMPLEMENTATION`, `DESIGN_CANDIDATE`, `BLOCKED`, and `EXCLUDED`. No synonyms or extra readiness states are permitted. Current counts are 0 READY, 29 DESIGN_CANDIDATE, 4 BLOCKED, and 0 EXCLUDED.
 3. **Versioned token domains:** preserve exact raw serialization, including literal outer double quotes emitted under `QUOTE_NONE`. Maintain provenance for each candidate token and revision. Do not invent effective dates.
 4. **Missingness:** retain the existing four states: `OBSERVED_VALID`, `STRUCTURAL_NOT_APPLICABLE`, `ELIGIBLE_BUT_BLANK`, and `INVALID_OR_OUT_OF_DOMAIN`. Preserve `ELIGIBLE_BUT_BLANK`; never map checkbox blanks to `NO`; preserve `WATER_DEPTH=UNKNOWN` as a distinct nonblank literal. No new structural N/A rules are introduced.
-5. **Tier 3:** `CROSSING_100_FEET`, `RAILROAD_TYPE`, `ROAD_TYPE`, and `OFF_ACCIDENT_ORIGIN` remain `BLOCKED` pending authoritative evidence. No speculative delimiter parsing or field mapping is permitted. Strict real-data MDM materialization remains blocked while any in-scope Primary Set A field is `BLOCKED), unless a separate, explicit Owner decision authorizes a defined alternative disposition.
+5. **Tier 3:** `CROSSING_100_FEET`, `RAILROAD_TYPE`, `ROAD_TYPE`, and `OFF_ACCIDENT_ORIGIN` remain `BLOCKED` pending authoritative evidence. No speculative delimiter parsing or field mapping is permitted. Strict real-data MDM materialization remains blocked while any in-scope Primary Set A field is `BLOCKED`, unless a separate, explicit Owner decision authorizes a defined alternative disposition.
 6. **Postal-code reference:** use USPS Publication 28, Postal Explorer, Appendix B, “Two-Letter State and Possession Abbreviations,” as the authoritative candidate reference. The approved TP-Cause jurisdiction scope is the 50 U.S. states, District of Columbia, and the five USPS-listed U.S. territories: American Samoa, Guam, Northern Mariana Islands, Puerto Rico, and U.S. Virgin Islands. Do not include the freely associated states Federated States of Micronesia, Marshall Islands, or Palau, even though USPS Appendix B lists their address abbreviations. Do not include military mail codes AA, AE, or AP. The 56-code reference is enumerated in Section 6. This is a jurisdiction-scope decision, not a claim that every code is historically valid for every incident year or geography.
 
 ## 3. Closed readiness vocabulary and field status model
@@ -98,7 +98,7 @@ The existing MDM builder defines these states:
 
 A blank is handled before a field validator. Structural N/A requires explicit approved evidence and the existing explicit structural-NA mechanism; this contract adds no field-specific structural N/A mapping. A nonblank value with no approved validator cannot be declared `OBSERVED_VALID`.
 
-For the four checkbox fields (`BRIDGE_CROSSING_IND`, `RAILROAD_CROSSING_IND`, `ROAD_CROSSING_IND`, `WATER_CROSSING_IND)), the only Train-observed nonblank token is `YES`. Blank remains `ELIGIBLE_BUT_BLANK`; it is never converted to `NO`. No `NO` token is authorized for these checkbox fields by the current evidence.
+For the four checkbox fields (`BRIDGE_CROSSING_IND`, `RAILROAD_CROSSING_IND`, `ROAD_CROSSING_IND`, `WATER_CROSSING_IND`), the only Train-observed nonblank token is `YES`. Blank remains `ELIGIBLE_BUT_BLANK`; it is never converted to `NO`. No `NO` token is authorized for these checkbox fields by the current evidence.
 
 For `WATER_DEPTH`, exact `UNKNOWN` is a distinct, nonblank lexical exception. It is not null, blank, zero, a general sentinel, or transferable to another numeric field.
 
@@ -288,7 +288,7 @@ The following are prohibited in any later implementation unless a separate Owner
 - Layer 1 data-output access;
 - real-data MDM materialization;
 - preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training;
-- changes to `main), pull requests, or merges;
+- changes to `main`,  pull requests, or merges;
 - changes to untracked ZIP archives, repository symlinks, or other files.
 
 **Gate status:** G01 Overall = **UNRESOLVED**; G04 Overall = **UNRESOLVED**. Production validators = **0/33**. Stage 6B = **NOT AUTHORIZED**. Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`; no merge.

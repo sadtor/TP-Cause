@@ -933,7 +933,7 @@ The contract records all seven Owner policy decisions:
 1. Stage 5 closure without changing the Stage 5 plan.
 2. Uniform numeric lexical grammar for `MOP_PSIG`, `PIR_RADIUS`, `OFF_WATER_DEPTH`, and `WATER_DEPTH`: unsigned ASCII digits with an optional decimal point and at least one digit on each side; exact `UNKNOWN` only for `WATER_DEPTH`; no signs, exponent, commas, separators, whitespace, bounds, or precision caps. The contract explicitly uses ASCII-equivalent `[0-9]` because Python's default `\d` is Unicode-aware.
 3. Closed readiness vocabulary: `READY_FOR_IMPLEMENTATION`, `DESIGN_CANDIDATE`, `BLOCKED`, `EXCLUDED`; rule/dependency/evidence attributes are separate.
-4. Versioned, evidence-backed raw-token domains; literal outer quotes retained under `QUOTE_NONE); current value-only `Callable[[object], bool]` cannot enforce year/revision-conditioned rules. Provenance-tagged exported-token union is limited to tokens evidenced as actual export observations; form-only choices are not promoted. True temporal validation is deferred until separately authorized row-context interface design.
+4. Versioned, evidence-backed raw-token domains; literal outer quotes retained under `QUOTE_NONE`; current value-only `Callable[[object], bool]` cannot enforce year/revision-conditioned rules. Provenance-tagged exported-token union is limited to tokens evidenced as actual export observations; form-only choices are not promoted. True temporal validation is deferred until separately authorized row-context interface design.
 5. Existing four-state missingness retained; checkbox blanks are not NO; `WATER_DEPTH=UNKNOWN` remains a distinct nonblank literal; no new structural N/A rule.
 6. Four Tier 3 fields remain `BLOCKED`; no speculative multi-select delimiter or `OFF_ACCIDENT_ORIGIN` mapping; strict real-data MDM remains blocked while any in-scope field is BLOCKED unless separately approved by explicit Owner decision.
 7. USPS Publication 28 Appendix B selected for two-letter postal codes, scoped to 50 states + DC + five USPS-listed U.S. territories (56 codes). Freely associated states FM/MH/PW and military mail codes AA/AE/AP are excluded. The current USPS reference does not establish historical PHMSA export applicability.
@@ -952,11 +952,11 @@ It records the existing builder behavior that whitespace-only strings are curren
 
 **Explicitly not authorized or performed:**
 - Stage 6B validator implementation or Python test creation/execution.
-- Any modification to `src/tp_cause/mdm_builder.py).
-- Any modification to `docs/layer2/PRIMARY_SET_A_VALIDATOR_STAGE5_PLAN_v1_0.md).
+- Any modification to `src/tp_cause/mdm_builder.py`;
+- Any modification to `docs/layer2/PRIMARY_SET_A_VALIDATOR_STAGE5_PLAN_v1_0.md`;
 - Real PHMSA archive or incident TXT access; Layer 1 data-output access; real-data MDM materialization.
 - Preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training.
-- Changes to `main), pull requests, merges, untracked ZIP archives, repository symlinks, or any other files.
+- Changes to `main`, pull requests, merges, untracked ZIP archives, repository symlinks, or any other files.
 
 **Gate status:** G01 Overall and G04 Overall remain **UNRESOLVED**. Stage 6B remains **NOT AUTHORIZED**. Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`.
 
