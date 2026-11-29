@@ -1570,3 +1570,69 @@ The following protected files were independently fetched from the feature branch
 No validators are activated in build_from_archive(); no real PHMSA archive, incident TXT, Layer 1 output, or untracked ZIP was accessed; no real-data MDM was materialized. No merge or change to main occurred. Preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and training remain NOT AUTHORIZED / STOPPED. G01 Overall and G04 Overall remain UNRESOLVED.
 
 Stage 6C-2 is submitted for Owner synthetic execution and Reviewer #2 read-only source audit. Its bounded READY status does not authorize production export, strict MDM integration, or downstream ML.
+
+## 42. Stage 6C-2 Formal Closure — Six-Field Tier 1 Promotion and Reviewer #2 PASS (2026-11-29)
+
+**Direct Owner authorization:** The Owner authorized this single documentation-only update to this governance index on `feat/layer2-mdm-builder-v1`, from feature-branch HEAD `160ef453794a9cfcaa77f94734010b1a41cbe789`, with locked `main` unchanged at `534177f7f52895523743399eea30b40f403ad426` and no merge. Only this index is modified.
+
+### 42.1 Audited implementation and pre-closure artifact identities
+
+| Artifact | Identity |
+|---|---|
+| Reviewer #2 audited commit | `160ef453794a9cfcaa77f94734010b1a41cbe789` |
+| Branch | `feat/layer2-mdm-builder-v1` |
+| `src/tp_cause/primary_set_a_validators.py` | `978a89f962f4065f3d46f97cb8b08e8bc63e9297` |
+| `tests/test_primary_set_a_validators.py` | `46d77d500482b16612a363978148ad9b1042916f` |
+| `docs/layer2/PRIMARY_SET_A_STAGE6C2_PROMOTION_LEDGER_v1_0.md` | `ece7951ef5bed2ac1a22ec71c23ce92476f9ca8e` |
+| Pre-closure governance-index blob | `2bc279d6bafe3a40e7b7bbd7c3f4e292b5eeeb74` |
+
+### 42.2 Transparent synthetic-test remediation history
+
+The Owner reports that the first Stage 6C-2 test run at commit `2892fabe3a8f8a6de0f210e8b1e3c2737386e5a5`, using test blob `990f1c2b09c02534c1a0af44e56315f7ff9eb62f`, completed with **34/35 passing and one failure**. The sole failure was a dependency-wording assertion that expected the word “historical” in the `dependency` metadata field, although the historical-continuity caveat is recorded separately in `evidence_status`. This was a test assertion/metadata-field mismatch, not evidence of a production-validator defect.
+
+The separately authorized remediation was a **single-file, tests-only patch** at commit `160ef453794a9cfcaa77f94734010b1a41cbe789`, replacing that assertion with checks for the actual dependency text (`2010–2017` and `PHMSA revisions`). The resulting test blob is `46d77d500482b16612a363978148ad9b1042916f`. No validator source, promotion ledger, or other implementation/contract file changed in that remediation.
+
+**Final Owner-reported Termux verification:** At commit `160ef453794a9cfcaa77f94734010b1a41cbe789`, the Owner ran the exact command below from the repository root, without externally setting `PYTHONPATH=src`:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "test_primary_set_a_validators.py" -v
+```
+
+**Result reported by Owner: 35 tests run; 35 passed; 0 failures; 0 errors; 0.030 seconds.** This is recorded as Owner-reported Termux synthetic verification. Reviewer #1 did not execute the command or inspect the Owner's Termux filesystem.
+
+The Owner additionally reports that all five protected baseline blobs remained unchanged (`cb523535`, `2248030b`, `c71050d9`, `6fb1f312`, and `8ce67129`) and all three untracked ZIP archives remained untouched: `incident_gas_transmission_gathering_jan2010_present.zip`, `tp_cause_audit_batch1.zip`, and `tp_cause_audit_batch2_ABC_v2.zip`. These are Owner-reported local-state facts; Reviewer #1 does not claim independent access to those archives.
+
+### 42.3 Reviewer #2 read-only source-audit disposition
+
+**Reviewer #2 verdict (Owner-reported):**
+
+> PASS — STAGE 6C-2 SIX-FIELD TIER 1 PROMOTION, SYNTHETIC TESTS, PROMOTION LEDGER & GOVERNANCE INDEX CONFORM TO STAGE 6A/6C-1 CONTRACTS AND OWNER POLICY DECISIONS.
+
+The Owner reports **zero blocking defects**. Reviewer #1 records this as Reviewer #2's reported read-only source-audit finding and does not claim to have independently performed Reviewer #2's audit.
+
+Reviewer #2 supplied one non-blocking documentation note: preserve the initial `2892fabe` 34/35 result and the subsequent single-file tests-only remediation at `160ef453` leading to 35/35. This Section 42 records that sequence explicitly in §42.2; no further code or test change is implied.
+
+### 42.4 Formal Stage 6C-2 closure and preserved readiness
+
+**Formal disposition: STAGE 6C-2 CLOSED — REVIEWER #2 PASS ACCEPTED; ZERO BLOCKING DEFECTS; OWNER-REPORTED TERMUX SYNTHETIC TESTS 35/35 PASS.**
+
+The registry readiness remains exactly:
+
+| Readiness | Field count |
+|---|---:|
+| `READY_FOR_IMPLEMENTATION` | 13 |
+| `DESIGN_CANDIDATE` | 16 |
+| `BLOCKED` | 4 |
+| `EXCLUDED` | 0 |
+
+The six-field Stage 6C-2 promotion remains limited to `FEDERAL`, `LOCATION_TYPE`, `CROSSING`, `PIPE_FACILITY_TYPE`, `CLASS_LOCATION_TYPE`, and `PRESSURE_RESTRICTION_IND`, using exact Train-observed raw tokens and the recorded non-exhaustiveness/historical-continuity caveats. The other 16 fields remain DESIGN_CANDIDATE; the four Tier 3 fields remain BLOCKED.
+
+**Production-ready validators remain 13/33.** The `export_production_validators()` function remains fail-closed because 20 fields are not READY. The Stage 6C-2 promotion and synthetic test results do not authorize production export, validator activation in `mdm_builder.py`, strict MDM integration, or real-data MDM materialization.
+
+### 42.5 Boundaries and next-gate status
+
+This closure changes only this governance index. The validator module, synthetic tests, Stage 6C-2 promotion ledger, `mdm_builder.py`, Stage 5 plan, Stage 6A contract, Stage 6B-2A promotion ledger, and Stage 6C-1 assessment are not modified by this closure. No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP was accessed. No real-data MDM was materialized. No merge or change to `main` occurred.
+
+No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. Any subsequent gate to address the 16 DESIGN_CANDIDATE and four BLOCKED fields, production integration, or real-data MDM consideration requires separate evidence review and explicit future Owner authorization.
+
+**Stage 6C-2 disposition:** formally closed on the basis of the Owner-reported 35/35 synthetic test run and Reviewer #2's reported read-only PASS. Stage 6D-1 is not authorized by this closure; the proposed scope is presented separately in the Reviewer #1 completion report for Owner and Reviewer #2 review.
