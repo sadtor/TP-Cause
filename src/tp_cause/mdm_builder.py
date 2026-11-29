@@ -647,6 +647,52 @@ def build_from_rows(
     return MDMBuildResult(artifacts, len(materialized_rows), len(columns), partitions, final_hashes, dict(source_identity))
 
 
+
+@dataclass(frozen=True)
+class MDMBuilderValidationIntegrationResult:
+    """Opt-in synthetic integration result; validation sidecars stay outside MDM artifacts."""
+    build_result: MDMBuildResult
+    validation_results: tuple[object, ...]
+
+
+def build_from_rows_with_validation_adapter(
+    rows: Iterable[Mapping[str, object]],
+    *,
+    row_contexts: Sequence[object],
+    validation_rule_registry: Mapping[str, object],
+    **build_kwargs: object,
+) -> MDMBuilderValidationIntegrationResult:
+    """Explicit opt-in synthetic integration; the legacy builder API is untouched.
+
+    This wrapper delegates the ordinary MDM build and separately returns one
+    immutable adapter result per input row. It performs no filesystem, archive,
+    network, or PHMSA access. Context is supplied per row and never inferred.
+    """
+    from .mdm_validation_adapter_prototype import adapt_synthetic_row
+    from .tristate_validation_prototype import SourceRowContext
+
+    if isinstance(row_contexts, (str, bytes)) or not isinstance(row_contexts, Sequence):
+        raise MDMBuilderError("row_contexts must be an explicit per-row sequence")
+    materialized_rows = []
+    for index, row in enumerate(rows, start=1):
+        if not isinstance(row, Mapping):
+            raise RowIntegrityError(f"synthetic integration row {index} must be a mapping")
+        materialized_rows.append(dict(row))
+    if len(row_contexts) != len(materialized_rows):
+        raise RowIntegrityError(
+            "row_contexts length must exactly match the number of materialized rows"
+        )
+    for context in row_contexts:
+        if context is not None and not isinstance(context, SourceRowContext):
+            # The adapter receives the original invalid value and fails closed.
+            continue
+    base_result = build_from_rows(materialized_rows, **build_kwargs)
+    adapter_results = tuple(
+        adapt_synthetic_row(row, context, validation_rule_registry)
+        for row, context in zip(materialized_rows, row_contexts)
+    )
+    return MDMBuilderValidationIntegrationResult(base_result, adapter_results)
+
 def build_from_archive(
     archive_path: str,
     *,
