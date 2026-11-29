@@ -73,6 +73,8 @@ class ContextDatum:
     def __post_init__(self) -> None:
         if not isinstance(self.status, KnowledgeStatus):
             raise TypeError("status must be a KnowledgeStatus")
+        if self.value is not None and not isinstance(self.value, (str, int, float, bool)):
+            raise TypeError("context values must be immutable scalar metadata")
         if not isinstance(self.evidence_refs, tuple):
             raise TypeError("evidence_refs must be an immutable tuple")
         if any(not isinstance(item, str) or not item for item in self.evidence_refs):
@@ -162,6 +164,10 @@ class ValidationRule:
             raise ValueError("required_context contains an unknown context dimension")
         if self.allowed_form_revisions and "form_revision" not in self.required_context:
             raise ValueError("allowed_form_revisions requires form_revision context")
+        if self.scope == ValidationScope.VERSIONED_TOKEN_DOMAIN and "form_revision" not in self.required_context:
+            raise ValueError("VERSIONED_TOKEN_DOMAIN requires authoritative form_revision context")
+        if self.scope == ValidationScope.CONDITIONAL_APPLICABILITY and not self.required_context:
+            raise ValueError("CONDITIONAL_APPLICABILITY requires explicit context dimensions")
         if self.exhaustive and not self.accepted_values:
             raise ValueError("an exhaustive domain must declare accepted_values")
 
@@ -333,6 +339,15 @@ def project_to_missingness(result: ValidationResult) -> MissingnessState:
         "tri-state outcomes require a separate validation-status dimension; "
         "no four-state missingness projection is implemented"
     )
+
+
+def reject_validation_metadata_as_feature(value: object) -> object:
+    """Prevent validation outcomes/results from being inserted as predictive features."""
+    if isinstance(value, (Outcome, ValidationResult)):
+        raise PrototypeNotProductionReady(
+            "tri-state validation metadata is audit context, never a predictive feature"
+        )
+    return value
 
 
 def export_production_validators() -> None:
