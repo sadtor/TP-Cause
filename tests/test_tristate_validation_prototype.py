@@ -27,6 +27,7 @@ from tp_cause.tristate_validation_prototype import (  # noqa: E402
     evaluate_domain,
     export_production_validators,
     project_to_missingness,
+    reject_validation_metadata_as_feature,
     require_resolved,
 )
 
@@ -60,7 +61,7 @@ def rule(*, exhaustive=True, required_context=(), revisions=(),
         rule_id="SYNTHETIC.TEST.DOMAIN",
         rule_version="1.0",
         field_name="SYNTHETIC_FIELD",
-        scope=ValidationScope.VERSIONED_TOKEN_DOMAIN,
+        scope=(ValidationScope.VERSIONED_TOKEN_DOMAIN if required_context else ValidationScope.OBSERVED_TOKEN_MATCH),
         accepted_values=tuple(accepted),
         exhaustive=exhaustive,
         evidence_refs=tuple(evidence),
@@ -154,6 +155,10 @@ class TestTriStatePrototype(unittest.TestCase):
         with self.assertRaises(FrozenInstanceError):
             item.value = 2021
 
+    def test_context_rejects_mutable_values(self):
+        with self.assertRaises(TypeError):
+            ContextDatum(value=["mutable"], status=KnowledgeStatus.KNOWN)
+
     def test_context_fingerprint_changes_when_context_changes(self):
         first = context()
         second = context(received="2020-02-02")
@@ -205,6 +210,28 @@ class TestTriStatePrototype(unittest.TestCase):
         result = evaluate_domain("B", rule(exhaustive=False))
         with self.assertRaises(UnresolvedResultError):
             require_resolved(result)
+
+    def test_validation_metadata_cannot_be_a_predictive_feature(self):
+        unresolved = evaluate_domain("B", rule(exhaustive=False))
+        with self.assertRaises(PrototypeNotProductionReady):
+            reject_validation_metadata_as_feature(unresolved)
+        with self.assertRaises(PrototypeNotProductionReady):
+            reject_validation_metadata_as_feature(Outcome.UNRESOLVED)
+
+    def test_ordinary_scalar_is_not_rejected_as_validation_metadata(self):
+        self.assertEqual(reject_validation_metadata_as_feature("ordinary feature"), "ordinary feature")
+
+    def test_versioned_rule_requires_form_revision_context_at_construction(self):
+        with self.assertRaises(ValueError):
+            ValidationRule(
+                rule_id="SYNTHETIC.BAD.VERSIONED",
+                rule_version="1",
+                field_name="SYNTHETIC_FIELD",
+                scope=ValidationScope.VERSIONED_TOKEN_DOMAIN,
+                accepted_values=("A",),
+                exhaustive=False,
+                evidence_refs=("evidence:test",),
+            )
 
     def test_prototype_production_export_always_fails_closed(self):
         with self.assertRaises(PrototypeNotProductionReady):
