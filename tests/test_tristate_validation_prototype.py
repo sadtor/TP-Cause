@@ -218,6 +218,36 @@ class TestTriStatePrototype(unittest.TestCase):
         with self.assertRaises(PrototypeNotProductionReady):
             reject_validation_metadata_as_feature(Outcome.UNRESOLVED)
 
+
+    def test_wrong_context_type_fails_closed(self):
+        result = evaluate_domain("A", rule(required_context=("form_revision",)), {"form_revision": "Rev 3/2022"})
+        self.assertEqual(result.outcome, Outcome.UNRESOLVED)
+        self.assertEqual(result.reason_code, ReasonCode.CONTEXT_MISSING)
+
+    def test_opaque_preservation_is_always_field_blocked(self):
+        opaque = ValidationRule(
+            rule_id="SYNTHETIC.OPAQUE", rule_version="1",
+            field_name="SYNTHETIC_FIELD",
+            scope=ValidationScope.OPAQUE_PRESERVATION,
+            accepted_values=("A",), exhaustive=False,
+            evidence_refs=("evidence:opaque",),
+        )
+        result = evaluate_domain("A", opaque)
+        self.assertEqual(result.outcome, Outcome.UNRESOLVED)
+        self.assertEqual(result.reason_code, ReasonCode.FIELD_BLOCKED)
+
+    def test_all_validation_and_context_metadata_types_are_rejected_as_features(self):
+        ctx = context()
+        values = (
+            Outcome.VALID, evaluate_domain("A", rule()), ReasonCode.FIELD_BLOCKED,
+            KnowledgeStatus.KNOWN, ValidationScope.OPAQUE_PRESERVATION,
+            datum("x", KnowledgeStatus.KNOWN), ctx,
+        )
+        for value in values:
+            with self.subTest(value_type=type(value).__name__):
+                with self.assertRaises(PrototypeNotProductionReady):
+                    reject_validation_metadata_as_feature(value)
+
     def test_ordinary_scalar_is_not_rejected_as_validation_metadata(self):
         self.assertEqual(reject_validation_metadata_as_feature("ordinary feature"), "ordinary feature")
 
