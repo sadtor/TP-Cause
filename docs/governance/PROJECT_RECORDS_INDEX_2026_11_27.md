@@ -1247,12 +1247,12 @@ This update changes only this governance index. No Python source or tests, MDM b
 | File | Change | Blob |
 |---|---|---|
 | `src/tp_cause/primary_set_a_validators.py` | Seven bounded Tier 2 readiness promotions and form-only metadata additions | `8d11b39aeaaa8bb0f11be96c7fa40ae4f87dfb3c` |
-| `tests/test_primary_set_a_validators.py` | Repository-root import portability, readiness/form-only assertions, and lexical edge-case tests | `4f0d1de5eec602a3fbbe3b4d052f2834f8a86cc2` |
+| `tests/test_primary_set_a_validators.py` | Repository-root import portability, readiness/form-only assertions, and lexical edge-case tests | `e540153af45a598a6925b9dd8aa81fb48c1dc318` |
 | `docs/governance/PROJECT_RECORDS_INDEX_2026_11_27.md` | This Stage 6B-2B implementation record | Updated in the present documentation commit |
 
 Implementation commits:
 - Registry/source: `4f0bdfa9afb6833bc28d88d5f0f8b3e41523548c`
-- Synthetic tests: `c2ad4ba2853ece4d2dd7ac23d52a16af27d732ab`
+- Synthetic tests: `13ca71ef765cd6ddb861068400a3443bb18c05dc` (final test-file revision; follows the initial test commit `c2ad4ba2853ece4d2dd7ac23d52a16af27d732ab`)
 
 The authorized scope contains exactly these three files. The Stage 6B-2A closure at `4f4c7f40405b89164f43a87162ee37e6101b4a10` is the parent baseline.
 
@@ -1290,7 +1290,7 @@ Non-accepted form-only metadata was added symmetrically for:
 - `OCS_TYPE`: Rev. 9/2023 OCS choices (Alaska, Atlantic, Gulf of Mexico, Pacific) and later sampled Gulf of America wording, kept distinct from the Train-observed raw token; no export effective date is inferred.
 - `OFF_AREA_ACCIDENT_TYPE`: the documented B14 form-choice categories summarized in the Stage 5 evidence plan (shoreline/shore approach, below-water burial/position, splash zone, and riser outside splash zone). These metadata entries are explicitly `FORM_CHOICE_ONLY_NOT_CONFIRMED_EXPORT` and `accepted_by_candidate_validator=False`; they are not added to accepted export tokens. The already Train-observed `PLATFORM` token is not duplicated as form-only metadata.
 
-The test module now inserts the repository's `src` directory into `sys.path` using its own file location, so root-level unittest discovery does not require an externally supplied `PYTHONPATH`. Synthetic tests assert the 7/22/4/0 readiness distribution, the exact seven-field promotion set, fail-closed production export, form-only metadata symmetry/non-acceptance, and rejection of trailing newline and other whitespace by the numeric `.fullmatch()` validators.
+The test module now inserts the repository's `src` directory into `sys.path` using its own file location, so root-level unittest discovery does not require an externally supplied `PYTHONPATH`. Synthetic tests assert the 7/22/4/0 readiness distribution, the exact seven-field promotion set, fail-closed production export, form-only metadata symmetry/non-acceptance, and rejection of actual trailing LF/CR and other whitespace characters by the numeric `.fullmatch()` validators.
 
 **Exact Owner/Termux command (run from repository root):**
 
