@@ -1976,7 +1976,7 @@ The prototype should end with a Reviewer #2 read-only review and a separate Owne
 |---|---|---|
 | `src/tp_cause/tristate_validation_prototype.py` | `d06145e3e2e51f104ab3371e3bf949d4bc3259e1` | `9c9470499e47c21f2d807f9f4edf79c9c4a15b63` |
 | `tests/test_tristate_validation_prototype.py` | `9d5f6ce6ad92626f6e476bc627f47ecd2c2c0769` | `bf63228df5e0a3e41feb7996cc8b94e6272a45e0` |
-| Governance index, Section 47 | Pending this index-only commit | Recorded by the resulting commit/blob identity |
+| Governance index, Section 47 | `f8be9f42f5ff11bf1fc24dcd25fa261e03f5c5fe` | `875d246282a3b38580a09dcf1a45f9947e7910ed` (pre-final-identity amendment; superseded by the following Section 47.7 record) |
 
 Authorized base HEAD: `9f31acfdb1bf1e15bf88c8d89a4842ccbdb04ba2`.  
 Branch: `feat/layer2-mdm-builder-v1`.  
@@ -2056,3 +2056,17 @@ The initial source and test commits were followed by two in-scope refinements be
 The final source/test blob identities in Section 47.1 supersede their initial creation blobs. The initial commits `d06145e3e2e51f104ab3371e3bf949d4bc3259e1` and `9d5f6ce6ad92626f6e476bc627f47ecd2c2c0769` remain in branch history as the original creation commits.
 
 The refinements do not add a production integration path. A versioned token rule cannot be constructed without requiring authoritative form-revision context; a non-exhaustive observed-token match can be reported only at the narrower observed-token scope. Test execution remains pending.
+
+
+### 47.7 Final governance-index identity and branch verification
+
+The Section 47 final identity amendment is committed as follows:
+
+- Governance-index commit: `f8be9f42f5ff11bf1fc24dcd25fa261e03f5c5fe`.
+- Governance-index blob at that commit: `875d246282a3b38580a09dcf1a45f9947e7910ed`.
+- The current branch HEAD after this amendment is recorded by the subsequent commit that adds this subsection; its exact identity is the resulting GitHub commit returned for this update.
+- The final source and test blobs remain `9787b970e6a5c65c106129870a24a1677a931b87` and `398691e09ccb745e36ca72574723f18a67dc5ee9`.
+
+The GitHub compare from the authorized base `9f31acfdb1bf1e15bf88c8d89a4842ccbdb04ba2` to the pre-amendment Section 47 commit `f8be9f42f5ff11bf1fc24dcd25fa261e03f5c5fe` reported exactly three changed paths: this governance index, the new prototype module, and the new synthetic test module; three commits ahead, zero behind. The branch ref was verified at that commit. The `main` ref was independently read and remained exactly `534177f7f52895523743399eea30b40f403ad426`. No merge occurred.
+
+The protected production validator, its existing test file, and `mdm_builder.py` were fetched at the branch HEAD and their blobs matched the Owner-specified baselines. No local/untracked archive was accessed; no claim of a new local filesystem inspection is made. The Owner's Termux test run remains pending.
