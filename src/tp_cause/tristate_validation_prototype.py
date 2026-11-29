@@ -149,11 +149,7 @@ class ValidationRule:
             raise TypeError("accepted_values must contain strings")
         if any(not isinstance(ref, str) or not ref for ref in self.evidence_refs):
             raise ValueError("evidence_refs must contain non-empty strings")
-        allowed_context = {
-            "event_year", "export_schema", "form_revision", "report_lifecycle",
-            "report_received_date", "source_artifact", "row_locator", "provenance",
-        }
-        if not set(self.required_context).issubset(allowed_context):
+        if not set(self.required_context).issubset(_CONTEXT_FIELDS):
             raise ValueError("required_context contains an unknown context dimension")
         if self.allowed_form_revisions and "form_revision" not in self.required_context:
             raise ValueError("allowed_form_revisions requires form_revision context")
@@ -250,6 +246,11 @@ def evaluate_domain(
             raw_value, rule, context if isinstance(context, SourceRowContext) else None,
             ReasonCode.FIELD_BLOCKED,
             "Opaque-preservation fields are retained raw and are not domain-validated.",
+        )
+    if context is not None and not isinstance(context, SourceRowContext):
+        return _unresolved(
+            raw_value, rule, None, ReasonCode.CONTEXT_MISSING,
+            "context must be an explicit SourceRowContext instance.",
         )
     if not rule.evidence_refs:
         return _unresolved(
