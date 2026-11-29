@@ -1892,3 +1892,75 @@ The Stage 6D-2 change is limited to exactly these two documentation files:
 No validator source, synthetic tests, mdm_builder.py, or earlier Stage 5/6A/6B/6C/6D-1 plan, contract, ledger, or assessment was modified. No field was promoted. No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP was accessed. No real-data MDM was materialized. No merge or change to main occurred.
 
 No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain NOT AUTHORIZED / STOPPED. Any implementation of tri-state validation, context construction, Option B opaque preservation, schema changes, or readiness promotion requires a further explicit Owner authorization after Reviewer #2 review.
+
+
+## 46. Stage 6D-2 Design Specification — Formal Closure (2026-11-29)
+
+**Owner acceptance and closure authorization:** The Owner accepted the Stage 6D-2 tri-state validation, row/source-context, and Tier 3 opaque-preservation design specification and directly authorized this single documentation-only closure update on `feat/layer2-mdm-builder-v1`, from audited HEAD `eb61aabc18d3843bcc736aa253e8d8ad33392ec7`. The Owner reported Reviewer #2 concurrence on the design boundaries. This entry records that concurrence as Owner-reported; it does not represent an independently conducted review by Reviewer #1.
+
+### 46.1 Audited artifact identities and review limitation
+
+| Artifact | Identity |
+|---|---|
+| Audited feature-branch HEAD | `eb61aabc18d3843bcc736aa253e8d8ad33392ec7` |
+| Stage 6D-2 specification | `docs/layer2/PRIMARY_SET_A_STAGE6D2_TRISTATE_AND_CONTEXT_SPEC_v1_0.md` |
+| Stage 6D-2 specification blob | `a40051711cfa986cce24fbee87cdcb1762a4277d` |
+| Pre-closure governance-index blob | `017e2a26d2fda4fb72cb748a6cf6af0f3504fbab` |
+| Branch | `feat/layer2-mdm-builder-v1` |
+| `main` | `534177f7f52895523743399eea30b40f403ad426`, unchanged |
+| Merge | None |
+
+The Owner reported that full file attachments were unavailable in the review interface. Accordingly, this closure relies on the verified commit/blob identities, the previously completed scope and protected-file checks, and review of the design boundaries recorded by the Owner. It does not claim that Reviewer #1 independently inspected unavailable attachment bytes in the Owner's interface. The Owner confirmed that all nine protected baseline files remained unchanged and all three untracked ZIP archives remained untouched.
+
+### 46.2 Reviewer #2 design-boundary concurrence
+
+The Owner reported Reviewer #2's concurrence on these controlling boundaries:
+
+1. The four-state missingness model remains separate from tri-state validation outcomes `VALID`, `INVALID`, and `UNRESOLVED`. Tri-state outcomes do not add a fifth missingness state or replace the existing missingness classifications.
+2. PHMSA form revisions must not be guessed from `IYEAR` or `REPORT_RECEIVED_DATE` alone. Insufficient, inferred-only, or conflicting required source context must remain unresolved.
+3. Option A remains the active production posture for the four Tier 3 fields; no opaque-preservation pathway is selected or authorized.
+4. The readiness distribution remains exactly `13 READY_FOR_IMPLEMENTATION / 16 DESIGN_CANDIDATE / 4 BLOCKED / 0 EXCLUDED`.
+
+These boundaries are consistent with the Stage 6D-2 specification. No field promotion or production interface adoption is implied by design closure.
+
+### 46.3 Formal Stage 6D-2 closure and unchanged production posture
+
+Stage 6D-2 is **CLOSED — DESIGN SPECIFICATION ACCEPTED**. The specification remains the governing design artifact for any separately authorized future implementation planning. In particular:
+
+- The four existing missingness states and their precedence remain unchanged.
+- `UNRESOLVED` remains distinct from both valid and invalid domain outcomes; it must not be silently coerced into either.
+- Event year, export/schema identity, form revision, report lifecycle, receipt date, source artifact, row locator, and provenance remain distinct context dimensions with explicit knowledge status. Neither `IYEAR` nor `REPORT_RECEIVED_DATE` alone establishes a PHMSA form/export revision.
+- Option A remains active. All four Tier 3 fields remain `BLOCKED`; Option B opaque preservation is not selected, implemented, or authorized.
+- Readiness remains:
+
+| Readiness | Field count |
+|---|---:|
+| READY_FOR_IMPLEMENTATION | 13 |
+| DESIGN_CANDIDATE | 16 |
+| BLOCKED | 4 |
+| EXCLUDED | 0 |
+
+**Production-ready validators remain 13/33.** The `export_production_validators()` guard remains fail-closed because 20 fields are not READY. No claim is made that the design specification supplies missing PHMSA export-domain evidence.
+
+### 46.4 Scope and continuing prohibitions
+
+This closure modifies only `docs/governance/PROJECT_RECORDS_INDEX_2026_11_27.md`. The Stage 6D-2 specification and all nine protected baseline files remain unchanged; no validator, test, or `mdm_builder.py` code was modified. No field was promoted. No real PHMSA archive, incident TXT, Layer 1 output, or untracked ZIP was accessed. No real-data MDM was materialized. No merge or change to `main` occurred.
+
+No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. Any implementation or interface adoption requires a separate direct Owner authorization.
+
+### 46.5 Proposed next gate — Stage 6D-3A synthetic-only tri-state interface prototype (proposal only)
+
+The recommended next bounded step is an isolated **Stage 6D-3A — Synthetic-Only Tri-State Interface Prototype**, rather than a raw-MDM or non-strict real-data pathway. This is a proposal only and is **not authorized by this closure**.
+
+If separately authorized, the prototype should be confined to a new standalone interface module and its synthetic unit tests. It should not modify or integrate with `primary_set_a_validators.py`, `mdm_builder.py`, the current production export guard, or any existing MDM pipeline. Its acceptance scope should be limited to:
+
+1. Immutable tri-state result representation with the exact outcomes `VALID`, `INVALID`, and `UNRESOLVED`, controlled reason codes, and rule/evidence identity.
+2. Immutable source-context representation that keeps event year, export/schema identity, form revision, report lifecycle, receipt date, source artifact, row locator, and provenance distinct; unknown, inferred-only, insufficient, or conflicting required context must produce `UNRESOLVED`.
+3. Synthetic examples proving that `INVALID` is returned only when an applicable and sufficiently complete rule exists; an unrecognized value against a non-exhaustive candidate domain must return `UNRESOLVED`, not `INVALID`.
+4. Tests proving strict separation from the four-state missingness model, including blank and structural-N/A precedence, checkbox blanks, and the field-specific `WATER_DEPTH=UNKNOWN` case.
+5. Tests proving that `UNRESOLVED` cannot be exported as `VALID` or `INVALID`, cannot pass a production-readiness guard, and cannot silently enter a predictive feature matrix.
+6. No PHMSA incident data, raw archives, Layer 1 outputs, ZIPs, real-data MDM, field promotion, production integration, or model/ML execution.
+
+The prototype should end with a Reviewer #2 read-only review and a separate Owner decision on whether the interface contract is mature enough for a later integration design. Option A remains the production default throughout. A non-strict/raw-MDM pathway should not be the next step: it would introduce builder and downstream-schema semantics before the tri-state contract has been exercised, and it would not resolve the four Tier 3 evidence blockers.
+
+**No Stage 6D-3A work is authorized by this proposal.** A separate direct Owner authorization must specify the exact files and permitted changes before implementation begins.
