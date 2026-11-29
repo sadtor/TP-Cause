@@ -1445,3 +1445,58 @@ This Stage 6C-1 pass created the assessment and updated this index only. It did 
 Preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and training remain **NOT AUTHORIZED / STOPPED**. **G01 Overall and G04 Overall remain UNRESOLVED.** Stage 6C-2, production integration, and real-data MDM consideration require Reviewer #2 read-only review and separate explicit Owner authorization.
 
 **Stage 6C-1 disposition:** assessment artifact complete; submitted for Reviewer #2 read-only review and Owner decision. No Stage 6C-2 work is authorized by this record.
+
+
+## 40. Stage 6C-1 Formal Closure — Reviewer #2 Read-Only PASS (2026-11-29)
+
+**Direct Owner authorization:** The Owner authorized this single documentation-only update to this governance index on `feat/layer2-mdm-builder-v1`, from audited HEAD `4a532c31f2863543d0f6e3cd3fd7e6b32b965834`, with locked `main` unchanged at `534177f7f52895523743399eea30b40f403ad426` and no merge. No other file is in scope.
+
+### 40.1 Audited artifact identities
+
+| Artifact | Identity |
+|---|---|
+| Reviewer #2 audited commit | `4a532c31f2863543d0f6e3cd3fd7e6b32b965834` |
+| Branch | `feat/layer2-mdm-builder-v1` |
+| Stage 6C-1 assessment | `docs/layer2/PRIMARY_SET_A_STAGE6C1_READINESS_ASSESSMENT_v1_0.md` |
+| Assessment blob | `8ce67129d10caaa3f737ce311e446001a66b6b26` |
+| Pre-closure governance-index blob | `222f3243594033c24dfea5c3d53bfb3ffff53c94` |
+
+The Owner reports that all six protected baseline files remained unchanged and all three untracked ZIP archives remained untouched at the reviewed state. Reviewer #1 records these as Owner-reported facts and does not claim independent access to the Owner's local untracked archives.
+
+### 40.2 Reviewer #2 read-only review disposition
+
+**Reviewer #2 verdict (Owner-reported):**
+
+> PASS — STAGE 6C-1 READINESS ASSESSMENT & GOVERNANCE INDEX CONFORM TO STAGE 6A/6B CONTRACTS AND GOVERNANCE BOUNDARIES.
+
+The Owner reports **zero blocking defects**. Reviewer #1 records this as Reviewer #2's reported read-only finding and does not claim to have independently performed that review.
+
+Reviewer #2 supplied two non-blocking technical observations for Stage 6C-2 scoping:
+
+1. **Narrow the proposed Tier 1 promotion set to six fully corroborated fields.** Hold `BRIDGE_TYPE` and `WATER_TYPE` at `DESIGN_CANDIDATE`, because their only Train-observed accepted token is `UNCASED`, while the form-only `CASED` choice currently returns `False` under the bounded candidate predicate. This is a conservative treatment of the current non-exhaustive observed-token set; do not treat a Boolean non-match as definitive invalidity.
+2. **Keep the Tier 3 resolution paths distinct.** First seek external authoritative PHMSA evidence for the field definitions/serialized representations. If that evidence is unavailable or cannot resolve the issue, any alternative opaque/unresolved treatment requires a separate Owner-approved governance/interface design and, where builder behavior must change, an explicit `mdm_builder.py` amendment. A sidecar or documentation statement alone cannot unblock strict MDM.
+
+These are Reviewer #2's reported technical observations, not independent findings or code changes by Reviewer #1.
+
+### 40.3 Formal Stage 6C-1 closure and unchanged readiness
+
+**Formal disposition: STAGE 6C-1 CLOSED — REVIEWER #2 PASS ACCEPTED; ZERO BLOCKING DEFECTS.**
+
+The assessment remains the documentary disposition for all 26 fields that were non-ready at the Stage 6C-1 baseline. No field is promoted by this closure. Readiness remains exactly:
+
+| Readiness | Field count |
+|---|---:|
+| `READY_FOR_IMPLEMENTATION` | 7 |
+| `DESIGN_CANDIDATE` | 22 |
+| `BLOCKED` | 4 |
+| `EXCLUDED` | 0 |
+
+**Production-ready validators remain 7/33.** The `export_production_validators()` guard remains fail-closed because 26 fields are not READY. The Stage 6C-1 assessment and its review do not activate validators in `mdm_builder.py`, authorize strict MDM integration, or authorize real-data MDM materialization.
+
+### 40.4 Boundaries and next-gate status
+
+This closure changes only this governance index. The Stage 6C-1 assessment, validator source/tests, `mdm_builder.py`, Stage 5 plan, Stage 6A contract, and Stage 6B-2A promotion ledger remain unchanged. No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP was accessed. No real-data MDM was materialized. No merge or change to `main` occurred.
+
+No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**.
+
+Stage 6C-2 is not authorized by this closure. Any field promotion, validator implementation, Tier 3 interface alternative, builder amendment, production integration, or real-data MDM consideration requires a separate explicit Owner authorization after the proposed scope has been reviewed.
