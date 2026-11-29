@@ -116,7 +116,8 @@ class PromotedTierOneExactTokenTests(unittest.TestCase):
             self.assertEqual(spec.rule_type, "EXACT_RAW_TOKEN")
             self.assertIn("NON_EXHAUSTIVE", spec.evidence_status)
             self.assertIn("HISTORICAL_CONTINUITY_UNVERIFIED", spec.evidence_status)
-            self.assertIn("historical", spec.dependency.lower())
+            self.assertIn("2010–2017", spec.dependency)
+            self.assertIn("PHMSA revisions", spec.dependency)
             self.assertTrue(all(token.evidence_class == "TRAIN_OBSERVED_EXPORT_TOKEN" and token.accepted_by_candidate_validator for token in spec.token_metadata))
 
 
