@@ -111,21 +111,32 @@ def make_positional_header():
 
 
 def make_positional_text(header=None, row=None):
+    """Build a literal TSV fixture without csv.writer's QUOTE_NONE restrictions.
+
+    The positional parser must receive the quote characters exactly as supplied;
+    this helper deliberately performs no CSV quoting, escaping, or normalization.
+    """
     header = list(make_positional_header() if header is None else header)
     if row is None:
         row = [""] * len(header)
-        for field, value in {
+        values = {
             "REPORT_NUMBER": "SYN-HEADER-001",
             "IYEAR": "2010",
             "CAUSE": "EQUIPMENT FAILURE",
             "SYSTEM_PART_INVOLVED": '"ONSHORE, VALVE SITE"',
-        }.items():
-            row[header.index(field)] = value
-    stream = io.StringIO(newline="")
-    writer = csv.writer(stream, delimiter="\t", quoting=csv.QUOTE_NONE, lineterminator="\n")
-    writer.writerow(header)
-    writer.writerow(row)
-    return stream.getvalue()
+        }
+        for field, value in values.items():
+            # Resolve header identity using the parser's whitespace rule. If a
+            # test deliberately removes a required field, leave it absent so
+            # the parser—not the fixture helper—raises the expected error.
+            index = next(
+                (i for i, name in enumerate(header) if name.strip() == field),
+                None,
+            )
+            if index is not None:
+                row[index] = value
+
+    return "\t".join(header) + "\n" + "\t".join(row) + "\n"
 
 
 class TestMDMBuilderSynthetic(unittest.TestCase):
