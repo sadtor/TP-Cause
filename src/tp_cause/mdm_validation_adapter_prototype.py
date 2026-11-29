@@ -205,6 +205,13 @@ def guard_predictive_feature_matrix(matrix: Mapping[str, Mapping[str, object]]) 
                 raise PrototypeNotProductionReady(
                     f"non-scalar/nested value is prohibited in feature row {row_id!r}"
                 )
+            if isinstance(value, (
+                RawMDMValues, FieldValidationAudit, ValidationSidecar,
+                MDMValidationAdapterResult, ValidationRule,
+            )):
+                raise PrototypeNotProductionReady(
+                    "adapter-layer objects are audit metadata, never predictive features"
+                )
             reject_validation_metadata_as_feature(value)
 
 
