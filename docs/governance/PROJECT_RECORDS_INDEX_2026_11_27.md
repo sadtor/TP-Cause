@@ -2257,3 +2257,14 @@ Option A remains active; production-ready validators remain 13/33; the productio
 The protected files `src/tp_cause/mdm_builder.py`, `src/tp_cause/primary_set_a_validators.py`, and `tests/test_primary_set_a_validators.py` were verified at the Owner-specified baseline blobs before implementation and were not included in the changed paths. No earlier Stage 5/6A/6B/6C/6D planning, contract, ledger, assessment, or specification document was changed.
 
 No real PHMSA archive, incident TXT, Layer 1 output, or untracked ZIP was accessed. No real-data MDM was materialized. No field promotion, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was performed or authorized. No merge to `main` occurred. Stage 6D-3B remains synthetic-only pending Owner test execution and Reviewer #2 read-only source audit.
+
+
+### 50.6 Follow-up hardening before Owner test execution
+
+A final source-level hardening pass was applied within the same five-file authorization before Owner test execution:
+
+- Opaque-preservation rules now route to `UNRESOLVED / FIELD_BLOCKED` immediately after raw blank-precedence and rule-type checks, independently of missing or incomplete context and before evidence/context/domain matching. The adapter explicitly preserves this routing even when the row context is absent.
+- The predictive-feature guard's reserved names now include all eight source-context dimensions, missingness/validation audit fields, and adapter/sidecar identifiers. It also rejects nested mapping/sequence/set values in a candidate feature matrix rather than allowing opaque containers to bypass scalar metadata checks.
+- Added synthetic tests for opaque blocking with absent context, context-dimension feature-key rejection, and nested feature-value rejection.
+
+These follow-up edits supersede the corresponding earlier Stage 6D-3B source/test blobs in Sections 50.1–50.2. The latest source/test commits and blobs are recorded in the Owner-facing completion report. No additional file path was changed. Owner Termux execution and Reviewer #2 audit remain pending.
