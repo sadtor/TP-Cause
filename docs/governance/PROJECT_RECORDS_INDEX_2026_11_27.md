@@ -2111,3 +2111,65 @@ The Termux synthetic test result makes no production field promotion and does no
 This entry records only the Owner-reported synthetic test execution and the pending independent source audit. It does not authorize or perform source/test changes, field promotion, production integration, or changes to any planning, contract, ledger, assessment, or specification document. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`; no merge is authorized or performed.
 
 No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP was accessed. No real-data MDM was materialized. Preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and training remain **NOT AUTHORIZED / STOPPED**. The passing synthetic test result does not establish PHMSA domain validity, temporal correctness, production readiness, G01 passage, or G04 passage. Any next implementation or analytical phase requires the applicable independent review and separate direct Owner authorization.
+
+## 49. Stage 6D-3A Formal Closure — Synthetic-Only Prototype and Tests (2026-11-29)
+
+**Stage disposition: CLOSED — SYNTHETIC-ONLY PROTOTYPE AND TESTS.** This closure records the Owner-reported Termux test execution and the Owner-reported completion of Reviewer #2's read-only source audit. It does not constitute production integration, real-data validation, or promotion of any field.
+
+### 49.1 Audited commit and artifact identities
+
+The Owner reports that Reviewer #2 completed the read-only source audit at commit `c58fc24c14bb25762674429a82a010b9bbc993de` on `feat/layer2-mdm-builder-v1`, with the following identities:
+
+| Artifact | Git blob |
+|---|---|
+| `src/tp_cause/tristate_validation_prototype.py` | `9787b970e6a5c65c106129870a24a1677a931b87` |
+| `tests/test_tristate_validation_prototype.py` | `398691e09ccb745e36ca72574723f18a67dc5ee9` |
+| Governance index before this Section 49 closure update | `34a1312e5d3f5d4376e1759f13fb0c9413c694e0` |
+
+The audit was reported against the post-`9f31acfdb1bf1e15bf88c8d89a4842ccbdb04ba2` Stage 6D-3A implementation and test files. The Owner further reports that all protected baseline files were unchanged and all three untracked ZIP archives remained untouched. These are recorded as Owner-reported audit findings; Reviewer #1 did not independently access the local untracked archives.
+
+### 49.2 Reviewer #2 read-only audit verdict
+
+**Owner-reported Reviewer #2 verdict:**
+
+> PASS — STAGE 6D-3A SYNTHETIC-ONLY TRI-STATE VALIDATION PROTOTYPE & TESTS CONFORM TO STAGE 6D-2 DESIGN BOUNDARIES AND OWNER GUARDRAILS
+
+The Owner reports zero blocking defects and three minor, non-blocking observations reserved for future integration design:
+
+1. Broaden `reject_validation_metadata_as_feature()` to also reject `ReasonCode`, `KnowledgeStatus`, `ValidationScope`, `ContextDatum`, and `SourceRowContext`.
+2. When Tier 3 opaque preservation is prototyped, route `ValidationScope.OPAQUE_PRESERVATION` explicitly to `ReasonCode.FIELD_BLOCKED`.
+3. Add an explicit `isinstance(context, SourceRowContext)` check and reuse `_CONTEXT_FIELDS`.
+
+These observations are not defects requiring a Stage 6D-3A source change. They are retained as integration considerations for a separately specified and authorized future gate. No Python source, test, or builder change is made by this closure.
+
+### 49.3 Owner-reported synthetic runtime evidence
+
+The Owner reports that the exact Stage 6D-3A synthetic-only test suite was executed in Termux at commit `af5519e146b5ecb84e155eab55721a04430dc98f` with:
+
+- 27 tests run; 27 passed.
+- 0 failures; 0 errors.
+- Runtime: 0.011 seconds.
+- Terminal result: `Ran 27 tests in 0.011s — OK`.
+
+This remains explicitly **Owner-reported runtime evidence**. Reviewer #1 did not independently execute the tests. Reviewer #2's reported read-only source audit and the Owner-reported test run are separate evidence items.
+
+Section 48's pending Reviewer #2 source-audit status is superseded by this Section 49 report of the Owner-confirmed audit completion. Section 48 remains the historical record of the test execution and its status at that time.
+
+### 49.4 Production readiness and fail-closed posture preserved
+
+Stage 6D-3A closure does not promote any production field and does not change the production validator registry. The readiness distribution remains:
+
+| Readiness | Field count |
+|---|---:|
+| READY_FOR_IMPLEMENTATION | 13 |
+| DESIGN_CANDIDATE | 16 |
+| BLOCKED | 4 |
+| EXCLUDED | 0 |
+
+**Production-ready validators remain 13/33.** Option A remains the active production posture. The production `export_production_validators()` guard remains fail-closed because 20 fields are not READY. No Tier 3 field is promoted. **G01 Overall and G04 Overall remain UNRESOLVED.**
+
+### 49.5 Closure boundary and continuing prohibitions
+
+This formal closure applies only to the Stage 6D-3A synthetic-only tri-state prototype and its tests against the Stage 6D-2 design boundaries. It does not establish real-PHMSA domain validity, export serialization correctness, temporal validity, production readiness, or passage of G01/G04. It does not authorize prototype modifications, production validator integration, MDM materialization, or field promotion.
+
+No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP was accessed for this closure. No real-data MDM was materialized. Preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and training remain **NOT AUTHORIZED / STOPPED**. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`; no merge is authorized or performed. Any Stage 6D-3B work requires a separate Owner decision and explicit authorization after its scope has been reviewed.
