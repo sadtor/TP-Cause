@@ -889,3 +889,75 @@ This Stage 5 pass is documentation/design only. No production validator code, Py
 G01 Overall and G04 Overall remain **UNRESOLVED**. Downstream ML work remains **NOT AUTHORIZED / STOPPED**. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`; no merge.
 
 **Disposition:** STAGE 5 DOCUMENTATION / DESIGN PLAN COMPLETE — SUBMITTED FOR REVIEWER #2 READ-ONLY REVIEW. Production validator readiness remains **0/33**.
+
+
+
+## 31. Stage 5 Formal Closure — Reviewer #2 PASS (2026-11-29)
+
+**Direct Owner authorization:** The Owner accepted Reviewer #2's read-only Stage 5 PASS verdict and directly authorized Stage 5 governance closure as part of the bounded Stage 6A documentation-only pass. Starting feature-branch HEAD: `db70e02170e0a087a4d2bc185e57608d45e71a69`. Locked `main`: `534177f7f52895523743399eea30b40f403ad426`; no merge.
+
+**Audited Stage 5 identity:**
+
+| Artifact | Identity |
+|---|---|
+| Audited commit | `db70e02170e0a087a4d2bc185e57608d45e71a69` |
+| Branch | `feat/layer2-mdm-builder-v1` |
+| Stage 5 plan | `docs/layer2/PRIMARY_SET_A_VALIDATOR_STAGE5_PLAN_v1_0.md` |
+| Stage 5 plan blob | `2248030be674f73de793258f55a270806d700f16` |
+| Pre-closure governance-index blob | `78670462c63c5b4eb1c53be5a138eee41ebdf7a8` |
+
+**Reviewer #2 verdict (Owner-reported):** **PASS — STAGE 5 VALIDATOR EVIDENCE & IMPLEMENTATION PLAN CONFORMS TO LOCKED EVIDENCE AND GOVERNANCE BOUNDARIES.** All eight review criteria passed: 33-field evidence ledger counts/order; 22/7/4 tier split; literal outer-quote preservation under `QUOTE_NONE`; Tier 2 rules; leakage-safe Tier 3 resolution pathways; 0/33 production-ready status; historical/post-2017 compatibility treatment; and Stage 4/governance-index consistency. No Stage 5 edits were requested.
+
+**Two non-blocking observations retained as mandatory Stage 6A inputs:**
+
+1. Numeric fields `WATER_DEPTH`, `OFF_WATER_DEPTH`, and `PIR_RADIUS` must not be restricted to integer-only based solely on Train observations. The Owner resolved this by adopting one unsigned ASCII integer-or-decimal lexical grammar across those three fields and `MOP_PSIG`, with no inferred bounds or precision limits.
+2. Stage 5's four helpful design sub-labels were not included in its readiness legend. The Owner resolved this by adopting one closed four-state readiness vocabulary and representing `rule_type`, `dependency`, and `evidence_status` as separate attributes.
+
+**Formal disposition:** **STAGE 5 CLOSED — REVIEWER #2 PASS ACCEPTED; NO STAGE 5 PLAN MODIFICATION.** The Stage 5 plan remains byte-for-byte unchanged at the blob above. The plan's 22 Tier 1 / 7 Tier 2 / 4 Tier 3 classification remains the evidence baseline. Production-ready validators remain **0/33**.
+
+This closure is documentation/governance only. It does not authorize validator implementation, real archive access, real-data MDM materialization, or downstream ML. G01 Overall and G04 Overall remain **UNRESOLVED**.
+
+
+## 32. Stage 6A — Primary Set A Validator Contract v1.0 (2026-11-29)
+
+**Direct Owner authorization:** The Owner directly authorized Stage 5 governance closure and Stage 6A documentation-only validator-contract drafting on `feat/layer2-mdm-builder-v1`, from exact starting HEAD `db70e02170e0a087a4d2bc185e57608d45e71a69`. Locked `main` remains `534177f7f52895523743399eea30b40f403ad426`; no merge.
+
+**Stage 6A artifact:** `docs/layer2/PRIMARY_SET_A_VALIDATOR_CONTRACT_v1_0.md`  
+**Contract Git blob:** `e8a22616f0108b21a39f71f511fb51b229910c97`  
+**Stage 5 evidence-plan baseline:** `docs/layer2/PRIMARY_SET_A_VALIDATOR_STAGE5_PLAN_v1_0.md`, blob `2248030be674f73de793258f55a270806d700f16` (unchanged).
+
+### 32.1 Owner policy decisions encoded
+
+The contract records all seven Owner policy decisions:
+
+1. Stage 5 closure without changing the Stage 5 plan.
+2. Uniform numeric lexical grammar for `MOP_PSIG`, `PIR_RADIUS`, `OFF_WATER_DEPTH`, and `WATER_DEPTH`: unsigned ASCII digits with an optional decimal point and at least one digit on each side; exact `UNKNOWN` only for `WATER_DEPTH`; no signs, exponent, commas, separators, whitespace, bounds, or precision caps. The contract explicitly uses ASCII-equivalent `[0-9]` because Python's default `\d` is Unicode-aware.
+3. Closed readiness vocabulary: `READY_FOR_IMPLEMENTATION`, `DESIGN_CANDIDATE`, `BLOCKED`, `EXCLUDED`; rule/dependency/evidence attributes are separate.
+4. Versioned, evidence-backed raw-token domains; literal outer quotes retained under `QUOTE_NONE); current value-only `Callable[[object], bool]` cannot enforce year/revision-conditioned rules. Provenance-tagged exported-token union is limited to tokens evidenced as actual export observations; form-only choices are not promoted. True temporal validation is deferred until separately authorized row-context interface design.
+5. Existing four-state missingness retained; checkbox blanks are not NO; `WATER_DEPTH=UNKNOWN` remains a distinct nonblank literal; no new structural N/A rule.
+6. Four Tier 3 fields remain `BLOCKED`; no speculative multi-select delimiter or `OFF_ACCIDENT_ORIGIN` mapping; strict real-data MDM remains blocked while any in-scope field is BLOCKED unless separately approved by explicit Owner decision.
+7. USPS Publication 28 Appendix B selected for two-letter postal codes, scoped to 50 states + DC + five USPS-listed U.S. territories (56 codes). Freely associated states FM/MH/PW and military mail codes AA/AE/AP are excluded. The current USPS reference does not establish historical PHMSA export applicability.
+
+### 32.2 Contract contents and review handoff
+
+The contract covers all 33 Primary Set A fields in locked order; field-level tier/readiness/rule type/dependency/evidence status; exact raw-token observations and form-only distinctions; ASCII numeric syntax; USPS reference and jurisdiction scope; historical compatibility and provenance; missingness and structural N/A; Tier 3 blocked-field rules; synthetic acceptance-test requirements; and prohibited assumptions.
+
+It records the existing builder behavior that whitespace-only strings are currently treated as blank before a field validator is called. Nonblank numeric strings containing whitespace fail lexical validation. Changing whitespace-only missingness behavior would require a separate policy/interface decision and is not authorized here.
+
+**Readiness:** 29 `DESIGN_CANDIDATE`; 4 `BLOCKED`; 0 `READY_FOR_IMPLEMENTATION`; 0 `EXCLUDED`. Production-ready validators remain **0/33**.
+
+**Authorized files only:**
+- Update this governance index for Stage 5 closure and Stage 6A record.
+- Create `docs/layer2/PRIMARY_SET_A_VALIDATOR_CONTRACT_v1_0.md`.
+
+**Explicitly not authorized or performed:**
+- Stage 6B validator implementation or Python test creation/execution.
+- Any modification to `src/tp_cause/mdm_builder.py).
+- Any modification to `docs/layer2/PRIMARY_SET_A_VALIDATOR_STAGE5_PLAN_v1_0.md).
+- Real PHMSA archive or incident TXT access; Layer 1 data-output access; real-data MDM materialization.
+- Preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training.
+- Changes to `main), pull requests, merges, untracked ZIP archives, repository symlinks, or any other files.
+
+**Gate status:** G01 Overall and G04 Overall remain **UNRESOLVED**. Stage 6B remains **NOT AUTHORIZED**. Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`.
+
+**Review handoff:** Submit the Stage 6A contract and this index update to Reviewer #2 for read-only review. Reviewer #2 acceptance does not itself authorize Stage 6B; a separate direct Owner authorization is required.
