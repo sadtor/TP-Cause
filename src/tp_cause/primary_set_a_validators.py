@@ -1,7 +1,7 @@
 """Synthetic-only candidate validators for the locked Primary Set A.
 
 This module deliberately does not integrate with the real-data MDM builder.
-Candidate rules remain DESIGN_CANDIDATE; Tier 3 fields remain BLOCKED.
+Seven bounded Tier 2 rules are READY_FOR_IMPLEMENTATION; Tier 1 remains DESIGN_CANDIDATE and Tier 3 remains BLOCKED.
 """
 from __future__ import annotations
 
@@ -112,13 +112,16 @@ def _observed_tokens(*values: str) -> tuple[TokenEvidence, ...]:
     )
 
 
-def _form_only_tokens(*values: str) -> tuple[TokenEvidence, ...]:
+def _form_only_tokens(
+    *values: str,
+    source_revision: str | None = None,
+) -> tuple[TokenEvidence, ...]:
     return tuple(
         TokenEvidence(
             raw_value=value,
             evidence_class="FORM_CHOICE_ONLY_NOT_CONFIRMED_EXPORT",
             source="PHMSA form evidence recorded in Stage 5 / Stage 6A contract",
-            source_revision="sampled form revision; no export effective date established",
+            source_revision=(source_revision or "sampled form revision; no export effective date established"),
             observed_coverage=None,
             accepted_by_candidate_validator=False,
         )
@@ -164,8 +167,9 @@ def _field(
     evidence_status: str,
     validator: Callable[[object], bool] | None,
     tokens: tuple[TokenEvidence, ...] = (),
+    readiness: str | None = None,
 ) -> FieldValidatorSpec:
-    readiness = "BLOCKED" if tier == 3 else "DESIGN_CANDIDATE"
+    readiness = readiness or ("BLOCKED" if tier == 3 else "DESIGN_CANDIDATE")
     return FieldValidatorSpec(
         field=name,
         tier=tier,
@@ -185,9 +189,12 @@ def _t1(
     dependency: str = "historical export compatibility not established",
     evidence_status: str = "TRAIN_RAW_TOKEN_OBSERVED; HISTORICAL_COMPATIBILITY_UNVERIFIED",
     form_only: tuple[str, ...] = (),
+    form_only_revision: str | None = None,
     rule_type: str = "VERSIONED_EXACT_RAW_TOKEN",
 ) -> FieldValidatorSpec:
-    metadata = _observed_tokens(*tokens) + _form_only_tokens(*form_only)
+    metadata = _observed_tokens(*tokens) + _form_only_tokens(
+        *form_only, source_revision=form_only_revision
+    )
     return _field(
         name, 1, rule_type, dependency, evidence_status,
         _exact_validator(metadata), metadata,
@@ -201,7 +208,10 @@ def _t2(
     dependency: str,
     evidence_status: str,
 ) -> FieldValidatorSpec:
-    return _field(name, 2, rule_type, dependency, evidence_status, validator)
+    return _field(
+        name, 2, rule_type, dependency, evidence_status, validator,
+        readiness="READY_FOR_IMPLEMENTATION",
+    )
 
 
 def _blocked(name: str, rule_type: str, dependency: str, evidence_status: str) -> FieldValidatorSpec:
@@ -272,6 +282,11 @@ _specs = (
         "cp1252-decoded text predicate; no county vocabulary, normalization, or geographic inference",
         "OWNER_APPROVED_PRINTABLE_PREDICATE; HISTORICAL_TEXT_COMPATIBILITY_UNVERIFIED"),
     _t1("OCS_TYPE", ("OCS-GULF OF MEXICO",),
+        form_only=(
+            "OCS–Alaska", "OCS–Atlantic", "OCS–Gulf of Mexico", "OCS–Pacific",
+            "OCS–Gulf of America",
+        ),
+        form_only_revision="Rev. 9/2023 and later sampled form wording; no export effective date",
         dependency="sampled form wording changes; no export effective date or other export token established"),
     _t1("OFF_AREA_ACCIDENT_TYPE", (
         '"BELOW WATER, PIPE BURIED OR JETTED BELOW SEABED"',
@@ -279,7 +294,13 @@ _specs = (
         '"PORTION OF RISER OUTSIDE OF SPLASH ZONE, INCLUDING RISER BEND"',
         "PLATFORM",
         "SPLASH ZONE OF RISER",
-    ), dependency="form-only choices and historical export compatibility unresolved"),
+    ), form_only=(
+        "shoreline/shore approach",
+        "below-water burial/position",
+        "splash zone",
+        "riser outside splash zone",
+    ), form_only_revision="B14 form-choice categories summarized in Stage 5; no export crosswalk",
+        dependency="form-only choices and historical export compatibility unresolved"),
     _t1("PIPE_FACILITY_TYPE", ("INTERSTATE", "INTRASTATE"), rule_type="EXACT_RAW_TOKEN"),
     _t1("SYSTEM_PART_INVOLVED", (
         '"ABOVEGROUND STORAGE, INCLUDING ASSOCIATED EQUIPMENT AND PIPING"',
@@ -312,7 +333,9 @@ _specs = (
         "TRANSMISSION SYSTEM",
         "TYPE A GATHERING",
         "TYPE B GATHERING",
-    ), dependency="Type C appears in sampled later forms but is not a Train-observed export token; no effective date"),
+    ), form_only=("TYPE C GATHERING",),
+        form_only_revision="sampled 2022 and later forms; no export effective date",
+        dependency="Type C appears in sampled later forms but is not a Train-observed export token; no effective date"),
     _t1("SCADA_IN_PLACE_IND", ("YES", "NO"), rule_type="EXACT_RAW_TOKEN",
         dependency="question-number and historical export continuity unresolved"),
 )
@@ -323,10 +346,21 @@ if tuple(spec.field for spec in _specs) != PRIMARY_SET_A:
 if len(_specs) != 33:
     raise RuntimeError("validator registry must contain exactly 33 fields")
 
-if sum(spec.readiness == "READY_FOR_IMPLEMENTATION" for spec in _specs) != 0:
-    raise RuntimeError("Stage 6B-1 must not promote any field to READY_FOR_IMPLEMENTATION")
-if sum(spec.readiness == "DESIGN_CANDIDATE" for spec in _specs) != 29:
-    raise RuntimeError("validator registry must retain 29 DESIGN_CANDIDATE fields")
+_READY_FIELDS = frozenset({
+    "MOP_PSIG",
+    "PIR_RADIUS",
+    "OFF_WATER_DEPTH",
+    "WATER_DEPTH",
+    "ONSHORE_STATE_ABBREVIATION",
+    "OFFSHORE_STATE_ABBREVIATION",
+    "OFFSHORE_COUNTY_NAME",
+})
+if {spec.field for spec in _specs if spec.readiness == "READY_FOR_IMPLEMENTATION"} != _READY_FIELDS:
+    raise RuntimeError("only the seven Owner-approved Tier 2 fields may be READY_FOR_IMPLEMENTATION")
+if sum(spec.readiness == "READY_FOR_IMPLEMENTATION" for spec in _specs) != 7:
+    raise RuntimeError("validator registry must contain exactly seven READY_FOR_IMPLEMENTATION fields")
+if sum(spec.readiness == "DESIGN_CANDIDATE" for spec in _specs) != 22:
+    raise RuntimeError("validator registry must retain 22 DESIGN_CANDIDATE fields")
 if sum(spec.readiness == "BLOCKED" for spec in _specs) != 4:
     raise RuntimeError("validator registry must retain four BLOCKED fields")
 if sum(spec.readiness == "EXCLUDED" for spec in _specs) != 0:
