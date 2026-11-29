@@ -1,5 +1,12 @@
-"""Synthetic-only tests for the Primary Set A candidate validator registry."""
+"""Synthetic-only tests for the Primary Set A validator registry."""
+from pathlib import Path
+import sys
 import unittest
+
+# Make repository-root unittest discovery independent of an external PYTHONPATH.
+_REPOSITORY_SRC = str(Path(__file__).resolve().parents[1] / "src")
+if _REPOSITORY_SRC not in sys.path:
+    sys.path.insert(0, _REPOSITORY_SRC)
 
 from tp_cause.primary_set_a_validators import (
     PRIMARY_SET_A,
@@ -19,8 +26,8 @@ class RegistryStructureTests(unittest.TestCase):
         self.assertEqual(tuple(VALIDATOR_REGISTRY), PRIMARY_SET_A)
         self.assertEqual(len(PRIMARY_SET_A), 33)
         states = [spec.readiness for spec in VALIDATOR_REGISTRY.values()]
-        self.assertEqual(states.count("READY_FOR_IMPLEMENTATION"), 0)
-        self.assertEqual(states.count("DESIGN_CANDIDATE"), 29)
+        self.assertEqual(states.count("READY_FOR_IMPLEMENTATION"), 7)
+        self.assertEqual(states.count("DESIGN_CANDIDATE"), 22)
         self.assertEqual(states.count("BLOCKED"), 4)
         self.assertEqual(states.count("EXCLUDED"), 0)
 
@@ -57,7 +64,8 @@ class RegistryStructureTests(unittest.TestCase):
         self.assertTrue(VALIDATOR_REGISTRY["MOP_PSIG"].validator("12.50"))
         after = tuple(spec.readiness for spec in VALIDATOR_REGISTRY.values())
         self.assertEqual(after, before)
-        self.assertEqual(after.count("READY_FOR_IMPLEMENTATION"), 0)
+        self.assertEqual(after.count("READY_FOR_IMPLEMENTATION"), 7)
+        self.assertEqual(after.count("DESIGN_CANDIDATE"), 22)
 
 
 class ExactRawTokenTests(unittest.TestCase):
@@ -116,6 +124,34 @@ class ExactRawTokenTests(unittest.TestCase):
                 self.assertTrue(form_only)
                 self.assertTrue(all(not t.accepted_by_candidate_validator for t in form_only))
 
+    def test_form_only_metadata_symmetry_for_remaining_tier_one_fields(self):
+        expected = {
+            "PIPELINE_FUNCTION": {"TYPE C GATHERING"},
+            "OCS_TYPE": {
+                "OCS–Alaska", "OCS–Atlantic", "OCS–Gulf of Mexico",
+                "OCS–Pacific", "OCS–Gulf of America",
+            },
+            "OFF_AREA_ACCIDENT_TYPE": {
+                "shoreline/shore approach", "below-water burial/position",
+                "splash zone", "riser outside splash zone",
+            },
+        }
+        for field, expected_values in expected.items():
+            with self.subTest(field=field):
+                spec = VALIDATOR_REGISTRY[field]
+                form_only = {
+                    token.raw_value for token in spec.token_metadata
+                    if token.evidence_class == "FORM_CHOICE_ONLY_NOT_CONFIRMED_EXPORT"
+                }
+                self.assertEqual(form_only, expected_values)
+                self.assertTrue(all(
+                    not token.accepted_by_candidate_validator
+                    for token in spec.token_metadata
+                    if token.evidence_class == "FORM_CHOICE_ONLY_NOT_CONFIRMED_EXPORT"
+                ))
+                for value in expected_values:
+                    self.assertFalse(spec.validator(value))
+
     def test_observed_tokens_have_provenance_and_are_not_declared_exhaustive(self):
         for spec in VALIDATOR_REGISTRY.values():
             for token in spec.token_metadata:
@@ -144,12 +180,19 @@ class NumericLexicalTests(unittest.TestCase):
     def test_numeric_grammar_rejects_noncanonical_or_non_ascii_forms(self):
         rejected = (
             "+1", "-1", ".5", "5.", "1e3", "1E3", "1,000", "1 000",
-            " 12", "12 ", "1 2", "١٢", "１２",
+            " 12", "12 ", "1 2", "١٢", "１２", "12\\n", "12\\r", "12\\t",
         )
         for field in self.NUMERIC_FIELDS:
             validator = VALIDATOR_REGISTRY[field].validator
             for value in rejected:
                 with self.subTest(field=field, value=value):
+                    self.assertFalse(validator(value))
+
+    def test_fullmatch_numeric_validators_reject_trailing_newline_and_whitespace(self):
+        for field in self.NUMERIC_FIELDS:
+            validator = VALIDATOR_REGISTRY[field].validator
+            for value in ("12\\n", "12\\r", "12\\t", "\\n12", " 12", "12 "):
+                with self.subTest(field=field, value=repr(value)):
                     self.assertFalse(validator(value))
 
     def test_water_depth_unknown_is_exact_and_field_specific(self):
@@ -257,8 +300,15 @@ class MissingnessCompatibilityTests(unittest.TestCase):
 
     def test_no_new_structural_not_applicable_rule_is_introduced(self):
         for spec in VALIDATOR_REGISTRY.values():
-            self.assertEqual(spec.readiness, "BLOCKED" if spec.validator is None
-                             else "DESIGN_CANDIDATE")
+            expected = (
+                "BLOCKED" if spec.validator is None else
+                "READY_FOR_IMPLEMENTATION" if spec.field in {
+                    "MOP_PSIG", "PIR_RADIUS", "OFF_WATER_DEPTH", "WATER_DEPTH",
+                    "ONSHORE_STATE_ABBREVIATION", "OFFSHORE_STATE_ABBREVIATION",
+                    "OFFSHORE_COUNTY_NAME",
+                } else "DESIGN_CANDIDATE"
+            )
+            self.assertEqual(spec.readiness, expected)
         with self.assertRaises(Exception):
             classify_missingness("synthetic", structural_not_applicable=True,
                                  validator=lambda _: True)
@@ -273,11 +323,20 @@ class ReadinessAndInterfaceBoundaryTests(unittest.TestCase):
                     self.assertEqual(token.observed_coverage,
                                      "2010–2017; aggregate observations; not exhaustive")
 
-    def test_no_candidate_rule_is_production_ready(self):
+    def test_only_seven_bounded_tier_two_rules_are_ready_and_export_stays_blocked(self):
+        ready = {
+            name for name, spec in VALIDATOR_REGISTRY.items()
+            if spec.readiness == "READY_FOR_IMPLEMENTATION"
+        }
+        self.assertEqual(ready, {
+            "MOP_PSIG", "PIR_RADIUS", "OFF_WATER_DEPTH", "WATER_DEPTH",
+            "ONSHORE_STATE_ABBREVIATION", "OFFSHORE_STATE_ABBREVIATION",
+            "OFFSHORE_COUNTY_NAME",
+        })
         self.assertEqual(
             sum(s.readiness == "READY_FOR_IMPLEMENTATION"
                 for s in VALIDATOR_REGISTRY.values()),
-            0,
+            7,
         )
         with self.assertRaises(ValidatorReadinessError):
             export_production_validators()
