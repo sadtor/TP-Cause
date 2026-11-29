@@ -1636,3 +1636,74 @@ This closure changes only this governance index. The validator module, synthetic
 No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. Any subsequent gate to address the 16 DESIGN_CANDIDATE and four BLOCKED fields, production integration, or real-data MDM consideration requires separate evidence review and explicit future Owner authorization.
 
 **Stage 6C-2 disposition:** formally closed on the basis of the Owner-reported 35/35 synthetic test run and Reviewer #2's reported read-only PASS. Stage 6D-1 is not authorized by this closure; the proposed scope is presented separately in the Reviewer #1 completion report for Owner and Reviewer #2 review.
+
+
+## 43. Stage 6D-1 — Remaining Primary Set A Evidence and Interface Assessment (2026-11-29)
+
+**Direct Owner authorization:** The Owner accepted Stage 6C-2 closure at `f02bb0912d9c0e77fce3758e099159b8de1ea72a` (governance-index blob `9bfaf8dd4de5cc9018c9696704d7b0383fc24572`) and authorized Stage 6D-1 as documentation/public-evidence investigation only on `feat/layer2-mdm-builder-v1`, from that HEAD, with `main` locked at `534177f7f52895523743399eea30b40f403ad426` and no merge. Scope was limited to this assessment and this governance-index update.
+
+### 43.1 Artifact identity and scope
+
+| Artifact | Identity |
+|---|---|
+| Authorized base | `f02bb0912d9c0e77fce3758e099159b8de1ea72a` |
+| Assessment commit | `1e10c570ae0f2afb59da4c5154e47d206b2ce106` |
+| `docs/layer2/PRIMARY_SET_A_STAGE6D1_EVIDENCE_AND_INTERFACE_ASSESSMENT_v1_0.md` blob | `dbc4215d7167481fad1adb49af3ef524e40a263e` |
+| Pre-Section-43 governance-index blob | `9bfaf8dd4de5cc9018c9696704d7b0383fc24572` |
+| Branch | `feat/layer2-mdm-builder-v1` |
+
+The assessment consolidates Workstreams A, B, and C for all 20 non-ready fields: 16 DESIGN_CANDIDATE and four BLOCKED. It includes a public source register, field-by-field form evidence/disposition, four blocker-specific external evidence requirements, interface/signature impacts for Options A/B/C and opaque Tier 3 preservation, a recommended Owner decision, and a draft PHMSA clarification request.
+
+### 43.2 Public evidence investigation outcome
+
+The Owner authorized investigation of public PHMSA export documentation, data dictionaries, historical F 7100.2 forms/instructions (2010–2025), and release information, while prohibiting access to the raw incident archive/TXT and untracked ZIPs.
+
+Reviewer #1 opened the PHMSA incident-data landing page, the official F 7100.2 form and instructions index pages, the listed historical form PDFs and instructions PDFs spanning the 2010–2011, 12-2012, 10-2014, 04-2019, 01-2020, 03/05-2022, and 09-2023 revision periods, and the federal Data.gov catalog record. The assessment records each source's URL, PHMSA filename or page identity, revision/period information, and retrieval date (2026-11-29).
+
+**Key finding: NO NEW PUBLIC EXPORT SCHEMA AVAILABLE** outside the incident ZIP was identified in the reviewed public material. PHMSA's landing page says the incident ZIP contains a field/column-description file and a data file. The ZIP was not downloaded, opened, or inspected because the Owner prohibited raw archive access. No new `EXPORT_SCHEMA_CONFIRMED` evidence was established for any of the 20 fields. Form material is classified as `FORM_SEMANTICS_ONLY`; earlier Train aggregates remain `OBSERVED_TRAIN_ONLY`; explicit form changes are marked `REVISION_DEPENDENCY_UNRESOLVED`; PHMSA mapping/serialization questions remain `PHMSA_CLARIFICATION_PENDING`.
+
+**Source hash limitation:** Web-opened PDF contents and metadata were available, but the PDF binary bytes could not be retrieved into the execution environment; direct binary download attempts failed. Therefore the assessment explicitly marks SHA-256 as **not computed** for the newly opened PDFs and HTML pages. It does not substitute extracted-text hashes or invent file digests. This is a transparent traceability limitation and a possible follow-up if Owner requires binary hashes before accepting the source register as complete.
+
+Newly established form-level examples include:
+- The water-crossing 100-foot question appears in the 04-2019 and later forms reviewed, but was not found in the 12-2012 or 10-2014 forms.
+- Railroad and road crossing choices are expressly multi-select; public form PDFs do not specify export delimiters, escaping, ordering, duplicate handling, or empty-selection serialization.
+- The 09-2023 form changes the OCS Gulf choice from Gulf of Mexico (03-2022 form) to Gulf of America.
+- The 03-2022/09-2023 forms include Type C Gathering in the pipeline-function choices, absent from the earlier 2011/2012/2014/2019/2020 versions reviewed.
+- The 09-2023 form identifies B1 onshore status as auto-populated based on A14; this is a form-level dependency, not proof of export mapping.
+- The 09-2023 form contains B13 Origin of Incident, but the prior annotated form review did not identify a matching `OFF_ACCIDENT_ORIGIN` overlay. Exact export mapping remains unresolved.
+
+### 43.3 Workstream A/B disposition and readiness
+
+No field was promoted. The four Tier 3 fields remain `BLOCKED` with `validator=None`; the 16 Tier 1 candidates remain `DESIGN_CANDIDATE`. In particular:
+- `COMMODITY_RELEASED_TYPE`, `WATER_SUBTYPE`, `OCS_TYPE`, and `PIPELINE_FUNCTION` show form-vocabulary/revision changes.
+- `ON_OFF_SHORE`, crossing indicators, `COULD_BE_HCA`, and `DETERMINATION_METHOD` have form-level conditional/derived dependencies that cannot be established by a value-only predicate.
+- `BRIDGE_TYPE` and `WATER_TYPE` retain form-only CASED choices not established as Train-observed export tokens.
+- `CROSSING_100_FEET` has a form-revision introduction question but no confirmed export mapping or serialized domain.
+- `RAILROAD_TYPE` and `ROAD_TYPE` remain blocked on multi-select serialization; `OFF_ACCIDENT_ORIGIN` remains blocked on exact field-to-question mapping.
+
+Readiness remains exactly:
+
+| Readiness | Field count |
+|---|---:|
+| `READY_FOR_IMPLEMENTATION` | 13 |
+| `DESIGN_CANDIDATE` | 16 |
+| `BLOCKED` | 4 |
+| `EXCLUDED` | 0 |
+
+**Production-ready validators remain 13/33.** The `export_production_validators()` guard remains fail-closed because 20 fields are not READY.
+
+### 43.4 Workstream C recommendation and interface decision status
+
+The assessment recommends Option A as the current production posture: keep candidates and blockers unchanged. It recommends that any future design-only Stage 6D-2 evaluate a provenance-aware tri-state validator and row/source context, rather than a Boolean token union that would classify unseen values as definitively invalid. The assessment records exact proposed impacts:
+- Existing `Callable[[object], bool]` cannot distinguish INVALID from UNRESOLVED.
+- A provenance-aware/row-context approach would require a context-aware callable and structured validation outcome, plus context/status plumbing through `build_from_rows`, `build_from_archive`, and the builder's missingness/domain-validation boundary.
+- `IYEAR` alone does not establish form/export revision; source schema/form provenance must be explicit. `REPORT_RECEIVED_DATE` must not be presumed to uniquely identify a form revision for original/supplemental/final records.
+- Tier 3 opaque-value preservation would require an explicit non-strict raw-preservation policy and builder/MDM schema amendment; it is not validation and does not unblock production export.
+
+No interface decision is adopted by this record. Any Stage 6D-2 design, validator implementation, readiness promotion, builder amendment, opaque-value path, or production integration requires separate Reviewer #2 review and explicit Owner authorization.
+
+### 43.5 Boundaries and continuing prohibitions
+
+Only the new Stage 6D-1 assessment and this governance index are in scope. No validator module, test, `mdm_builder.py`, Stage 5 plan, Stage 6A contract, Stage 6B-2A ledger, Stage 6C-1 assessment, or Stage 6C-2 ledger was modified. No incident TXT, raw PHMSA ZIP, Layer 1 data output, or untracked ZIP was accessed. No real-data MDM was materialized. No merge or change to `main` occurred.
+
+No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**.
