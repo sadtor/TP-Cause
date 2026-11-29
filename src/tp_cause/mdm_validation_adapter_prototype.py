@@ -22,6 +22,10 @@ _METADATA_KEYS = frozenset({
     "RULE_ID", "RULE_VERSION", "EVIDENCE_REFERENCES", "EVIDENCE_REFS",
     "CONTEXT", "CONTEXT_FINGERPRINT", "CONTEXT_REFERENCE",
     "SOURCE_ROW_CONTEXT", "KNOWLEDGE_STATUS", "PROVENANCE",
+    "CONTEXT_SCHEMA_VERSION", "EVENT_YEAR", "EXPORT_SCHEMA", "FORM_REVISION",
+    "REPORT_LIFECYCLE", "REPORT_RECEIVED_DATE", "SOURCE_ARTIFACT", "ROW_LOCATOR",
+    "MISSINGNESS_STATE", "MISSINGNESS_BOUNDARY_REQUIRED", "DIAGNOSTIC",
+    "FIELD_NAME", "ADAPTER_VERSION", "VALIDATION_SIDECAR", "RAW_MDM", "RAW_VALUE",
 })
 
 
@@ -140,7 +144,9 @@ def adapt_synthetic_row(
                 rule.evidence_refs, fingerprint, True,
             ))
             continue
-        if typed_context is None:
+        if rule.scope == ValidationScope.OPAQUE_PRESERVATION:
+            result = evaluate_domain(raw_value, rule, typed_context)
+        elif typed_context is None:
             result = _unresolved_for_context(
                 raw_value, rule, ReasonCode.CONTEXT_MISSING,
                 "An explicit SourceRowContext is required; absent or wrongly typed context fails closed.",
@@ -194,6 +200,10 @@ def guard_predictive_feature_matrix(matrix: Mapping[str, Mapping[str, object]]) 
             if not isinstance(field_name, str) or field_name.upper() in _METADATA_KEYS:
                 raise PrototypeNotProductionReady(
                     f"validation/context metadata field is prohibited in row {row_id!r}"
+                )
+            if isinstance(value, (Mapping, list, tuple, set, frozenset)):
+                raise PrototypeNotProductionReady(
+                    f"non-scalar/nested value is prohibited in feature row {row_id!r}"
                 )
             reject_validation_metadata_as_feature(value)
 
