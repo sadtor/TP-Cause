@@ -101,10 +101,7 @@ class SourceRowContext:
     def __post_init__(self) -> None:
         if not self.context_schema_version:
             raise ValueError("context_schema_version is required")
-        for name in (
-            "event_year", "export_schema", "form_revision", "report_lifecycle",
-            "report_received_date", "source_artifact", "row_locator", "provenance",
-        ):
+        for name in _CONTEXT_FIELDS:
             if not isinstance(getattr(self, name), ContextDatum):
                 raise TypeError(f"{name} must be ContextDatum")
 
@@ -118,11 +115,7 @@ class SourceRowContext:
                     "status": getattr(self, name).status.value,
                     "evidence_refs": getattr(self, name).evidence_refs,
                 }
-                for name in (
-                    "event_year", "export_schema", "form_revision",
-                    "report_lifecycle", "report_received_date", "source_artifact",
-                    "row_locator", "provenance",
-                )
+                for name in sorted(_CONTEXT_FIELDS)
             },
         }
         encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
@@ -263,6 +256,11 @@ def evaluate_domain(
             "Required source context was not supplied.",
         )
     if context is not None:
+        if not isinstance(context, SourceRowContext):
+            return _unresolved(
+                raw_value, rule, None, ReasonCode.CONTEXT_MISSING,
+                "context must be an explicit SourceRowContext instance.",
+            )
         for dimension in rule.required_context:
             datum = getattr(context, dimension)
             if datum.status == KnowledgeStatus.CONFLICT:
@@ -292,6 +290,11 @@ def evaluate_domain(
                     raw_value, rule, context, ReasonCode.REVISION_NOT_MAPPED,
                     "No rule mapping is established for this form revision.",
                 )
+    if rule.scope == ValidationScope.OPAQUE_PRESERVATION:
+        return _unresolved(
+            raw_value, rule, context, ReasonCode.FIELD_BLOCKED,
+            "Opaque-preservation fields are retained raw and are not domain-validated.",
+        )
     if raw_value in rule.accepted_values:
         return ValidationResult(
             outcome=Outcome.VALID,
@@ -343,7 +346,10 @@ def project_to_missingness(result: ValidationResult) -> MissingnessState:
 
 def reject_validation_metadata_as_feature(value: object) -> object:
     """Prevent validation outcomes/results from being inserted as predictive features."""
-    if isinstance(value, (Outcome, ValidationResult)):
+    if isinstance(value, (
+        Outcome, ValidationResult, ReasonCode, KnowledgeStatus, ValidationScope,
+        ContextDatum, SourceRowContext,
+    )):
         raise PrototypeNotProductionReady(
             "tri-state validation metadata is audit context, never a predictive feature"
         )
