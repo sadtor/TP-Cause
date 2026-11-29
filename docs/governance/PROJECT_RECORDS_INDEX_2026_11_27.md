@@ -2064,7 +2064,6 @@ The first Section 47 governance-index update is committed as follows:
 
 - Governance-index commit: `f8be9f42f5ff11bf1fc24dcd25fa261e03f5c5fe`.
 - Governance-index blob at that commit: `875d246282a3b38580a09dcf1a45f9947e7910ed`.
-- The current branch HEAD after this amendment is recorded by the subsequent commit that adds this subsection; its exact identity is the resulting GitHub commit returned for this update.
 - The final source and test blobs remain `9787b970e6a5c65c106129870a24a1677a931b87` and `398691e09ccb745e36ca72574723f18a67dc5ee9`.
 
 The final governance-index identity for this completed Stage 6D-3A work is reported in the completion message. The GitHub compare from the authorized base `9f31acfdb1bf1e15bf88c8d89a4842ccbdb04ba2` to the pre-amendment Section 47 commit `f8be9f42f5ff11bf1fc24dcd25fa261e03f5c5fe` reported exactly three changed paths: this governance index, the new prototype module, and the new synthetic test module; three commits ahead, zero behind. The branch ref was verified at that commit. The `main` ref was independently read and remained exactly `534177f7f52895523743399eea30b40f403ad426`. No merge occurred.
