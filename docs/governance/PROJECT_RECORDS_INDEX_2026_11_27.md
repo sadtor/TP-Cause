@@ -1129,3 +1129,49 @@ This closure changes governance documentation only. No source module, test file,
 **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. Stage 6B-2 and any readiness promotion require a separate evidence review and explicit future Owner authorization.
 
 **Review/decision handoff:** Stage 6B-1 is closed. The next-gate roadmap is proposed in the completion report only; this record does not authorize or initiate that gate.
+
+
+## 35. Stage 6B-2A — Primary Set A Validator Promotion Ledger v1.0 (2026-11-29)
+
+**Direct Owner authorization:** The Owner authorized a documentation/evidence-only Stage 6B-2A pass from starting HEAD `b3c7c158c2bc564f6d3b8d2fa656cb8f1396227c` on `feat/layer2-mdm-builder-v1`. Locked `main` remains `534177f7f52895523743399eea30b40f403ad426`; no merge.
+
+**Artifact created:** `docs/layer2/PRIMARY_SET_A_VALIDATOR_PROMOTION_LEDGER_v1_0.md`. This ledger covers all 33 locked Primary Set A fields across Workstreams A (four Tier 3 blockers), B (29 candidates), and C (temporal/interface assessment).
+
+### 35.1 Workstream A — Tier 3 evidence and policy options
+
+The approved documentary record contains no authoritative export schema or controlled serialized example that resolves `CROSSING_100_FEET`, `RAILROAD_TYPE`, `ROAD_TYPE`, or `OFF_ACCIDENT_ORIGIN`. The ledger records the evidence boundary and exact unresolved questions for each field. It does not claim that public evidence establishes serialization or mapping.
+
+Two concrete Owner policy options are presented for decision:
+1. Retain the absolute block until authoritative evidence resolves all four fields.
+2. Consider a separate audit/eligibility disposition named `UNRESOLVED_TIER3`, explicitly **not** a fifth missingness state, only after Reviewer #2 assesses compatibility with the four-state contract and the Owner expressly approves it. Under this option raw values remain unchanged, no `OBSERVED_VALID` pass-through or inferred NO/N/A is allowed, and strict MDM remains blocked.
+
+Neither option is adopted by this documentation pass. No Tier 3 readiness changes.
+
+### 35.2 Workstream B — 29 candidate fields
+
+The ledger records field-by-field Train-observed export evidence, form-only distinctions, known sampled-form/revision observations, unresolved historical applicability, and promotion criteria. It explicitly preserves the distinction between observed serialized tokens and form choices, does not infer effective dates, and does not treat the 2010–2017 aggregate Train token set as exhaustive.
+
+It also translates the three non-blocking Stage 6B-1 Reviewer #2 notes into bounded Stage 6B-2B tasks:
+- Make test import/discovery portable without requiring an externally supplied `PYTHONPATH=src`.
+- Complete non-accepted `form_only` metadata symmetry for `PIPELINE_FUNCTION`, `OCS_TYPE`, and `OFF_AREA_ACCIDENT_TYPE`.
+- Add synthetic trailing-newline and whitespace rejection coverage for the relevant `.fullmatch()` validators.
+
+These are proposed downstream tasks only; Stage 6B-2B is not authorized by this record.
+
+### 35.3 Workstream C — temporal/interface assessment
+
+The ledger assesses all 33 fields. It distinguishes candidate-only value checks, for which the current `Callable[[object], bool]` can be retained without temporal claims, from future production rules that require year/revision/report-context decisions. Where historical or prediction-time applicability must be enforced, row context (including `IYEAR` as applicable) is required; provenance metadata alone cannot make a value-only callable temporal. No signature or source change is made here.
+
+### 35.4 Readiness and review disposition
+
+Readiness remains exactly:
+- `READY_FOR_IMPLEMENTATION`: 0
+- `DESIGN_CANDIDATE`: 29
+- `BLOCKED`: 4
+- `EXCLUDED`: 0
+
+Production-ready validators remain **0/33**. The ledger is submitted for Reviewer #2 read-only review and Owner decision. No field is promoted.
+
+**Authorized files only:** create the Stage 6B-2A promotion ledger and update this governance index. No code, tests, builder, Stage 6A contract, or Stage 5 plan was modified. No real PHMSA archive/TXT, Layer 1 data output, or untracked ZIP was accessed; no real-data MDM was materialized. Preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and training remain **NOT AUTHORIZED / STOPPED**. G01 Overall and G04 Overall remain **UNRESOLVED**.
+
+**Stage 6B-2A status:** documentation/evidence ledger submitted for Reviewer #2 read-only review; Owner decisions on the Tier 3 alternative and any future field promotion remain pending.
