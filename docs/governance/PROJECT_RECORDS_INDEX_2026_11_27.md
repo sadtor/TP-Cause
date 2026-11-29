@@ -1236,3 +1236,78 @@ This update changes only this governance index. No Python source or tests, MDM b
 
 **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. Stage 6B-2B field promotion and implementation require a separate direct Owner authorization after consideration of the recommendation supplied in the completion report; this Section 36 does not authorize or initiate Stage 6B-2B.
 
+
+
+## 37. Stage 6B-2B — Bounded Validator Promotion and Synthetic Test Refinement (2026-11-29)
+
+**Direct Owner authorization:** The Owner authorized Stage 6B-2B from feature-branch HEAD `4f4c7f40405b89164f43a87162ee37e6101b4a10`, with locked `main` unchanged at `534177f7f52895523743399eea30b40f403ad426` and no merge. The Owner accepted Tier 3 Option A and approved exactly seven bounded Tier 2 promotions plus the three Stage 6B-1 test/metadata refinements.
+
+### 37.1 Implemented files and Git identities
+
+| File | Change | Blob |
+|---|---|---|
+| `src/tp_cause/primary_set_a_validators.py` | Seven bounded Tier 2 readiness promotions and form-only metadata additions | `8d11b39aeaaa8bb0f11be96c7fa40ae4f87dfb3c` |
+| `tests/test_primary_set_a_validators.py` | Repository-root import portability, readiness/form-only assertions, and lexical edge-case tests | `4f0d1de5eec602a3fbbe3b4d052f2834f8a86cc2` |
+| `docs/governance/PROJECT_RECORDS_INDEX_2026_11_27.md` | This Stage 6B-2B implementation record | Updated in the present documentation commit |
+
+Implementation commits:
+- Registry/source: `4f0bdfa9afb6833bc28d88d5f0f8b3e41523548c`
+- Synthetic tests: `c2ad4ba2853ece4d2dd7ac23d52a16af27d732ab`
+
+The authorized scope contains exactly these three files. The Stage 6B-2A closure at `4f4c7f40405b89164f43a87162ee37e6101b4a10` is the parent baseline.
+
+### 37.2 Tier 3 Option A and readiness distribution
+
+**Owner policy selected: Tier 3 Option A — retain the absolute block.** No `UNRESOLVED_TIER3` sidecar is introduced. The following fields remain `BLOCKED` with `validator=None`: `CROSSING_100_FEET`, `RAILROAD_TYPE`, `ROAD_TYPE`, and `OFF_ACCIDENT_ORIGIN`.
+
+Exactly seven Tier 2 fields are promoted to `READY_FOR_IMPLEMENTATION`, and only for the narrow, non-temporal predicates below:
+
+| Field | Certified rule boundary | Continuing caveat |
+|---|---|---|
+| `MOP_PSIG` | ASCII unsigned integer/decimal lexical grammar | No bounds or precision; prediction-time availability remains unresolved |
+| `PIR_RADIUS` | ASCII unsigned integer/decimal lexical grammar | No bounds/precision or Not-Flammable sentinel; business meaning remains unresolved |
+| `OFF_WATER_DEPTH` | ASCII unsigned integer/decimal lexical grammar | No bounds or precision; business-domain interpretation remains unresolved |
+| `WATER_DEPTH` | Same numeric grammar, plus exact `UNKNOWN` | No bounds/precision; historical UNKNOWN mapping remains unverified |
+| `ONSHORE_STATE_ABBREVIATION` | Exact membership in the Owner-approved 56-code USPS Publication 28 reference | Historical PHMSA jurisdictional applicability is not established |
+| `OFFSHORE_STATE_ABBREVIATION` | Same 56-code reference membership | Historical PHMSA jurisdictional applicability is not established |
+| `OFFSHORE_COUNTY_NAME` | Owner-approved cp1252-decoded printable, nonblank string predicate | No county vocabulary, normalization, geographic inference, or historical compatibility claim |
+
+The readiness distribution is now exactly:
+
+| Readiness | Field count |
+|---|---:|
+| `READY_FOR_IMPLEMENTATION` | 7 |
+| `DESIGN_CANDIDATE` | 22 |
+| `BLOCKED` | 4 |
+| `EXCLUDED` | 0 |
+
+The 22 Tier 1 exact-token fields remain `DESIGN_CANDIDATE`. The module-load assertions pin the exact seven-field READY set and the four-state counts. `export_production_validators()` remains fail-closed and raises `ValidatorReadinessError` until all 33 fields are READY with validators. **This seven-field promotion is not strict-MDM authorization and does not make the registry exportable.**
+
+### 37.3 Form-only metadata and synthetic test refinements
+
+Non-accepted form-only metadata was added symmetrically for:
+- `PIPELINE_FUNCTION`: `TYPE C GATHERING`, with sampled 2022-and-later form provenance and no export effective date.
+- `OCS_TYPE`: Rev. 9/2023 OCS choices (Alaska, Atlantic, Gulf of Mexico, Pacific) and later sampled Gulf of America wording, kept distinct from the Train-observed raw token; no export effective date is inferred.
+- `OFF_AREA_ACCIDENT_TYPE`: the documented B14 form-choice categories summarized in the Stage 5 evidence plan (shoreline/shore approach, below-water burial/position, splash zone, and riser outside splash zone). These metadata entries are explicitly `FORM_CHOICE_ONLY_NOT_CONFIRMED_EXPORT` and `accepted_by_candidate_validator=False`; they are not added to accepted export tokens. The already Train-observed `PLATFORM` token is not duplicated as form-only metadata.
+
+The test module now inserts the repository's `src` directory into `sys.path` using its own file location, so root-level unittest discovery does not require an externally supplied `PYTHONPATH`. Synthetic tests assert the 7/22/4/0 readiness distribution, the exact seven-field promotion set, fail-closed production export, form-only metadata symmetry/non-acceptance, and rejection of trailing newline and other whitespace by the numeric `.fullmatch()` validators.
+
+**Exact Owner/Termux command (run from repository root):**
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "test_primary_set_a_validators.py" -v
+```
+
+Reviewer #1 did not execute this command. Stage 6B-2B is submitted for Owner execution in Termux and Reviewer #2 read-only source audit; no test-pass result is claimed in this record.
+
+### 37.4 Protected baselines, integration boundary, and continuing prohibitions
+
+The following protected files were not modified by Stage 6B-2B:
+- `src/tp_cause/mdm_builder.py`: blob `cb5235350828df26f2ba866429cb9e936156467b`
+- `docs/layer2/PRIMARY_SET_A_VALIDATOR_STAGE5_PLAN_v1_0.md`: blob `2248030be674f73de793258f55a270806d700f16`
+- `docs/layer2/PRIMARY_SET_A_VALIDATOR_CONTRACT_v1_0.md`: blob `c71050d9d4bb252648bdc30ba987b5c9b35662eb`
+- `docs/layer2/PRIMARY_SET_A_VALIDATOR_PROMOTION_LEDGER_v1_0.md`: blob `6fb1f312909a7b394249d9b1d716f115c4a221be`
+
+No validators are activated in `build_from_archive()`; no MDM builder integration or real-data MDM materialization is performed or authorized. No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP archive was accessed. No merge or change to `main` was made. No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized.
+
+**G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. Stage 6B-2B closure requires Owner-reported synthetic test execution and Reviewer #2 read-only review, followed by explicit Owner acceptance. Stage 6C/MDM integration is not authorized by this record.
