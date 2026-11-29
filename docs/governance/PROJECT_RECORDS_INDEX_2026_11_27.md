@@ -746,3 +746,105 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "test_mdm_
 - This governance index update records the bounded remediation and pending independent review.
 
 **Explicit exclusions:** The strict builder was not executed against the real PHMSA archive. No real-data MDM dataset was materialized. No validator implementation beyond the already existing builder interfaces, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was performed. No Layer 1 data outputs were accessed. G01 Overall and G04 Overall remain **UNRESOLVED**. The downstream execution gates remain **NOT AUTHORIZED / STOPPED**. `main` remains unchanged; no merge.
+
+
+
+## 29. MDM Builder Positional-Parser Closure and Stage 5 Proposal (2026-11-29)
+
+**Direct Owner authorization:** The Owner directly authorized this documentation-only governance-index update on `feat/layer2-mdm-builder-v1`, from starting HEAD `bc6f43b80fbf3b603f0a9b78656de7777d614e9e`. The locked `main` SHA is `534177f7f52895523743399eea30b40f403ad426`; no merge is authorized.
+
+### 29.1 Positional-header remediation closure
+
+**Audited implementation identity:**
+
+| Artifact | Commit context | Verified Git blob |
+|---|---|---|
+| `src/tp_cause/mdm_builder.py` | `bc6f43b80fbf3b603f0a9b78656de7777d614e9e` | `cb5235350828df26f2ba866429cb9e936156467b` |
+| `tests/test_mdm_builder.py` | `bc6f43b80fbf3b603f0a9b78656de7777d614e9e` | `aa1b8acea8d031033ab06ea91ae93d5b46a44fbc` |
+
+The Owner supplied Termux output reporting that the local branch was at the tested commit, the two local Git blob hashes matched the identities above, and the synthetic test command completed with **31 tests passed, zero failures, zero errors, in 3.169 seconds**. The Owner also reported that the three untracked ZIP archives remained untouched:
+
+- `incident_gas_transmission_gathering_jan2010_present.zip`
+- `tp_cause_audit_batch1.zip`
+- `tp_cause_audit_batch2_ABC_v2.zip`
+
+This is recorded as **Owner-reported local evidence**. Reviewer #1 did not independently execute the Termux test suite or inspect those local files.
+
+**Reviewer #2 reported read-only source-audit verdict:** **PASS — positional-parser implementation conforms to the locked contract.** Reviewer #2 reported reviewing both identified blobs against all ten contract requirements: tab/`cp1252`/`QUOTE_NONE`; 623 physical header positions; 621 unique nonblank names after stripping; exactly two unnamed positions at indices 621 and 622; post-strip duplicate rejection; required metadata plus all 33 Primary Set A fields; exact 623-field row width; raw cell preservation; fail-closed behavior; and non-strict/synthetic compatibility.
+
+**Reviewer #2's non-blocking transparency notes (reported findings):**
+
+1. The parser structurally excludes the two unnamed trailing cell positions from row dictionaries but does not additionally assert that their cell contents are empty. Reviewer #2 found this consistent with the locked positional projection.
+2. Test T28 mocks the verified-member handoff and `build_from_rows`; compatibility of the positional parser's output with the full 2,071-row strict builder handoff is therefore supported by source inspection rather than an unmocked full-size synthetic integration test.
+3. Strict non-`cp1252` rejection, decode-error handling, and empty/header-only member rejection were source-verified by Reviewer #2; these edges do not each have a dedicated T23–T30 test.
+
+These observations were reported as non-blocking; no correction was requested. The verdict is attributed to Reviewer #2 and is not represented as an independent audit performed by Reviewer #1.
+
+**Disposition:** The positional-header remediation is recorded as **CLOSED — SYNTHETIC TESTS PASS; REVIEWER #2 SOURCE AUDIT PASS**. This closure concerns the strict parser contract only. It does not establish real-archive execution, production domain-validator readiness, or empirical validity.
+
+### 29.2 Stage 5 proposal — production-validator evidence and implementation planning
+
+**Status: PROPOSAL ONLY — NOT AUTHORIZED; NO STAGE 5 FILES CREATED OR EDITED.**
+
+The recommended next bounded gate is an evidence-to-rule planning stage for all 33 locked Primary Set A fields. It should not begin by coding guessed allowlists. Its purpose should be to decide, field by field, what can eventually be validated, what evidence supports the rule, what temporal scope it covers, and what remains blocked.
+
+**Permitted evidence base proposed for Stage 5:** the already inspected PHMSA F 7100.2 Rev. 9/2023 annotated PDF, the already sampled 2011/2014/2020/2022/Rev. 9/2023 form crosswalk, the locked Stage 3 Train-only aggregate observations for 2010–2017, and existing Layer 1/Layer 2 governance records. No new incident-data access is proposed in this stage.
+
+#### A. Field-by-field evidence inventory across the 33 fields
+
+| # | Primary Set A field | Form / Train evidence already recorded | Historical or post-2017 extension / unresolved evidence |
+|---:|---|---|---|
+| 1 | `COMMODITY_RELEASED_TYPE` | Form lists Natural Gas, Propane Gas, Synthetic Gas, Hydrogen Gas, Landfill Gas, Other Gas. Train observed NATURAL GAS, OTHER GAS, HYDROGEN GAS, LANDFILL GAS. | Propane/Synthetic not observed in Train. Landfill Gas appears in sampled 2014 and later forms but not sampled 2011; exact historical export applicability remains unverified. |
+| 2 | `ON_OFF_SHORE` | Train observed ONSHORE/OFFSHORE; categorical single-select, not Yes/No. | Earlier sampled form used an explicit choice; Rev. 9/2023 describes auto-population from A14. Historical population behavior and row-level relation remain unverified. |
+| 3 | `ONSHORE_STATE_ABBREVIATION` | Train observed 42 distinct uppercase two-letter values. | Complete state/territory code system and accepted vocabulary unresolved. |
+| 4 | `FEDERAL` | Form Yes/No; Train observed YES/NO. | Exact export-domain and historical compatibility still require evidence. |
+| 5 | `LOCATION_TYPE` | Form lists operator-controlled property and pipeline right-of-way; both corresponding uppercase Train labels observed. | Exact historical serialization beyond Train remains unverified. |
+| 6 | `CROSSING` | Form Yes/No; Train observed YES/NO. | Exact export-domain and historical compatibility still require evidence. |
+| 7 | `BRIDGE_CROSSING_IND` | Form checkbox; Train observed YES and blank only. | Blank must not be inferred as NO; checkbox serialization and unchecked semantics unresolved. |
+| 8 | `BRIDGE_TYPE` | Form lists CASED/UNCASED; Train observed UNCASED only. | CASED not observed in Train; exact token and any combined-value behavior unresolved. |
+| 9 | `RAILROAD_CROSSING_IND` | Form checkbox; Train observed YES and blank only. | Blank must not be inferred as NO; checkbox serialization unresolved. |
+| 10 | `RAILROAD_TYPE` | Form lists CASED/UNCASED/BORED-DRILLED and says select all that apply; Train observed CASED once. | Multi-select delimiter, escaping, ordering, repeated-choice and empty-selection behavior unresolved. |
+| 11 | `ROAD_CROSSING_IND` | Form checkbox; Train observed YES and blank only. | Blank must not be inferred as NO; checkbox serialization unresolved. |
+| 12 | `ROAD_TYPE` | Form lists CASED/UNCASED/BORED-DRILLED and says select all that apply; Train observed CASED, UNCASED, and literal BORED/DRILLED. | Multi-select serialization unresolved; slash is not evidence of a delimiter. |
+| 13 | `WATER_CROSSING_IND` | Form checkbox; Train observed YES and blank only. | Blank must not be inferred as NO; checkbox serialization unresolved. |
+| 14 | `WATER_TYPE` | Form lists CASED/UNCASED; Train observed UNCASED only. | CASED not observed in Train; exact token and historical compatibility unresolved. |
+| 15 | `WATER_DEPTH` | Form gives feet and an Unknown choice; Train observed unsigned integer strings and literal UNKNOWN. | Exact Unknown-to-export mapping, numeric grammar, precision, bounds and sentinels unresolved. Preserve UNKNOWN as a distinct nonblank observation. |
+| 16 | `WATER_SUBTYPE` | Form choices and four Train raw serialized tokens recorded; literal quote characters are preserved. | Sampled older forms use Shoreline/Bank; Marsh appears in sampled 2022 and later forms. Historical token mapping remains unverified. |
+| 17 | `CROSSING_100_FEET` | Form defines a Yes/No question; all 985 Train values were blank. | Absent in sampled 2014 form and present in sampled 2020 and later forms. No Train nonblank token evidence; availability and historical export behavior unresolved. |
+| 18 | `OFF_WATER_DEPTH` | Form gives feet; Train observed 157 unsigned integer strings. | Numeric grammar, precision, bounds and sentinel rules unresolved; Train extrema are descriptive only. |
+| 19 | `OFF_ACCIDENT_ORIGIN` | Train observed IN STATE WATERS and ON THE OUTER CONTINENTAL SHELF (OCS). | Exact overlay-to-column mapping is not shown in the annotated PDF. B13 is contextual evidence only; exact mapping remains unresolved. |
+| 20 | `OFFSHORE_STATE_ABBREVIATION` | Train observed AL, LA, TX. | Only 23 nonblank Train values; complete code system/vocabulary unresolved. |
+| 21 | `OFFSHORE_COUNTY_NAME` | Form labels nearest County/Parish; Train observed 14 distinct free-text strings. | Naming standard, normalization, jurisdiction disambiguation and historical representation unresolved; do not impose a vocabulary. |
+| 22 | `OCS_TYPE` | Rev. 9/2023 form lists Alaska, Atlantic, Gulf of Mexico, Pacific; Train observed OCS-GULF OF MEXICO once. | Later form wording uses Gulf of America. Do not backport that later wording; version-specific exported tokens remain unresolved. |
+| 23 | `OFF_AREA_ACCIDENT_TYPE` | Form categories and five Train raw serialized forms/count groups are recorded. | Exact punctuation/quote conventions and historical option compatibility require further evidence. |
+| 24 | `PIPE_FACILITY_TYPE` | Form lists Interstate/Intrastate; Train observed INTERSTATE/INTRASTATE. | Exact historical serialization beyond Train remains unverified. |
+| 25 | `SYSTEM_PART_INVOLVED` | Form categories and seven Train raw tokens/counts are recorded; literal quotes preserved. | Question location changed across sampled forms (older C2, later A14); historical mapping/export continuity unresolved. |
+| 26 | `CLASS_LOCATION_TYPE` | Form lists Class 1–4 Location; all four exact uppercase Train labels observed. | Exact historical export representation beyond Train remains unverified. |
+| 27 | `COULD_BE_HCA` | Form Yes/No; Train observed YES/NO. | Form describes incident-time context; pre-event availability for the prediction estimand is not established. Aggregate counts do not prove row-level conditional relationships. |
+| 28 | `DETERMINATION_METHOD` | Form shows Method 1/Method 2; Train observed METHOD1/METHOD2. | Explanatory wording changed across sampled forms; aggregate counts do not establish row-wise relationship to COULD_BE_HCA. |
+| 29 | `PIR_RADIUS` | Form defines feet; Train observed unsigned integer strings. | Rev. 9/2023 shows a separate NOT_FLAMMABLE_IND. Do not create a PIR_RADIUS “Not Flammable” token. Numeric bounds, precision, sentinels and historical indicator relationship unresolved. |
+| 30 | `MOP_PSIG` | Form defines psig at incident point/time; Train observed integer and one decimal lexical form, including literal zeroes. | Numeric bounds/precision/sentinel policy unresolved. Owner-approved pre-incident asset-specification assumption is not proof of historical prediction-time availability. |
+| 31 | `PRESSURE_RESTRICTION_IND` | Form Yes/No; Train observed YES/NO. | Exact historical export representation remains to be verified. |
+| 32 | `PIPELINE_FUNCTION` | Form lists seven categories; Train observed six, including Type A and Type B Gathering. | Type C Gathering is absent from Train but appears in sampled 2022 and later forms; do not reject it as invalid based on Train absence. |
+| 33 | `SCADA_IN_PLACE_IND` | Form Yes/No; Train observed YES/NO. | Question number changed; Rev. 9/2023 locates it at E10. Historical question/export behavior remains unverified. |
+
+#### B. Stage 5 deliverables proposed
+
+1. **Evidence ledger:** one row per field, with exact source reference, evidence class (`FORM_EVIDENCE`, `TRAIN_OBSERVED`, `HISTORICAL_COMPATIBILITY_UNVERIFIED`, `EVIDENCE_REQUIRED`, or `CONTEXTUAL_MAPPING_ONLY`), time coverage, and explicit limitations.
+2. **Candidate rule matrix:** proposed validation archetype and candidate checks (raw-token exact match, numeric lexical grammar, state-code shape, or nonblank text checks), clearly marked as candidate-only and not executable.
+3. **Readiness decision per field:** `DESIGN_CANDIDATE`, `BLOCKED_PENDING_EVIDENCE`, or `NO_DOMAIN_VALIDATOR_JUSTIFIED`. Do not promote a field to production-ready solely because Train has a finite observed token set.
+4. **Historical compatibility matrix:** distinguish form choices from demonstrated exported tokens and identify which sampled revision first shows an option; do not infer exact portal deployment dates.
+5. **Explicit unresolved register:** retain at minimum:
+   - `CROSSING_100_FEET`: all 985 Train values blank; no nonblank serialization established.
+   - `RAILROAD_TYPE` and `ROAD_TYPE`: multi-select delimiter, escaping, ordering, repeated-choice and empty-selection serialization unknown.
+   - `OFF_ACCIDENT_ORIGIN`: exact PDF overlay/column mapping unconfirmed.
+   - Numeric syntax, precision, bounds, sign and sentinel rules.
+   - Complete state-code vocabularies and county/parish normalization.
+   - Historical export/report-type compatibility and checkbox blank semantics.
+6. **Fail-closed design principles:** preserve raw cells; no trimming, quote stripping, splitting, case normalization, blank-to-NO conversion, zero sentinel inference, or Train-extrema-as-bounds. Any future normalization must be separately specified, reversible and auditable.
+
+#### C. Stage 5 scope exclusions and gates
+
+The proposal is for evidence synthesis and implementation planning only. It does not include production validator code, validator tests, real archive access, post-2017 incident-row inspection, MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training. No Stage 5 file is authorized or created by this record.
+
+Reviewer #2 should review the proposed evidence classification and readiness criteria before the Owner authorizes any Stage 5 artifact or implementation work. G01 Overall and G04 Overall remain **UNRESOLVED**; downstream ML execution remains **NOT AUTHORIZED / STOPPED**. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`; no merge.
