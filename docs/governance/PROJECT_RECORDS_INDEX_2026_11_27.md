@@ -961,3 +961,97 @@ It records the existing builder behavior that whitespace-only strings are curren
 **Gate status:** G01 Overall and G04 Overall remain **UNRESOLVED**. Stage 6B remains **NOT AUTHORIZED**. Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`.
 
 **Review handoff:** Submit the Stage 6A contract and this index update to Reviewer #2 for read-only review. Reviewer #2 acceptance does not itself authorize Stage 6B; a separate direct Owner authorization is required.
+
+
+## 33. Stage 6A governance closure and Stage 6B-1 synthetic-only implementation (2026-11-29)
+
+**Owner decision and authority:** The Owner accepted Reviewer #2's Stage 6A PASS verdict and Reviewer #1's Stage 6A closure / Stage 6B-1 versus Stage 6B-2 separation proposal. The Owner directly authorized Stage 6A governance closure and Stage 6B-1 synthetic-only implementation on `feat/layer2-mdm-builder-v1`, from starting HEAD `b0259553588cb21c0eb5bab89d15ebb9abd324af`. Locked `main` remains `534177f7f52895523743399eea30b40f403ad426`; no merge is authorized or performed.
+
+### 33.1 Stage 6A closure
+
+**Formal disposition:** **STAGE 6A CLOSED — REVIEWER #2 PASS ACCEPTED; ZERO CONTRACT CORRECTIONS.**
+
+Reviewer #2's verdict was supplied and accepted by the Owner:
+
+> PASS — STAGE 5 CLOSURE AND STAGE 6A VALIDATOR CONTRACT CONFORM TO ALL OWNER POLICY DECISIONS AND LOCKED GOVERNANCE BOUNDARIES.
+
+The review covered the seven Owner policy decisions, Stage 5 closure, all 33 fields and their locked order, 22/7/4 tier counts, readiness 0/29/4/0, ASCII numeric grammar, the WATER_DEPTH-only UNKNOWN exception, the 56-code USPS scope, literal quote preservation, the value-only callable limitation, existing blank-classification precedence, and the strict-MDM block while Tier 3 remains BLOCKED. No contract correction was requested.
+
+The two non-blocking Reviewer #2 observations are preserved as Stage 6B implementation inputs:
+
+1. **OFFSHORE_COUNTY_NAME printable policy:** resolved by the Owner's explicit predicate in §33.2 below. This resolution does not authorize changing the Stage 6A contract or Stage 5 plan.
+2. **Bounded Stage 6B implementation:** Stage 6B-1 is synthetic-only, and passing its tests does not promote readiness. Tier 3 remains blocked; strict-MDM validator export remains fail-closed. Stage 6B-2 promotion and MDM integration require separate evidence review and explicit future Owner authorization.
+
+**Immutable Stage 6A artifacts:**
+- `docs/layer2/PRIMARY_SET_A_VALIDATOR_CONTRACT_v1_0.md` — blob `c71050d9d4bb252648bdc30ba987b5c9b35662eb` (unchanged).
+- `docs/layer2/PRIMARY_SET_A_VALIDATOR_STAGE5_PLAN_v1_0.md` — blob `2248030be674f73de793258f55a270806d700f16` (unchanged).
+
+No edits were made to either document. Stage 5 remains closed. The Stage 6A contract remains the normative policy baseline; this Section 33 records later Owner implementation decisions without rewriting it.
+
+### 33.2 Additional Owner policy decisions binding Stage 6B-1
+
+1. **OFFSHORE_COUNTY_NAME:** for a `cp1252`-decoded string, the candidate predicate is exactly:
+
+   ```python
+   isinstance(value, str) and bool(value.strip()) and all(ch.isprintable() for ch in value)
+   ```
+
+   The original raw string is preserved unchanged. Ordinary spaces are permitted internally and at either boundary; no trimming or normalization is performed. Control characters, including tab, carriage return, line feed, NUL, C0 controls, and C1 control code points, are rejected. The existing `classify_missingness()` precedence remains unchanged: `None`, empty strings, and whitespace-only strings are `ELIGIBLE_BUT_BLANK` before the field validator is called.
+
+2. **Tier 3 representation:** `CROSSING_100_FEET`, `RAILROAD_TYPE`, `ROAD_TYPE`, and `OFF_ACCIDENT_ORIGIN` each have `readiness="BLOCKED"` and `validator=None`. No Boolean-False placeholder is permitted. A strict-MDM validator-export helper must fail closed unless every one of the 33 fields is `READY_FOR_IMPLEMENTATION` and has an implemented validator.
+
+3. **No readiness promotion in Stage 6B-1:** synthetic tests do not promote any field. Readiness remains exactly 0 `READY_FOR_IMPLEMENTATION` / 29 `DESIGN_CANDIDATE` / 4 `BLOCKED` / 0 `EXCLUDED`; production-ready validators remain **0/33**. Stage 6B-2 requires separate future evidence review and explicit Owner authorization.
+
+### 33.3 Stage 6B-1 implementation record
+
+**Scope:** synthetic-only validator registry and candidate functions; Python standard library only. No production integration.
+
+**Authorized files and resulting artifacts:**
+
+| File | Change / purpose | Git blob |
+|---|---|---|
+| `src/tp_cause/primary_set_a_validators.py` | New 33-field registry, candidate validators, provenance metadata, Tier 3 blocked entries, fail-closed strict-MDM export guard | `550ce5955f663a7e1d6240a7ebcd4f8f19b26d51` |
+| `tests/test_primary_set_a_validators.py` | New synthetic acceptance suite, including cp1252 printable-character cases and blocked/readiness guard tests | `3da05c3b26af4c44af434820e765967617dd3572` |
+| `docs/governance/PROJECT_RECORDS_INDEX_2026_11_27.md` | This Section 33 governance record | updated in the present commit |
+
+Implementation details:
+- Registry order is exactly the locked 33-field `PRIMARY_SET_A` order.
+- Readiness, `rule_type`, `dependency`, and `evidence_status` are separate attributes; readiness is restricted to the four approved states.
+- Tier 1 candidate validators compare exact raw strings and retain literal outer quote characters under `QUOTE_NONE`. Token metadata distinguishes Train-observed export tokens from form-only choices; form-only choices are not accepted by candidate validators. Train token evidence is explicitly marked aggregate and non-exhaustive; no effective dates are invented.
+- Tier 2 includes the ASCII-only grammar `^[0-9]+(?:\.[0-9]+)?$` for `MOP_PSIG`, `PIR_RADIUS`, `OFF_WATER_DEPTH`, and `WATER_DEPTH`; exact uppercase `UNKNOWN` is accepted only for `WATER_DEPTH`. No numeric bounds or precision caps are imposed.
+- Both state-abbreviation fields use the Owner-approved 56-code USPS Publication 28 Appendix B jurisdiction set, excluding `FM`, `MH`, `PW`, `AA`, `AE`, and `AP`. The reference URL and snapshot date are recorded in the module; no historical PHMSA applicability is claimed.
+- `OFFSHORE_COUNTY_NAME` implements the exact Owner-approved printable predicate; no county vocabulary, normalization, or geographic inference is introduced.
+- All four Tier 3 fields have `validator=None`. The strict-MDM export helper raises `ValidatorReadinessError` while any field is not READY or lacks a validator. It cannot export the current candidate registry to the MDM builder.
+- Candidate functions are not connected to `build_from_archive()`, `build_from_rows()`, or the production missingness pipeline.
+
+**Synthetic test coverage:** the test file covers exact locked order and readiness counts; exact raw-token matching and literal quotes; form-only token exclusion; preservation of slash/punctuation/case/spacing; numeric lexical acceptance/rejection and no bounds; WATER_DEPTH-only UNKNOWN; USPS 56-code membership and exclusions; cp1252 printable county strings and C0/C1 controls; existing blank precedence; checkbox blank semantics; Tier 3 `validator=None`; provenance metadata; and fail-closed strict-MDM export. All inputs are synthetic. No test execution is claimed in this record; Owner execution and Reviewer #2 read-only source audit are pending.
+
+**Exact Owner Termux command (from repository root):**
+
+```bash
+PYTHONPATH=src python -m unittest discover -s tests -p 'test_primary_set_a_validators.py' -v
+```
+
+This command runs only the new synthetic acceptance test module. It does not open the PHMSA archive or execute MDM materialization.
+
+### 33.4 Commit sequence, boundaries, and handoff
+
+- Stage 6B-1 registry commit: `8ed5f99ac452ba27dfc9dfdcb6dc9aefa0da13bd`.
+- Initial synthetic-test commit: `7fc2594a1d09e9966f9ef33830a3d38011144c94`.
+- Synthetic-test coverage refinement commit: `c3c1813eebe0eca8f2bef04ce2d1c1d6a800000c`.
+- The current governance-index update is committed separately after those implementation commits.
+
+**Protected files verified unchanged at their authorized blobs:**
+- `src/tp_cause/mdm_builder.py`: `cb5235350828df26f2ba866429cb9e936156467b`.
+- Stage 6A contract: `c71050d9d4bb252648bdc30ba987b5c9b35662eb`.
+- Stage 5 plan: `2248030be674f73de793258f55a270806d700f16`.
+
+**Explicitly not performed / still prohibited:**
+- No candidate-validator activation or production integration in the MDM builder.
+- No real PHMSA archive, incident TXT, Layer 1 data-output, or untracked ZIP access.
+- No real-data MDM materialization.
+- No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training.
+- No changes to `main`, no pull request, and no merge.
+- No changes to any other repository files or untracked local archives.
+
+**Stage 6B-1 status:** source and synthetic tests are committed; Owner Termux test execution and Reviewer #2 read-only source audit remain pending. A passing synthetic suite will not alter readiness. **Stage 6B-2 is NOT AUTHORIZED.** Strict real-data MDM remains blocked by the four Tier 3 fields and the 0/33 production-ready state. G01 Overall and G04 Overall remain **UNRESOLVED**. Downstream ML remains **NOT AUTHORIZED / STOPPED**.
