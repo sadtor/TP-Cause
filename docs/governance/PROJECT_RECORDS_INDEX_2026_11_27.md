@@ -1836,3 +1836,59 @@ If separately authorized, Stage 6D-2 should produce documentation only:
 This closure modifies only `docs/governance/PROJECT_RECORDS_INDEX_2026_11_27.md`. It does not modify the Stage 6D-1 assessment, validator module, synthetic tests, `mdm_builder.py`, Stage 5 plan, Stage 6A contract, Stage 6B-2A promotion ledger, Stage 6C-1 assessment, or Stage 6C-2 promotion ledger. No field is promoted. No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP was accessed. No real-data MDM was materialized. No merge or change to `main` occurred.
 
 No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. Stage 6D-2 remains a proposal only and requires separate direct Owner authorization before any work begins.
+
+
+## 45. Stage 6D-2 Tri-State Validation, Row/Source Context & Tier 3 Opaque-Preservation Design Specification (2026-11-29)
+
+**Direct Owner authorization:** The Owner accepted the Stage 6D-1 Section 44 closure at commit 546a45875fb5275120c4bc0955fd6bef3c721475 (governance-index blob 61bc829f429502dc6fa0fb0b4c271b16b85e78f0) and directly authorized Reviewer #1 to execute Stage 6D-2 as a documentation-only two-file consolidation on feat/layer2-mdm-builder-v1, from exact HEAD 546a45875fb5275120c4bc0955fd6bef3c721475, with main locked at 534177f7f52895523743399eea30b40f403ad426 and no merge. All design deliverables are consolidated in one Stage 6D-2 specification; this index is the only companion file.
+
+### 45.1 Stage 6D-2 artifact identity
+
+| Artifact | Identity |
+|---|---|
+| Authorized base / audited prior HEAD | 546a45875fb5275120c4bc0955fd6bef3c721475 |
+| Branch | feat/layer2-mdm-builder-v1 |
+| docs/layer2/PRIMARY_SET_A_STAGE6D2_TRISTATE_AND_CONTEXT_SPEC_v1_0.md commit | 2e03e353fe1d6028efa2743f60520ad8b48b6c6e |
+| docs/layer2/PRIMARY_SET_A_STAGE6D2_TRISTATE_AND_CONTEXT_SPEC_v1_0.md blob | a40051711cfa986cce24fbee87cdcb1762a4277d |
+| Companion governance-index update | This Section 45 |
+| main | Remains 534177f7f52895523743399eea30b40f403ad426; unchanged |
+| Merge | None |
+
+### 45.2 Consolidated design deliverables
+
+The Stage 6D-2 specification consolidates the following documentation-only workstreams:
+
+1. **Workstream A — Tri-state validation and provenance contract:** Defines exactly VALID, INVALID, and UNRESOLVED; a structured immutable result; a controlled reason-code vocabulary; and fail-closed rules. INVALID requires an applicable and sufficiently complete rule. A value absent from a non-exhaustive Train-observed candidate set is UNRESOLVED, not automatically INVALID.
+2. **Missingness separation and precedence:** Retains the exact four Stage 6A states (OBSERVED_VALID, STRUCTURAL_NOT_APPLICABLE, ELIGIBLE_BUT_BLANK, INVALID_OR_OUT_OF_DOMAIN) without adding a fifth missingness state. Structural N/A and blank classification precede domain validation. Checkbox blanks remain ELIGIBLE_BUT_BLANK; exact WATER_DEPTH=UNKNOWN remains a nonblank field-specific literal. UNRESOLVED is not coerced into either OBSERVED_VALID or INVALID_OR_OUT_OF_DOMAIN; a future schema must represent validation outcome separately or stop/quarantine unresolved records.
+3. **Workstream B — Immutable row/source context:** Specifies event year, export/schema identity, PHMSA form revision, report lifecycle, receipt date, source artifact, row locator, and provenance dimensions, each explicitly marked KNOWN, INFERRED, or UNKNOWN. Neither IYEAR nor REPORT_RECEIVED_DATE alone implies a form/export revision. Insufficient, inferred-only, or conflicting required context yields UNRESOLVED. Context is audit/rule-selection metadata, not a predictive feature.
+4. **Workstream C — Tier 3 opaque-preservation assessment:** Separately assesses optional non-production, lossless raw-value retention for CROSSING_100_FEET, RAILROAD_TYPE, ROAD_TYPE, and OFF_ACCIDENT_ORIGIN, without parsing, splitting, normalization, or semantic validation. Option A remains the active production default. Option B is not selected or authorized; opaque preservation would not unblock strict MDM or promote any field.
+5. **Interface-impact matrix:** Covers primary_set_a_validators.py, mdm_builder.py, the missingness boundary, downstream MDM schema, source parser/IO Guard provenance, and predictive feature pipeline. It proposes no interface or code change.
+6. **33-field applicability matrix:** Lists all locked Primary Set A fields in order, with current readiness and evidence-limited tri-state applicability. No field is promoted.
+7. **Edge-case/failure-mode register:** Covers blank and structural N/A precedence, checkbox blanks, WATER_DEPTH=UNKNOWN, numeric lexical behavior, unknown/non-exhaustive tokens, form-only choices, raw quote preservation, revision ambiguity, supplemental/final reports, conflicting provenance, Tier 3 serialization/mapping blockers, opaque-value isolation, and downstream coercion.
+
+### 45.3 Reviewer #2 and Owner review status
+
+**Stage 6D-2 Reviewer #2 read-only review: PENDING.** This section records completion of the authorized design artifact and requests Reviewer #2 review; it does not claim a Reviewer #2 verdict or Owner acceptance of the design. Reviewer #2 should assess the tri-state/missingness separation, context sufficiency, field applicability matrix, Option A/Option B boundary, and two-file scope.
+
+### 45.4 Unchanged readiness and production posture
+
+Stage 6D-2 makes no field promotion and no readiness change.
+
+| Readiness | Field count |
+|---|---:|
+| READY_FOR_IMPLEMENTATION | 13 |
+| DESIGN_CANDIDATE | 16 |
+| BLOCKED | 4 |
+| EXCLUDED | 0 |
+
+**Production-ready validators remain 13/33.** Option A remains active. All four Tier 3 fields remain BLOCKED. The export_production_validators() guard remains fail-closed because 20 fields are not READY. Option B remains an optional design assessment only; no opaque-preservation pathway is implemented or active.
+
+### 45.5 Two-file scope and continuing prohibitions
+
+The Stage 6D-2 change is limited to exactly these two documentation files:
+- docs/layer2/PRIMARY_SET_A_STAGE6D2_TRISTATE_AND_CONTEXT_SPEC_v1_0.md
+- docs/governance/PROJECT_RECORDS_INDEX_2026_11_27.md (this Section 45)
+
+No validator source, synthetic tests, mdm_builder.py, or earlier Stage 5/6A/6B/6C/6D-1 plan, contract, ledger, or assessment was modified. No field was promoted. No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP was accessed. No real-data MDM was materialized. No merge or change to main occurred.
+
+No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain NOT AUTHORIZED / STOPPED. Any implementation of tri-state validation, context construction, Option B opaque preservation, schema changes, or readiness promotion requires a further explicit Owner authorization after Reviewer #2 review.
