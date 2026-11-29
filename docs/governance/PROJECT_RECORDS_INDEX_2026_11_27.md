@@ -1383,3 +1383,65 @@ This closure changes only this governance index. No validator source, test file,
 
 No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. Any subsequent gate to address the 22 DESIGN_CANDIDATE and four BLOCKED fields, production integration, or real-data MDM consideration requires separate evidence review and explicit future Owner authorization.
 
+
+## 39. Stage 6C-1 — Remaining Primary Set A Evidence Resolution and Production-Readiness Assessment v1.0 (2026-11-29)
+
+**Direct Owner authorization:** The Owner authorized a documentation/evidence-only Stage 6C-1 from feature-branch HEAD `676c35f7452fa72e4f8de4dd86feb2b206eb12cd`, with locked `main` unchanged at `534177f7f52895523743399eea30b40f403ad426` and no merge. Authorized files were limited to this governance index and the new assessment artifact.
+
+### 39.1 Artifact identity and evidence boundary
+
+| Artifact | Identity |
+|---|---|
+| Authorized base | `676c35f7452fa72e4f8de4dd86feb2b206eb12cd` |
+| Assessment | `docs/layer2/PRIMARY_SET_A_STAGE6C1_READINESS_ASSESSMENT_v1_0.md` |
+| Assessment blob | `8ce67129d10caaa3f737ce311e446001a66b6b26` |
+| Assessment creation commit | `d6f0027d291dd083dfba3f1844e3f52d89a8a087` |
+| Normative Stage 6A contract blob | `c71050d9d4bb252648bdc30ba987b5c9b35662eb` |
+| Stage 6B-2A promotion-ledger blob | `6fb1f312909a7b394249d9b1d716f115c4a221be` |
+| Stage 5 plan blob | `2248030be674f73de793258f55a270806d700f16` |
+
+The assessment relies only on documentary evidence already recorded in the Stage 5 plan, Stage 6A contract, Stage 6B-2A promotion ledger, Stage 3 aggregate-only Train audit, and Owner-approved policies. No new public export schema, controlled serialized example, PHMSA clarification, or incident-row evidence was obtained. No real PHMSA incident archive/TXT, Layer 1 output, or untracked ZIP was accessed.
+
+### 39.2 Workstream 1 — 22 Tier 1 candidate-field dispositions
+
+The assessment defines a bounded-promotion criterion for the existing value-only `Callable[[object], bool]` interface. It requires exact recognition of confirmed Train-observed raw tokens, preservation of literal QUOTE_NONE outer quotes, no temporal or row-context claim, explicit non-exhaustiveness caveats, and no interpretation of Boolean non-match as definitive invalidity.
+
+**Eight fields are eligible to be proposed for a future bounded non-temporal promotion review:** `FEDERAL`, `LOCATION_TYPE`, `CROSSING`, `BRIDGE_TYPE`, `WATER_TYPE`, `PIPE_FACILITY_TYPE`, `CLASS_LOCATION_TYPE`, and `PRESSURE_RESTRICTION_IND`.
+
+**Fourteen fields remain DESIGN_CANDIDATE pending evidence/interface resolution:** `COMMODITY_RELEASED_TYPE`, `ON_OFF_SHORE`, `BRIDGE_CROSSING_IND`, `RAILROAD_CROSSING_IND`, `ROAD_CROSSING_IND`, `WATER_CROSSING_IND`, `WATER_SUBTYPE`, `OCS_TYPE`, `OFF_AREA_ACCIDENT_TYPE`, `SYSTEM_PART_INVOLVED`, `COULD_BE_HCA`, `DETERMINATION_METHOD`, `PIPELINE_FUNCTION`, and `SCADA_IN_PLACE_IND`.
+
+The field-level table records raw observed tokens, form-only distinctions, cross-revision conflicts, checkbox/gate semantics, prediction-time caveats, and the evidence required before reconsideration. The eight-field group is eligibility for a future proposal only; no field is promoted by Stage 6C-1.
+
+### 39.3 Workstream 2 — four Tier 3 blockers
+
+All four remain `BLOCKED`:
+
+- `CROSSING_100_FEET`: requires an official versioned PHMSA export schema/field serialization specification establishing exact nonblank tokens, blank semantics, and revision applicability, or written PHMSA clarification/controlled official example.
+- `RAILROAD_TYPE`: requires authoritative multi-select serialization documentation or controlled PHMSA examples showing single/multiple selections, delimiter, escaping, order, duplicates, empty selection, and round-trip behavior.
+- `ROAD_TYPE`: requires the same evidence, explicitly proving `BORED/DRILLED` is one raw value and demonstrating multi-select serialization; no delimiter is inferred from slash/comma/other punctuation.
+- `OFF_ACCIDENT_ORIGIN`: requires a corrected official annotated PDF with the exact export-column overlay, authoritative field-to-question/export mapping, or written PHMSA clarification with revision identity.
+
+If external evidence is unavailable, any opaque/unresolved disposition requires a separate Owner governance/interface decision. A sidecar alone does not change builder semantics or unblock strict MDM.
+
+### 39.4 Consolidated Stage 6C-2 eligibility recommendation
+
+The assessment recommends that a future, separately authorized Stage 6C-2 consider the eight bounded non-temporal candidates for field-specific promotion proposals; retain the other 14 Tier 1 fields as candidates until dependencies are resolved; and retain all four Tier 3 fields as blocked until authoritative evidence or a separately reviewed Owner-approved interface decision exists.
+
+This is a proposal only. The existing readiness distribution remains exactly:
+
+| Readiness | Field count |
+|---|---:|
+| `READY_FOR_IMPLEMENTATION` | 7 |
+| `DESIGN_CANDIDATE` | 22 |
+| `BLOCKED` | 4 |
+| `EXCLUDED` | 0 |
+
+No readiness state or production code changed. The `export_production_validators()` guard remains fail-closed because 26 fields are not READY.
+
+### 39.5 Boundaries and next-gate status
+
+This Stage 6C-1 pass created the assessment and updated this index only. It did not modify validator source/tests, `mdm_builder.py`, Stage 5 plan, Stage 6A contract, or Stage 6B-2A promotion ledger. It did not promote any field, activate validators, access the real incident archive or untracked ZIPs, or materialize an MDM. No merge or change to `main` occurred.
+
+Preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and training remain **NOT AUTHORIZED / STOPPED**. **G01 Overall and G04 Overall remain UNRESOLVED.** Stage 6C-2, production integration, and real-data MDM consideration require Reviewer #2 read-only review and separate explicit Owner authorization.
+
+**Stage 6C-1 disposition:** assessment artifact complete; submitted for Reviewer #2 read-only review and Owner decision. No Stage 6C-2 work is authorized by this record.
