@@ -1,7 +1,9 @@
 """Synthetic-only Stage 6D-4 opt-in MDM builder integration tests."""
 from __future__ import annotations
 
+import csv
 import inspect
+import io
 import sys
 from pathlib import Path
 import unittest
@@ -12,6 +14,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
+from tp_cause import mdm_builder as builder_module  # noqa: E402
 from tp_cause.mdm_builder import (
     MDMBuildResult, MDMBuilderError, RowIntegrityError,
     build_from_rows, build_from_rows_with_validation_adapter,
@@ -43,10 +46,10 @@ def make_context(row_id="row:1", revision_status=KnowledgeStatus.KNOWN):
     )
 
 
-def make_rule(scope=ValidationScope.VERSIONED_TOKEN_DOMAIN):
+def make_rule(scope=ValidationScope.VERSIONED_TOKEN_DOMAIN, field_name='SYNTHETIC_FIELD'):
     return ValidationRule(
         rule_id="SYNTHETIC.BUILDER.RULE", rule_version="1.0",
-        field_name="SYNTHETIC_FIELD", scope=scope, accepted_values=("A",),
+        field_name=field_name, scope=scope, accepted_values=("A",),
         exhaustive=False, evidence_refs=("synthetic:rule-evidence",),
         required_context=("form_revision",),
         allowed_form_revisions=("synthetic-rev-v1",),
@@ -171,6 +174,60 @@ class TestMDMBuilderTriStateIntegration(unittest.TestCase):
     def test_production_export_remains_fail_closed(self):
         with self.assertRaises(PrototypeNotProductionReady):
             export_production_mdm_validators()
+
+
+
+    def test_synthetic_builder_path_runs_without_io_and_preserves_four_state_missingness(self):
+        class_map = {
+            "mapping_version": "1.0", "target_field": "CAUSE",
+            "classes": [
+                {"id": "C01", "index": 0, "raw_value": "EQUIPMENT FAILURE"},
+                {"id": "C02", "index": 1, "raw_value": "CORROSION FAILURE"},
+                {"id": "C03", "index": 2, "raw_value": "MATERIAL FAILURE OF PIPE OR WELD"},
+                {"id": "C04", "index": 3, "raw_value": "EXCAVATION DAMAGE"},
+                {"id": "C05", "index": 4, "raw_value": "NATURAL FORCE DAMAGE"},
+                {"id": "C06", "index": 5, "raw_value": "INCORRECT OPERATION"},
+                {"id": "C07", "index": 6, "raw_value": "OTHER OUTSIDE FORCE DAMAGE"},
+                {"id": "C08", "index": 7, "raw_value": "OTHER INCIDENT CAUSE"},
+            ],
+        }
+        columns = list(builder_module.PRIMARY_SET_A) + [
+            "REPORT_NUMBER", "IYEAR", "CAUSE", "SYNTHETIC_FIELD",
+        ]
+        row = {field: "synthetic-value" for field in builder_module.PRIMARY_SET_A}
+        row.update({
+            "REPORT_NUMBER": "SYNTHETIC-001", "IYEAR": "2010",
+            "CAUSE": "EQUIPMENT FAILURE", "SYNTHETIC_FIELD": "A",
+            "FEDERAL": "  ",
+        })
+        validators = {
+            field: (lambda value: isinstance(value, str))
+            for field in builder_module.PRIMARY_SET_A
+        }
+        with patch("builtins.open", side_effect=AssertionError("synthetic path attempted file I/O")):
+            result = build_from_rows_with_validation_adapter(
+                [row], row_contexts=(make_context(),),
+                validation_rule_registry={
+                    "SYNTHETIC_FIELD": make_rule(),
+                    "FEDERAL": make_rule(field_name="FEDERAL"),
+                },
+                source_columns=columns, class_index_map=class_map,
+                source_identity={"fixture": "synthetic-only"},
+                validators=validators,
+            )
+        self.assertEqual(result.build_result.row_count, 1)
+        records = {record.field_name: record for record in
+                   result.validation_results[0].validation_sidecar.records}
+        self.assertEqual(records["SYNTHETIC_FIELD"].outcome, Outcome.VALID)
+        self.assertTrue(records["FEDERAL"].missingness_boundary_required)
+        self.assertIsNone(records["FEDERAL"].outcome)
+        self.assertIsNone(records["FEDERAL"].reason_code)
+        self.assertEqual(result.validation_results[0].raw_mdm.values["FEDERAL"], "  ")
+        missingness = list(csv.DictReader(io.StringIO(
+            result.build_result.artifacts["mdm_missingness.csv"].decode("utf-8")
+        )))
+        federal = next(item for item in missingness if item["SOURCE_FIELD"] == "FEDERAL")
+        self.assertEqual(federal["MISSINGNESS_STATE"], "ELIGIBLE_BUT_BLANK")
 
 
 if __name__ == "__main__":
