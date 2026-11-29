@@ -1311,3 +1311,75 @@ The following protected files were not modified by Stage 6B-2B:
 No validators are activated in `build_from_archive()`; no MDM builder integration or real-data MDM materialization is performed or authorized. No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP archive was accessed. No merge or change to `main` was made. No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized.
 
 **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. Stage 6B-2B closure requires Owner-reported synthetic test execution and Reviewer #2 read-only review, followed by explicit Owner acceptance. Stage 6C/MDM integration is not authorized by this record.
+
+
+## 38. Stage 6B-2B Formal Closure — Owner-Reported Termux 31/31 PASS and Reviewer #2 PASS (2026-11-29)
+
+**Direct Owner authorization:** The Owner authorized this single documentation-only closure update on `feat/layer2-mdm-builder-v1`, from audited HEAD `ae5f11802f3dd3bea2cb305ede5eea7d6e1c5c88`. Locked `main` remains `534177f7f52895523743399eea30b40f403ad426`; no merge is authorized or performed.
+
+### 38.1 Audited implementation and pre-closure record identities
+
+| Artifact | Identity |
+|---|---|
+| Reviewer #2 audited commit | `ae5f11802f3dd3bea2cb305ede5eea7d6e1c5c88` |
+| Branch | `feat/layer2-mdm-builder-v1` |
+| `src/tp_cause/primary_set_a_validators.py` | `8d11b39aeaaa8bb0f11be96c7fa40ae4f87dfb3c` |
+| `tests/test_primary_set_a_validators.py` | `e540153af45a598a6925b9dd8aa81fb48c1dc318` |
+| Pre-closure governance-index blob | `6580968000e09044b1234ae9fbcc1f540a32e4e9` |
+
+The Owner reports that all four protected baselines remained unchanged at the audited state:
+
+| Protected file | Git blob |
+|---|---|
+| `src/tp_cause/mdm_builder.py` | `cb5235350828df26f2ba866429cb9e936156467b` |
+| `docs/layer2/PRIMARY_SET_A_VALIDATOR_STAGE5_PLAN_v1_0.md` | `2248030be674f73de793258f55a270806d700f16` |
+| `docs/layer2/PRIMARY_SET_A_VALIDATOR_CONTRACT_v1_0.md` | `c71050d9d4bb252648bdc30ba987b5c9b35662eb` |
+| `docs/layer2/PRIMARY_SET_A_VALIDATOR_PROMOTION_LEDGER_v1_0.md` | `6fb1f312909a7b394249d9b1d716f115c4a221be` |
+
+The Owner also reports that all three untracked ZIP archives remained untouched: `incident_gas_transmission_gathering_jan2010_present.zip`, `tp_cause_audit_batch1.zip`, and `tp_cause_audit_batch2_ABC_v2.zip`. No archive access is claimed as part of this closure.
+
+### 38.2 Owner-reported Termux synthetic verification
+
+The Owner supplied Termux output reporting execution from the repository root at audited commit `ae5f11802f3dd3bea2cb305ede5eea7d6e1c5c88`, without externally setting `PYTHONPATH=src`.
+
+**Exact command:**
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p "test_primary_set_a_validators.py" -v
+```
+
+**Owner-reported result:** **31 tests run; 31 passed; 0 failures; 0 errors; 0.023 seconds.**
+
+The Owner reports that the four protected baseline blobs listed in §38.1 and all three untracked ZIP archives remained untouched during the test run. This is recorded as **Owner-reported Termux synthetic verification**; Reviewer #1 does not claim to have independently executed the command or inspected the Owner's Termux filesystem. The test inputs were synthetic; this result does not establish real-data validity or MDM integration readiness.
+
+### 38.3 Reviewer #2 read-only source-audit disposition
+
+**Reviewer #2 verdict (Owner-reported):**
+
+> PASS — STAGE 6B-2B BOUNDED VALIDATOR PROMOTION, REFINEMENTS, AND SYNTHETIC TESTS CONFORM TO STAGE 6A/6B-2A CONTRACTS AND OWNER POLICY DECISIONS.
+
+The Owner reports **zero blocking defects**. This is recorded as Reviewer #2's reported read-only source-audit finding. Reviewer #1 does not claim to have independently performed Reviewer #2's audit.
+
+### 38.4 Formal Stage 6B-2B closure and preserved readiness
+
+**Formal disposition: STAGE 6B-2B CLOSED — REVIEWER #2 PASS ACCEPTED; OWNER-REPORTED TERMUX SYNTHETIC TESTS 31/31 PASS.**
+
+The bounded seven-field promotion remains exactly as approved in Stage 6B-2B:
+
+| Readiness | Field count |
+|---|---:|
+| `READY_FOR_IMPLEMENTATION` | 7 |
+| `DESIGN_CANDIDATE` | 22 |
+| `BLOCKED` | 4 |
+| `EXCLUDED` | 0 |
+
+The seven READY fields are `MOP_PSIG`, `PIR_RADIUS`, `OFF_WATER_DEPTH`, `WATER_DEPTH`, `ONSHORE_STATE_ABBREVIATION`, `OFFSHORE_STATE_ABBREVIATION`, and `OFFSHORE_COUNTY_NAME`. The 22 Tier 1 exact-token fields remain `DESIGN_CANDIDATE`; all four Tier 3 fields remain `BLOCKED` under Owner-selected Option A.
+
+**Production-ready validators remain 7/33, not 33/33.** The `export_production_validators()` guard remains fail-closed and raises `ValidatorReadinessError` until every in-scope field is READY with an implemented validator. The seven-field bounded readiness promotion does not make the registry production-exportable, does not activate validators in `mdm_builder.py`, and does not authorize strict MDM integration.
+
+### 38.5 Boundaries and next-gate status
+
+This closure changes only this governance index. No validator source, test file, MDM builder, Stage 5 plan, Stage 6A contract, or Stage 6B-2A promotion ledger is modified by this closure. No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP was accessed. No real-data MDM was materialized. No merge or change to `main` was made.
+
+No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. **G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. Any subsequent gate to address the 22 DESIGN_CANDIDATE and four BLOCKED fields, production integration, or real-data MDM consideration requires separate evidence review and explicit future Owner authorization.
+
