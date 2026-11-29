@@ -1175,3 +1175,64 @@ Production-ready validators remain **0/33**. The ledger is submitted for Reviewe
 **Authorized files only:** create the Stage 6B-2A promotion ledger and update this governance index. No code, tests, builder, Stage 6A contract, or Stage 5 plan was modified. No real PHMSA archive/TXT, Layer 1 data output, or untracked ZIP was accessed; no real-data MDM was materialized. Preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and training remain **NOT AUTHORIZED / STOPPED**. G01 Overall and G04 Overall remain **UNRESOLVED**.
 
 **Stage 6B-2A status:** documentation/evidence ledger submitted for Reviewer #2 read-only review; Owner decisions on the Tier 3 alternative and any future field promotion remain pending.
+
+## 36. Stage 6B-2A Formal Closure — Reviewer #2 PASS and Promotion Ledger v1.0 (2026-11-29)
+
+**Direct Owner authorization and audited state:** The Owner directly authorized this single documentation-only closure update on `feat/layer2-mdm-builder-v1`, from audited HEAD `6c7e11c4d26eac041b1c6e486156c5cdd9abd162`. The audited branch state was confirmed at that commit before this update. Locked `main` remains `534177f7f52895523743399eea30b40f403ad426`; no merge is authorized or performed.
+
+### 36.1 Audited artifact identities
+
+| Artifact | Identity |
+|---|---|
+| Reviewer #2 audited commit | `6c7e11c4d26eac041b1c6e486156c5cdd9abd162` |
+| Branch | `feat/layer2-mdm-builder-v1` |
+| Promotion ledger | `docs/layer2/PRIMARY_SET_A_VALIDATOR_PROMOTION_LEDGER_v1_0.md` |
+| Promotion-ledger blob | `6fb1f312909a7b394249d9b1d716f115c4a221be` |
+| Pre-closure governance-index blob | `e76b58425aa665e746dec142b9425dfe910b18b9` |
+
+The Owner reports that all five protected baseline files remained unchanged at the audited state:
+
+| Protected file | Git blob |
+|---|---|
+| `src/tp_cause/mdm_builder.py` | `cb5235350828df26f2ba866429cb9e936156467b` |
+| `docs/layer2/PRIMARY_SET_A_VALIDATOR_CONTRACT_v1_0.md` | `c71050d9d4bb252648bdc30ba987b5c9b35662eb` |
+| `docs/layer2/PRIMARY_SET_A_VALIDATOR_STAGE5_PLAN_v1_0.md` | `2248030be674f73de793258f55a270806d700f16` |
+| `src/tp_cause/primary_set_a_validators.py` | `550ce5955f663a7e1d6240a7ebcd4f8f19b26d51` |
+| `tests/test_primary_set_a_validators.py` | `4e7d3f6984e2faac93e210d7c25d07d626fde5ca` |
+
+The Owner also reports that all three untracked ZIP archives remained untouched. No archive access or data operation was part of this closure.
+
+### 36.2 Reviewer #2 read-only verdict and observations
+
+**Reviewer #2 verdict (Owner-reported):**
+
+> PASS — STAGE 6B-2A PROMOTION LEDGER & GOVERNANCE INDEX CONFORM TO STAGE 6A CONTRACT AND GOVERNANCE BOUNDARIES.
+
+The Owner reports zero blocking defects. The two non-blocking Reviewer #2 observations are recorded as follows:
+
+1. **Ledger identity in the governance index:** Section 36 now records the exact promotion-ledger blob `6fb1f312909a7b394249d9b1d716f115c4a221be`, together with the audited commit and pre-closure index blob.
+2. **Option B does not unblock strict MDM:** even if a future Owner decision adopts an `UNRESOLVED_TIER3` audit/eligibility sidecar, strict MDM remains blocked unless `mdm_builder.py` is separately and explicitly amended to implement that disposition. A sidecar alone does not alter the builder's four-state behavior, semantically validate Tier 3 values, or authorize MDM materialization. No such builder amendment is authorized or made here.
+
+These are Reviewer #2's reported observations, not independent findings claimed by Reviewer #1.
+
+### 36.3 Formal Stage 6B-2A closure and unchanged readiness
+
+**Formal disposition: STAGE 6B-2A CLOSED — REVIEWER #2 PASS ACCEPTED; ZERO BLOCKING DEFECTS.**
+
+The ledger remains the evidence and promotion-readiness record for all 33 Primary Set A fields. No readiness promotion is made by this closure. Counts remain exactly:
+
+| Readiness | Field count |
+|---|---:|
+| `READY_FOR_IMPLEMENTATION` | 0 |
+| `DESIGN_CANDIDATE` | 29 |
+| `BLOCKED` | 4 |
+| `EXCLUDED` | 0 |
+
+**Production-ready validators remain 0/33.** The four Tier 3 fields remain `BLOCKED`: `CROSSING_100_FEET`, `RAILROAD_TYPE`, `ROAD_TYPE`, and `OFF_ACCIDENT_ORIGIN`. The strict-MDM validator-export guard remains fail-closed. Option A and Option B remain Owner decision alternatives; neither is adopted by this closure.
+
+### 36.4 Boundaries and next-gate status
+
+This update changes only this governance index. No Python source or tests, MDM builder, promotion ledger, Stage 6A contract, or Stage 5 plan is modified. No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP was accessed. No real-data MDM was materialized. No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was run or authorized. No merge or change to `main` was made.
+
+**G01 Overall and G04 Overall remain UNRESOLVED.** Real-data MDM and downstream ML remain **NOT AUTHORIZED / STOPPED**. Stage 6B-2B field promotion and implementation require a separate direct Owner authorization after consideration of the recommendation supplied in the completion report; this Section 36 does not authorize or initiate Stage 6B-2B.
+
