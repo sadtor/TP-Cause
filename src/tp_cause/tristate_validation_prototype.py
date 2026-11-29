@@ -245,6 +245,12 @@ def evaluate_domain(
         )
     if not isinstance(rule, ValidationRule):
         raise TypeError("rule must be a ValidationRule")
+    if rule.scope == ValidationScope.OPAQUE_PRESERVATION:
+        return _unresolved(
+            raw_value, rule, context if isinstance(context, SourceRowContext) else None,
+            ReasonCode.FIELD_BLOCKED,
+            "Opaque-preservation fields are retained raw and are not domain-validated.",
+        )
     if not rule.evidence_refs:
         return _unresolved(
             raw_value, rule, context, ReasonCode.RULE_NOT_APPLICABLE_OR_UNKNOWN,
@@ -290,11 +296,6 @@ def evaluate_domain(
                     raw_value, rule, context, ReasonCode.REVISION_NOT_MAPPED,
                     "No rule mapping is established for this form revision.",
                 )
-    if rule.scope == ValidationScope.OPAQUE_PRESERVATION:
-        return _unresolved(
-            raw_value, rule, context, ReasonCode.FIELD_BLOCKED,
-            "Opaque-preservation fields are retained raw and are not domain-validated.",
-        )
     if raw_value in rule.accepted_values:
         return ValidationResult(
             outcome=Outcome.VALID,
