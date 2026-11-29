@@ -180,7 +180,7 @@ class NumericLexicalTests(unittest.TestCase):
     def test_numeric_grammar_rejects_noncanonical_or_non_ascii_forms(self):
         rejected = (
             "+1", "-1", ".5", "5.", "1e3", "1E3", "1,000", "1 000",
-            " 12", "12 ", "1 2", "١٢", "１２", "12\\n", "12\\r", "12\\t",
+            " 12", "12 ", "1 2", "١٢", "１２", "12\n", "12\r", "12\t",
         )
         for field in self.NUMERIC_FIELDS:
             validator = VALIDATOR_REGISTRY[field].validator
@@ -191,7 +191,7 @@ class NumericLexicalTests(unittest.TestCase):
     def test_fullmatch_numeric_validators_reject_trailing_newline_and_whitespace(self):
         for field in self.NUMERIC_FIELDS:
             validator = VALIDATOR_REGISTRY[field].validator
-            for value in ("12\\n", "12\\r", "12\\t", "\\n12", " 12", "12 "):
+            for value in ("12\n", "12\r", "12\t", "\n12", " 12", "12 "):
                 with self.subTest(field=field, value=repr(value)):
                     self.assertFalse(validator(value))
 
