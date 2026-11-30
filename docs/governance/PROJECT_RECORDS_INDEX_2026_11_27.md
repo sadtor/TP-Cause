@@ -3061,3 +3061,25 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
 - G01 remains **CLOSED FOR LAYER 2 SCOPE**; G04 remains **CLOSED**.
 - \`main\` remains \`534177f7f52895523743399eea30b40f403ad426\`; no merge.
 - Runtime execution and Reviewer #2 audit remain pending.
+
+
+
+### 58.5 Source-profile hardening and final file identities
+
+A follow-up read-only contract review identified two strict-profile details that were made explicit before closing the implementation record:
+
+- The row-level strict interface now requires the exact locked parser identity (tab delimiter, cp1252, QUOTE_NONE), explicit ZIP identity, and positional header contract.
+- The archive interface now requires the exact IO Guard v1.1 member-size ceiling (64 MiB) and compression-ratio ceiling (25.0), in addition to the locked archive/member names, sizes, and SHA-256 values.
+- Synthetic fixtures explicitly carry the locked parser metadata. The tests include rejection of a mismatched archive compression-ratio limit before any archive path is opened.
+
+Final current blobs at the Section 58 governance update are:
+
+| File | Final blob |
+|---|---|
+| \`src/tp_cause/primary_set_a_validators.py\` | \`8dd73e9b9a1d15cc0c38232f9c239afda5fc5d41\` |
+| \`src/tp_cause/mdm_builder.py\` | \`a4aaf6c15f1c82a4e1fb680c9ba71b747255cde7\` |
+| \`tests/test_option_a_production_interface.py\` | \`8906dacf92a7a17dd407dc488aa45d296046c812\` |
+
+The exact governance-index blob is reported with the final commit record; it cannot be embedded into its own blob without creating a self-reference.
+
+**Execution status remains unchanged:** Owner Termux execution **PENDING**; no runtime test pass claimed. Reviewer #2 audit **PENDING**.
