@@ -117,17 +117,23 @@ def _percentile(values: Sequence[float], q: float) -> float:
 def _bootstrap_ci(y: Sequence[int], probs: Sequence[Sequence[float]], seed: int) -> dict[str, Any]:
     rng = random.Random(seed)
     n = len(y)
+    by_class = {c: [i for i, target in enumerate(y) if target == c] for c in range(8)}
+    if any(not idx for idx in by_class.values()):
+        raise ValueError("bootstrap evaluation partition lacks one or more locked classes")
     samples = {k: [] for k in (
         "accuracy", "balanced_accuracy", "macro_f1", "log_loss", "multiclass_brier_score"
     )}
     for _ in range(B):
-        idx = [rng.randrange(n) for _ in range(n)]
+        # Stratified nonparametric bootstrap preserves the observed class supports,
+        # avoiding undefined/zero-filled macro metrics for absent resampled classes.
+        idx = [rng.choice(by_class[c]) for c in range(8) for _ in range(len(by_class[c]))]
+        rng.shuffle(idx)
         vals = _metric_values([y[i] for i in idx], [probs[i] for i in idx])
         for key, value in vals.items():
             samples[key].append(value)
     return {
         key: {"lower_95": _percentile(vals, 0.025), "upper_95": _percentile(vals, 0.975),
-              "bootstrap_replicates": B, "interval": "percentile"}
+              "bootstrap_replicates": B, "interval": "stratified percentile"}
         for key, vals in samples.items()
     }
 
@@ -397,6 +403,13 @@ def run_revision_diagnostics(input_dir: str | Path, class_map_path: str | Path |
         "validation_roles": {"probability_calibration_n": len(cal_rows), "conformal_calibration_n": len(conf_rows),
                              "disjoint": True, "canonical_split_salt": "TP-Cause-L3-v1-seed-42"},
         "test_boundary": "Test_1 and Test_2 frozen evaluation only; Partial_2026 unpooled preliminary-reporting slice",
+        "partition_roles": {
+            "Train": "fit-only",
+            "Validation": "disjoint probability-calibration and conformal-calibration roles",
+            "Test_1": "frozen temporal generalization evaluation",
+            "Test_2": "frozen temporal generalization evaluation",
+            "Partial_2026": "PRELIMINARY_REPORTING_SLICE; unpooled and not a full-year equivalent",
+        },
         "class_counts_and_proportions": class_counts,
         "temporal_class_prevalence_drift_vs_train": class_drift,
         "missingness_rate_drift": missingness,
