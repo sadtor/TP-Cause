@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software or its research artifacts, please cite this repository."
+title: "TP-Cause: Retrospective Audit of PHMSA Gas Transmission and Gathering Incident-Cause Classification"
+type: software
+authors:
+  - family-names: Torfi
+    given-names: Sadegh
+version: "1.0.0"
+date-released: "2026-11-30"
+repository-code: "https://github.com/sadtor/TP-Cause"
+abstract: >-
+  TP-Cause is a retrospective research and audit repository concerning
+  PHMSA Gas Transmission and Gathering incident-cause classification,
+  temporal generalization, probability calibration, and conformal prediction.
+  The v1.0-retrospective-audit state is a retrospective research artifact,
+  is not deployment-ready, and is not authorized for operational use.
+  It does not certify initial-notification availability for the 13 READY
+  fields; MC7, SHAP, and explanation-stability work are deferred.
