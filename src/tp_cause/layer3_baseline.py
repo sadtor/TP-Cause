@@ -98,10 +98,10 @@ def _load_class_map(path: Path) -> tuple[dict[str, int], dict[int, str]]:
         obj = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise InputContractError(f"cannot read class map {path}: {exc}") from exc
-    if obj.get("mapping_version") != "1.0" or obj.get("target_field") != "CAUSE":
-        raise InputContractError("unsupported class_index_map version or target")
     if not isinstance(obj, dict):
         raise InputContractError("class_index_map must be a JSON object")
+    if obj.get("mapping_version") != "1.0" or obj.get("target_field") != "CAUSE":
+        raise InputContractError("unsupported class_index_map version or target")
     canonical = (json.dumps(obj, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
     if hashlib.sha256(canonical).hexdigest() != CLASS_MAP_CANONICAL_SHA256:
         raise InputContractError("class_index_map does not match the canonical version-controlled artifact")
