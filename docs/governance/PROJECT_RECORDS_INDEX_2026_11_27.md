@@ -3510,3 +3510,92 @@ The existing feature-branch GitHub Actions workflow was extended to run the Laye
 - No feature outside the exact 13 READY fields and their blank indicators entered the model.
 - No test partition was used for fitting, calibration, or conformal quantiles.
 - MC7/SHAP remains descoped; no explanation-stability claims may appear in v1.
+
+
+## 64. Layer 3 Revision Diagnostics v1 — GitHub Real-Data Execution and Verification Closure (2026-11-30)
+
+**Final revision code commit tested:** `5b5f009b286e72f5dc2bcf3b8338c67efd7ec58e` on `feat/layer2-mdm-builder-v1`.  
+**Final GitHub Actions run:** [46449626336](https://github.com/sadtor/TP-Cause/actions/runs/46449626336) — **COMPLETED / SUCCESS**.  
+**Job:** `evaluate`, ID `141956511178`.  
+**Artifact:** `layer3_revision_diagnostics_v1`, ID `15392062991`, ZIP size 38,116 bytes, SHA-256 `cc52b517bf531b7e7487e1e8dc6beb79e1453780a09300f0e01aea89d074a9a0`.
+
+### 64.1 Final post-refinement commits
+
+The final refinements after Section 63 were:
+
+| Commit | Scope |
+|---|---|
+| `a7d155f532e0a672ad6073ec15a6e5ebd1794f68` | Explicitly report temperature-grid boundary hits and bootstrap boundary fractions |
+| `329b64987053ee17b8c485af5f093e6573ceb5c5` | Clarify that stable asset/location meaning does not prove notification-time availability |
+| `37f1717ad5244e6ea99c9a7c06bc290b2cbf60cd` | Include Train itself in the class-prevalence drift table (identity distance = 0) |
+| `5b5f009b286e72f5dc2bcf3b8338c67efd7ec58e` | Add tests for temperature bootstrap CI metadata and deterministic disjoint SHA-256 split behavior |
+
+The full implementation history remains recorded in Section 63.5. Final identities after these refinements:
+
+| File | Final Git blob SHA |
+|---|---|
+| `src/tp_cause/layer3_diagnostics.py` | `04e19d15012eb3361026c9779bdb1027f4021dc8` |
+| `scripts/run_layer3_revision_diagnostics.py` | `48dc9aa1ac5572005212f70adc05154713c972bb` |
+| `tests/test_layer3_diagnostics.py` | `80cb7a4d18b47ea2a3597746c2d9d571438c086c` |
+| `docs/layer3_feature_availability_audit.md` | `823a994f05ae50af5574cba52851a7385bc96be7` |
+| `.github/workflows/layer3-prior-correction.yml` | `a3257bc445344a48c31c04d6e64cc16771571df1` |
+
+### 64.2 GitHub CI and real-data verification
+
+All workflow steps completed successfully on the final tested code commit:
+
+| Suite / step | Result |
+|---|---:|
+| Layer 3 test discovery, including the eight revision-diagnostics tests | 25 passed |
+| MDM Builder tests | 47 passed |
+| Legacy ZIP publication safety | 2 passed |
+| IO Guard acceptance tests | 34 passed |
+| Layer 1 atomic output publication tests | 5 passed |
+| Operational script syntax checks | PASS |
+| Locked PHMSA source identity staging | PASS |
+| Existing real-data prior-correction comparison | PASS |
+| MC1–MC5 real-data diagnostics execution | PASS |
+| Diagnostics JSON artifact upload | PASS |
+| Prior-correction JSON artifact upload | PASS |
+
+**Total targeted/synthetic tests: 113 passed.** The source archive used by the run was independently hashed inside the GitHub runner: 2,304,737 bytes; SHA-256 `68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782`. The locked MDM build and diagnostics both confirmed Train 985, Validation 377, Test_1 247, Test_2 374, and Partial_2026 88.
+
+### 64.3 Diagnostics JSON identity and contents
+
+The uploaded artifact contains exactly `layer3_revision_diagnostics_v1.json`:
+
+- JSON size: **642,000 bytes**.
+- JSON SHA-256: `6dfe36faaa1773e0a39acd0cbb324543681c91fb7b7ce691cf22fca32b07e4ed`.
+- Artifact ZIP: 38,116 bytes; SHA-256 `cc52b517bf531b7e7487e1e8dc6beb79e1453780a09300f0e01aea89d074a9a0`.
+- Artifact page: [GitHub Actions artifact 15392062991](https://github.com/sadtor/TP-Cause/actions/runs/46449626336/artifacts/15392062991).
+- Internal JSON status: `DIAGNOSTICS_PENDING_SCIENTIFIC_REVIEW` — the computation completed; scientific interpretation and manuscript acceptance remain review tasks.
+
+The final JSON was downloaded from the GitHub artifact, ZIP integrity checked, parsed, and independently re-hashed. It contains all five partition class-count/proportion tables; the five model arms; per-class metrics and confusion matrices; all requested bootstrap intervals; class-prevalence and missingness drift; LAC/APS class-conditional coverage and set-size histograms; temperature/reliability diagnostics; and all 20 SHA-256 split-sensitivity replicates plus summaries.
+
+### 64.4 Empirical diagnostic highlights — not a model-acceptance decision
+
+- Class-prevalence total-variation distance / Jensen–Shannon divergence versus Train: Validation `0.1166 / 0.0142`; Test_1 `0.1679 / 0.0246`; Test_2 `0.0794 / 0.0073`; Partial_2026 `0.1767 / 0.0510`. Train identity is `0 / 0`.
+- The observed blank rate for each of the 13 READY fields was zero in each of the five partitions under the validated raw-blank definition; therefore all reported max/mean missingness-rate deltas versus Train are zero. This is the observed MDM extract result, not evidence that the upstream PHMSA form or a future notification system can never have missing values.
+- At alpha 0.01 with 181 conformal-calibration rows, the finite-sample quantile uses order statistic `k=181` of 181 — the maximum observed calibration score. The result is finite but highly sensitive to individual scores.
+- The class-balanced logistic temperature estimate is `T=0.5`, the lower endpoint of the fixed candidate grid, in all 500 bootstrap resamples. The nonlinear ensemble also hits the lower endpoint in 96.2% of its temperature bootstrap resamples. These are explicitly flagged as grid-boundary effects, not interpreted as unconstrained temperature precision.
+- At alpha 0.05, balanced-logistic APS returns all eight classes on Test_1 and Test_2 (mean set size 8.0); LAC mean set sizes are approximately 7.55 and 7.63. Other model arms also produce large prediction sets. The output does not support a claim of useful selective prediction.
+- On Test_1/Test_2, inverse-class-weight prior correction increases accuracy relative to the uncorrected balanced arm but materially reduces macro-F1 and balanced accuracy. The unweighted logistic arm attains the same rounded accuracy as the corrected arm on both tests while showing lower log-loss and Brier score. No universal model winner is selected.
+- Partial_2026 remains a separate preliminary-reporting slice, not pooled with Test_1/Test_2 and not treated as a full-year equivalent.
+
+These results reinforce the cautious Reviewer #2 disposition: temporal generalization and operational utility remain weak; large conformal sets and calibration/temperature sensitivity must be reported honestly. This is a diagnostics completion record, not evidence of deployment readiness or acceptance of the model.
+
+### 64.5 Protected-boundary verification
+
+The following blobs were compared between the revision base commit `3878d57d7bb22f938579887b2a3b4e68bac8c5a4` and the final tested feature branch; each pair is identical:
+
+| Protected file | Base and final blob SHA |
+|---|---|
+| `src/tp_cause/layer3_baseline.py` | `207b277977f79715d8a37e47d424468488e9ba7e` |
+| `src/tp_cause/mdm_builder.py` | `a4aaf6c15f1c82a4e1fb680c9ba71b747255cde7` |
+| `src/tp_cause/io_guard.py` | `173558cfe108e7f04929d514aec40db2b381fed9` |
+
+- `main` remains `534177f7f52895523743399eea30b40f403ad426`.
+- Final revision code was tested at feature-branch commit `5b5f009b286e72f5dc2bcf3b8338c67efd7ec58e`; this governance update is documentation-only.
+- No merge, pull-request merge, Layer 1 change, Layer 2 module change, or SHAP computation was performed.
+- MC7 remains descoped from manuscript v1 and future work only.
+- The initial-notification feature-availability evidence gap remains open; the 13 READY fields are not yet certified as operationally available at notification.
