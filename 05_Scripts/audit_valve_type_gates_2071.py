@@ -109,7 +109,7 @@ def load_raw_strict(zip_path: Path, expected_member: str = EXPECTED_TXT_MEMBER, 
 
 
 def audit_valve_gates(df_raw: pd.DataFrame, df_norm: pd.DataFrame, out_dir: Path, input_meta: dict) -> dict:
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=False)
     summary = {
         "n_records": len(df_norm),
         "valves": {},
