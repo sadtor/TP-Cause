@@ -6,7 +6,7 @@ def fake():
  parts=g.PARTS; classes={p:{"n":100,"classes":{f"C{i:02d}":{"count":12,"proportion":.125} for i in range(1,9)}} for p in parts}
  drift={p:{"total_variation_distance":0.0 if p=="Train" else .1,"jensen_shannon_divergence_bits":0.0 if p=="Train" else .02} for p in parts}
  fields=["CROSSING","FEDERAL","OFF_WATER_DEPTH","OFFSHORE_COUNTY_NAME","OFFSHORE_STATE_ABBREVIATION","ONSHORE_STATE_ABBREVIATION","PIR_RADIUS","WATER_DEPTH","LOCATION_TYPE"]
- miss={p:{"raw_blank_rates":{x:.2 for x in fields}} for p in parts}
+ miss={p:{"raw_blank_rates":{x:.2 for x in fields},"delta_vs_train":{x:(0.0 if p=="Train" else .05) for x in fields}} for p in parts}
  ev={}
  for p in g.EVALS:
   ev[p]={}
