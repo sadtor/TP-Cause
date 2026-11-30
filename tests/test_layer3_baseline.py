@@ -175,6 +175,8 @@ class Layer3DeterminismAndLeakageTests(unittest.TestCase):
         first = run_baseline(self.root, self.class_map_path, enforce_locked_counts=False)
         second = run_baseline(self.root, self.class_map_path, enforce_locked_counts=False)
         self.assertEqual(first, second)
+        self.assertTrue(all(field + "_IS_BLANK" in first["feature_names"] for field in READY_FIELDS))
+        self.assertFalse(any(name.endswith("_IS_UNKNOWN") for name in first["feature_names"]))
         self.assertEqual(set(first["evaluation"]), {"Test_1", "Test_2", "Partial_2026"})
         for partition in ("Test_1", "Test_2", "Partial_2026"):
             for model in ("logistic", "empirical_prior"):
