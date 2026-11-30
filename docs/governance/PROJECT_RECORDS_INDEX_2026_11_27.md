@@ -3009,3 +3009,55 @@ Abort before publication if any of the following occurs:
 - Training remains **STOPPED**; empirical model validation remains **PENDING**.
 - `main` remains `534177f7f52895523743399eea30b40f403ad426`; no merge is made.
 - This Section 57 update changes only this governance index. No Python source, tests, scripts, manifests, raw data, symlinks, batch archives, or output artifacts are modified or created.
+
+
+
+## 58. Stage 6D-5 — Option A 13-READY / 20-UNRESOLVED Production Interface (2026-11-30)
+
+**Owner authorization:** The Owner directly authorized Stage 6D-5 on \`feat/layer2-mdm-builder-v1\` from Section 57 commit \`08c582fc683834eb6f33316e907216edad72017d\`. The implementation is limited to the four files listed below. \`main\` remains \`534177f7f52895523743399eea30b40f403ad426\`; no merge is performed.
+
+### 58.1 Stage 6D-5 commits and file identities
+
+The four authorized files were committed sequentially on the feature branch (each commit is a fast-forward child of the previous commit):
+
+| Deliverable | Commit | File blob |
+|---|---|---|
+| \`src/tp_cause/primary_set_a_validators.py\` | \`07347de65c492d55245885286d455c80576f58e3\` | \`8dd73e9b9a1d15cc0c38232f9c239afda5fc5d41\` |
+| \`src/tp_cause/mdm_builder.py\` | \`2f0f0edb2ba396d696f73b042762ce7cc157a4da\` | \`1d1e026bc589123ff3ca8b17e8247b70db2ac79d\` |
+| \`tests/test_option_a_production_interface.py\` | \`11ebff5cd20883d4c508584ff0839ac77cbe7ded\` | \`ce11b3118057371418d4e6549a5b0c810ca6ff1d\` |
+| \`docs/governance/PROJECT_RECORDS_INDEX_2026_11_27.md\` | Section 58 is this governance-index update, committed after the three implementation/test commits | Its exact blob is the blob ID of this file at the Section 58 commit; Git object IDs are not self-referentially embedded in their own blob. |
+
+Section 58 commit parent: \`11ebff5cd20883d4c508584ff0839ac77cbe7ded\`. Section 57 base: \`08c582fc683834eb6f33316e907216edad72017d\`.
+
+### 58.2 Implemented interface and preserved boundaries
+
+- \`export_option_a_ready_validators()\` exposes an immutable mapping containing exactly the 13 \`READY_FOR_IMPLEMENTATION\` validators.
+- Frozen sets declare exactly 16 \`DESIGN_CANDIDATE\` and 4 \`BLOCKED\` fields. Import-time checks enforce a disjoint 13 + 16 + 4 = 33 partition of Primary Set A and verify registry readiness; no silent promotion is permitted.
+- \`export_production_validators()\` remains fail-closed and does not export a partial or full 33-field validator mapping.
+- \`build_option_a_from_rows()\` is a dedicated strict row interface. It cannot disable strict mode and checks the locked source identity, 623 physical / 621 named / 2 unnamed trailing header positions (621–622), 2,071 rows, all five exact temporal partition counts, and all eight canonical CAUSE classes.
+- \`build_option_a_from_archive()\` verifies the exact PHMSA ZIP/member using IO Guard v1.1 and the locked positional parser before invoking the Option A builder.
+- All 33 raw Primary Set A values are preserved in \`mdm_primary_set_a.csv\`. The 13 READY fields alone receive the unchanged four-state validator-based missingness classification. Blank candidate/blocked cells are routed to \`ELIGIBLE_BUT_BLANK\`; nonblank candidate cells are \`UNRESOLVED\`; nonblank blocked cells are \`UNRESOLVED / FIELD_BLOCKED\` in the separate \`mdm_validation_sidecar.csv\`. No candidate/blocked field is marked valid/invalid or authorized as a predictive feature.
+- \`write_option_a_build()\` publishes through IO Guard v1.1 only, rejects nonempty/reused output roots, writes a separate \`mdm_io_audit.json\`, and publishes \`mdm_schema_manifest.json\` last as the completion marker.
+- The legacy \`build_from_rows()\`, \`build_from_archive()\`, and \`write_build()\` function bodies and default behavior were not modified. The builder change adds a separate Option A path and its required import.
+
+### 58.3 Synthetic validation and execution boundary
+
+The dedicated test module \`tests/test_option_a_production_interface.py\` uses generated synthetic rows and a generated synthetic ZIP only. It includes tests for the exact 13/16/4 partition, immutable 13-validator export, fail-closed legacy export, strict-profile rejection, source positional-header checks, all eight synthetic CAUSE classes, candidate/blocked unresolved routing, raw-value preservation, manifest-last IO Guard publication, and legacy builder entry points.
+
+**Exact Owner Termux full-regression command:**
+
+\`\`\`sh
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
+\`\`\`
+
+**Owner Termux execution: PENDING; no runtime test pass is claimed by this commit. Reviewer #2 audit: PENDING.** This is an implementation commit only. No test execution or test pass is asserted.
+
+### 58.4 Preserved restrictions and status
+
+- Readiness remains **13 READY_FOR_IMPLEMENTATION / 16 DESIGN_CANDIDATE / 4 BLOCKED / 0 EXCLUDED**; no field promotion.
+- \`export_production_validators()\` remains fail-closed.
+- No real PHMSA archive access, MDM materialization, or output-directory creation has occurred.
+- No preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training.
+- G01 remains **CLOSED FOR LAYER 2 SCOPE**; G04 remains **CLOSED**.
+- \`main\` remains \`534177f7f52895523743399eea30b40f403ad426\`; no merge.
+- Runtime execution and Reviewer #2 audit remain pending.
