@@ -2521,3 +2521,71 @@ No real PHMSA archive, incident TXT, Layer 1 output, or untracked ZIP was access
 3. Any test failure or blocking audit finding requires a separately scoped Owner authorization before further source/test changes.
 4. Stage 6D-4 closure requires Owner acceptance of both runtime and audit evidence. Passing Stage 6D-4 does not resolve G01/G04 and does not authorize real-data MDM materialization.
 
+## 54. Stage 6D-4 Formal Closure — Synthetic Builder Integration and Hardening (2026-11-30)
+
+**Disposition: CLOSED — SYNTHETIC-ONLY BUILDER INTEGRATION AND HARDENING.** This closure records Owner-reported full-suite Termux runtime evidence and the Owner-reported completion of Reviewer #2's read-only source audit. It does not establish real-PHMSA domain validity, field promotion, G01/G04 passage, or authorization for real-data MDM materialization.
+
+### 54.1 Audited commit and final artifact identities
+
+The exact audited implementation and governance commit is `d64947519b5f4110579175aa64bc4c4697441168` on `feat/layer2-mdm-builder-v1`. The Owner reports that Reviewer #2 audited all six final source/test blobs below and the pre-closure Section 53 governance-index blob:
+
+| Artifact | Final Git blob |
+|---|---|
+| `src/tp_cause/tristate_validation_prototype.py` | `f1e07d45736a8c15cca7ed76c7f7163140c9314a` |
+| `tests/test_tristate_validation_prototype.py` | `4d59ec1e6c39d74132fbbf6fe11a9a7d45933823` |
+| `src/tp_cause/mdm_validation_adapter_prototype.py` | `f1fd8d37aa56260c679dab2a7781a607199a0c86` |
+| `tests/test_mdm_validation_adapter_prototype.py` | `5d2b5964bb8f8efa28427cc6cf3caa34b00c9b2f` |
+| `src/tp_cause/mdm_builder.py` | `060fa6ba2bb4db1d2d32eb139a99ee5939ee1cc5` |
+| `tests/test_mdm_builder_tristate_integration.py` | `797f54e9938813dfa8992a2d946a399d8b2d86b8` |
+| Governance index before Section 54 | `d15923cbc975b592ec4ee3a22857a47e4547e6fc` |
+
+Reviewer #2's reported scope also included confirmation that `src/tp_cause/primary_set_a_validators.py` (blob prefix `978a89f9`) and `tests/test_primary_set_a_validators.py` (blob prefix `46d77d50`) were unchanged, and that all three untracked ZIP archives remained untouched. These are recorded as Owner-reported audit findings; this closure does not claim independent local inspection of those archives.
+
+### 54.2 Owner-reported full repository-root Termux regression
+
+The Owner confirms executing the full repository-root regression suite on the exact audited commit:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
+```
+
+Reported terminal result:
+
+- `Ran 177 tests in 3.467s`
+- `OK`
+- 177/177 passed; 0 failures; 0 errors.
+
+This is explicitly **Owner-reported Termux runtime evidence**. Reviewer #1 did not independently execute the suite. The reported pass establishes the outcome of that supplied test run; it is not evidence of real-data execution or production readiness.
+
+### 54.3 Reviewer #2 read-only source audit
+
+The Owner reports that Reviewer #2 completed a read-only source audit of the exact six source/test blobs and the Section 53 governance-index blob at the audited commit, issuing:
+
+> PASS — STAGE 6D-4 SYNTHETIC BUILDER INTEGRATION & HARDENING CONFORMS TO ALL OWNER GUARDRAILS AND ACCEPTANCE INVARIANTS
+
+The reported audit found **zero blocking defects** and recorded two minor, non-blocking hygiene notes for a future cleanup:
+
+1. Remove the redundant `isinstance(context, SourceRowContext)` check inside the `if context is not None:` block of `evaluate_domain()`.
+2. Remove the no-op `for context in row_contexts:` loop in `build_from_rows_with_validation_adapter()`.
+
+These are non-blocking observations, not conditions that reopen or invalidate the synthetic-only Stage 6D-4 gate. No source or test change is made by this closure.
+
+### 54.4 Preserved production readiness and governance posture
+
+No production field is promoted. The readiness distribution remains:
+
+| Readiness | Field count |
+|---|---:|
+| READY_FOR_IMPLEMENTATION | 13 |
+| DESIGN_CANDIDATE | 16 |
+| BLOCKED | 4 |
+| EXCLUDED | 0 |
+
+Option A remains the active production posture; production-ready validators remain 13/33; `export_production_validators()` remains fail-closed. **G01 Overall and G04 Overall remain UNRESOLVED.**
+
+### 54.5 Closure boundary and continuing prohibitions
+
+This closure applies only to the Stage 6D-4 synthetic builder integration and hardening. It does not establish real-PHMSA field-domain validity, temporal validity, or export serialization; it does not pass G01/G04 or authorize real-data MDM materialization.
+
+No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP was accessed for this documentation closure. No real-data MDM was materialized. No field promotion, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was performed. No merge to `main` occurred; `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`.
+
