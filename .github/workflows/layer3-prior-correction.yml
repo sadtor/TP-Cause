@@ -46,12 +46,19 @@ jobs:
       - name: Runtime-test legacy ZIP publication safety
         run: python -B tests/test_operational_output_safety.py -v
 
+      - name: Verify IO Guard acceptance suite
+        run: PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 python -B -m unittest tests/test_io_guard.py -v
+
       - name: Syntax-check operational scripts
         run: |
           python - <<'PY'
           from pathlib import Path
           paths = [
               Path("05_Scripts/audit_valve_type_gates_2071.py"),
+              Path("05_Scripts/reconcile_layer1_unified_v4_5.py"),
+              Path("05_Scripts/reconcile_layer1_unified_v4_6.py"),
+              Path("05_Scripts/reconcile_layer1_unified_v4_7.py"),
+              Path("05_Scripts/reconcile_layer1_unified_v4_9.py"),
               Path("05_Scripts/reconcile_layer1_unified_v4_5.py"),
               Path("05_Scripts/reconcile_layer1_unified_v4_6.py"),
               Path("05_Scripts/reconcile_layer1_unified_v4_7.py"),
