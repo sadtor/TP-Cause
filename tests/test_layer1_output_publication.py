@@ -110,11 +110,11 @@ class TestLayer1OutputPublication(unittest.TestCase):
             with self.subTest(script=relative):
                 helpers = load_helpers(self.script_root / relative, self.repo, self.output)
                 publish = helpers["_publish_self_test_report"]
-                destination = publish({"passed": True}, None, "selftest")
-                self.assertEqual(destination, self.output / "selftest_synthetic-run" / "test_report.json")
+                label = "selftest_" + Path(relative).stem\n                destination = publish({"passed": True}, None, label)
+                self.assertEqual(destination, self.output / (label + "_synthetic-run") / "test_report.json")
                 self.assertEqual(json.loads(destination.read_bytes()), {"passed": True})
                 with self.assertRaises(io_guard.OutputExistsError):
-                    publish({"passed": False}, None, "selftest")
+                    publish({"passed": False}, None, label)
                 with self.assertRaises(ValueError):
                     publish({"passed": True}, "relative-report.json", "selftest")
 
