@@ -10,7 +10,7 @@ from tp_cause.layer3_model_upgrade import (
     _fit_weighted_logistic, _predict_ensemble, _predict_linear,
     run_upgrade, write_upgrade_result,
 )
-from tp_cause.layer3_baseline import Layer3Error
+from tp_cause.layer3_baseline import Layer3Error, _validation_split, load_dataset
 from test_layer3_baseline import _fixture
 
 
@@ -57,7 +57,7 @@ class Layer3UpgradeUnitTests(unittest.TestCase):
         self.assertEqual(_aps_order(probabilities)[:3], [0, 1, 2])
         self.assertAlmostEqual(_aps_score(probabilities, 1), 0.8)
         self.assertEqual(_aps_prediction_set(probabilities, 0.5), [0, 1])
-        self.assertEqual(_aps_prediction_set(probabilities, 1.0), list(range(8)))
+        self.assertEqual(_aps_prediction_set(probabilities, 1.0), [0, 1, 2])
 
     def test_aps_quantile_and_set_invariants(self):
         scores = [0.2, 0.4, 0.6, 0.8]
@@ -77,6 +77,22 @@ class Layer3UpgradeUnitTests(unittest.TestCase):
             # component-level tests above; run_upgrade must reject this fixture.
             with self.assertRaises(Layer3Error):
                 run_upgrade(root, class_map)
+
+
+    def test_exact_validation_split_remains_196_181(self):
+        counts = {"Train": 985, "Validation": 377, "Test_1": 247,
+                  "Test_2": 374, "Partial_2026": 88}
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "mdm"
+            class_map, _, _ = _fixture(root, per_partition=counts)
+            data = load_dataset(root, class_map, enforce_locked_counts=True)
+            validation = [row for row in data["records"] if row["partition"] == "Validation"]
+            probability, conformal = _validation_split(validation)
+            self.assertEqual((len(probability), len(conformal)), (196, 181))
+            pkeys = {row["key"] for row in probability}
+            ckeys = {row["key"] for row in conformal}
+            self.assertFalse(pkeys & ckeys)
+            self.assertEqual(pkeys | ckeys, {row["key"] for row in validation})
 
     def test_output_writer_never_overwrites_and_protects_layer2(self):
         with tempfile.TemporaryDirectory() as temp:
