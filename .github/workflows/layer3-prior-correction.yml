@@ -47,7 +47,7 @@ jobs:
         run: python -B tests/test_operational_output_safety.py -v
 
       - name: Verify IO Guard acceptance suite
-        run: PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 python -B -m unittest tests/test_io_guard.py -v
+        run: PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 python -B tests/test_io_guard.py -v
 
       - name: Syntax-check operational scripts
         run: |
