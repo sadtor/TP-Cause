@@ -6,6 +6,7 @@ analyses only. Test_1/Test_2/Partial_2026 are never used for fitting or selectio
 """
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import math
@@ -17,7 +18,7 @@ from typing import Any, Mapping, Sequence
 
 from . import io_guard
 from .layer3_baseline import (
-    ALPHAS, READY_FIELDS, SEED, _encode, _fit_encoder, _fit_temperature,
+    ALPHAS, READY_FIELDS, SEED, _encode, _fit_encoder,
     _nll, _temperature_scale, load_dataset, CalibrationError,
 )
 from .layer3_model_upgrade import (
@@ -27,6 +28,29 @@ from .layer3_model_upgrade import (
 )
 
 B = 500
+TEMPERATURE_GRID = (
+    0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45,
+    0.50, 0.60, 0.70, 0.80, 0.90, 1.00, 1.10, 1.25,
+    1.50, 1.75, 2.00, 2.50, 3.00, 4.00,
+)
+# These are raw blank-cell totals independently verified against the locked
+# real-data MDM quality report. Nine field names are listed by the Owner's
+# correction (despite the accompanying "8 of 13" wording).
+EXPECTED_RAW_BLANK_TOTALS = {
+    "MOP_PSIG": 0,
+    "PIR_RADIUS": 21,
+    "OFF_WATER_DEPTH": 1842,
+    "WATER_DEPTH": 2012,
+    "ONSHORE_STATE_ABBREVIATION": 231,
+    "OFFSHORE_STATE_ABBREVIATION": 2042,
+    "OFFSHORE_COUNTY_NAME": 2044,
+    "FEDERAL": 231,
+    "LOCATION_TYPE": 231,
+    "CROSSING": 231,
+    "PIPE_FACILITY_TYPE": 0,
+    "CLASS_LOCATION_TYPE": 0,
+    "PRESSURE_RESTRICTION_IND": 0,
+}
 SPLIT_SALTS = tuple(f"TP-Cause-L3-revision-split-{i:02d}-v1" for i in range(1, 21))
 EVAL_PARTITIONS = ("Test_1", "Test_2", "Partial_2026")
 MODEL_ARMS = (
@@ -203,19 +227,18 @@ def _distribution_drift(base: Sequence[int], other: Sequence[int]) -> dict[str, 
 
 
 def _temperature_ci(y: Sequence[int], probs: Sequence[Sequence[float]], seed: int) -> dict[str, Any]:
-    fitted = _fit_temperature(y, probs)
-    temperature_grid = [0.50, 0.60, 0.70, 0.80, 0.90, 1.00, 1.10, 1.25,
-                        1.50, 1.75, 2.00, 2.50, 3.00, 4.00]
+    fitted = _fit_temperature_expanded(y, probs)
+    temperature_grid = TEMPERATURE_GRID
     rng = random.Random(seed)
     n = len(y)
     values = []
     for _ in range(B):
         idx = [rng.randrange(n) for _ in range(n)]
-        values.append(_fit_temperature([y[i] for i in idx], [probs[i] for i in idx]))
+        values.append(_fit_temperature_expanded([y[i] for i in idx], [probs[i] for i in idx]))
     return {
         "estimate": fitted, "bootstrap_95_ci": [_percentile(values, 0.025), _percentile(values, 0.975)],
         "bootstrap_mean": mean(values), "bootstrap_sd": pstdev(values), "bootstrap_replicates": B,
-        "candidate_grid": temperature_grid,
+        "candidate_grid": list(temperature_grid),
         "lower_grid_boundary_hit": fitted == temperature_grid[0],
         "upper_grid_boundary_hit": fitted == temperature_grid[-1],
         "bootstrap_lower_boundary_fraction": sum(v == temperature_grid[0] for v in values) / len(values),
@@ -275,7 +298,7 @@ def run_revision_diagnostics(input_dir: str | Path, class_map_path: str | Path |
     temperatures, temperature_cis, conf_probs, thresholds = {}, {}, {}, {}
     for arm in MODEL_ARMS:
         temperature_source = cal_raw[arm]
-        temperatures[arm] = _fit_temperature(y_cal, temperature_source)
+        temperatures[arm] = _fit_temperature_expanded(y_cal, temperature_source)
         temperature_cis[arm] = _temperature_ci(y_cal, temperature_source, SEED + 100 + MODEL_ARMS.index(arm))
         conf_probs[arm] = [_temperature_scale(p, temperatures[arm]) for p in conf_raw[arm]]
         thresholds[arm] = {}
@@ -321,17 +344,9 @@ def run_revision_diagnostics(input_dir: str | Path, class_map_path: str | Path |
         name: _distribution_drift(train_y, [r["y"] for r in part[name]])
         for name in ("Train", "Validation", *EVAL_PARTITIONS)
     }
-    missingness = {}
-    for name in ("Train", "Validation", *EVAL_PARTITIONS):
-        rows = part[name]
-        rates = {}
-        for field in READY_FIELDS:
-            rates[field] = sum(r["features"][field].strip() == "" for r in rows) / len(rows)
-        delta = {field: rates[field] - missingness.get("Train", {}).get(field, rates[field])
-                 for field in READY_FIELDS}
-        missingness[name] = {"rates": rates, "delta_vs_train": delta,
-                             "max_absolute_delta_vs_train": max(abs(x) for x in delta.values()),
-                             "mean_absolute_delta_vs_train": mean(abs(x) for x in delta.values())}
+    raw_missingness = _raw_missingness_by_partition(input_dir, records)
+    partition_sizes = {name: len(part[name]) for name in ("Train", "Validation", *EVAL_PARTITIONS)}
+    missingness = _missingness_drift(raw_missingness, partition_sizes)
 
     # Twenty pre-registered SHA-256 split salts: Train model state remains fixed.
     split_sensitivity = []
@@ -342,7 +357,7 @@ def run_revision_diagnostics(input_dir: str | Path, class_map_path: str | Path |
         p_raw, c_raw = raw_probs(p_rows), raw_probs(c_rows)
         salt_arms = {}
         for arm in MODEL_ARMS:
-            temp = _fit_temperature(yp, p_raw[arm])
+            temp = _fit_temperature_expanded(yp, p_raw[arm])
             c_cal = [_temperature_scale(p, temp) for p in c_raw[arm]]
             salt_arms[arm] = {"temperature": temp, "partitions": {}}
             for method in ("LAC", "APS"):
