@@ -6,8 +6,7 @@ from pathlib import Path
 from tp_cause.layer3_diagnostics import (
     _classification, _bootstrap_ci, _conformal_detail, _distribution_drift,
     _ece_reliability, _temperature_ci, _salt_split, _raw_blank_rate,
-    EXPECTED_RAW_BLANK_TOTALS, TEMPERATURE_GRID, _fit_temperature_expanded,
-    write_revision_diagnostics,
+    EXPECTED_RAW_BLANK_TOTALS, write_revision_diagnostics,
 )
 
 
