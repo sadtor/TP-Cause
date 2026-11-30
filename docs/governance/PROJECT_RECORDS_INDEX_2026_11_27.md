@@ -3601,3 +3601,144 @@ The following blobs were compared between the revision base commit `3878d57d7bb2
 - No merge, pull-request merge, Layer 1 change, Layer 2 module change, or SHAP computation was performed.
 - MC7 remains descoped from manuscript v1 and future work only.
 - The initial-notification feature-availability evidence gap remains open; the 13 READY fields are not yet certified as operationally available at notification.
+
+
+## 65. MC2 Raw-Missingness and MC5 Temperature-Grid Correction (2026-11-30)
+
+**Owner-authorized scope:** targeted Layer 3 correction on `feat/layer2-mdm-builder-v1` only. No Layer 2 edits, no merge, and no change to `main`.
+
+### 65.1 Correction to Section 64.4
+
+The prior Section 64.4 statement that all 13 READY fields had zero raw blanks is withdrawn and superseded. That conclusion was incorrect and must not be used in the manuscript or any review response. The corrected implementation recounts raw blank cells directly from `mdm_primary_set_a.csv` using the definition `value is None or str(value).strip() == ""`, reconciles each raw value against `mdm_missingness.csv`, and verifies the blank state against the sidecar.
+
+The Owner's text said "8 of 13" fields, but the nine named fields and counts in the same instruction are internally inconsistent with that number. The real-data run confirms **9 of 13 READY fields** have non-zero raw blank counts; the remaining four have zero. The implementation therefore validates all 13 totals rather than encoding the incorrect "8" count.
+
+### 65.2 Verified raw blank totals
+
+The final run reproduced the following raw blank totals exactly across the five partitions:
+
+| READY field | Raw blank total |
+|---|---:|
+| PIR_RADIUS | 21 |
+| CROSSING | 231 |
+| FEDERAL | 231 |
+| LOCATION_TYPE | 231 |
+| ONSHORE_STATE_ABBREVIATION | 231 |
+| OFF_WATER_DEPTH | 1,842 |
+| WATER_DEPTH | 2,012 |
+| OFFSHORE_STATE_ABBREVIATION | 2,042 |
+| OFFSHORE_COUNTY_NAME | 2,044 |
+| MOP_PSIG | 0 |
+| PIPE_FACILITY_TYPE | 0 |
+| CLASS_LOCATION_TYPE | 0 |
+| PRESSURE_RESTRICTION_IND | 0 |
+| **Total across all 13 fields** | **8,885** |
+
+The per-partition raw blank counts (field order: `PIR_RADIUS / CROSSING / FEDERAL / LOCATION_TYPE / ONSHORE_STATE_ABBREVIATION / OFF_WATER_DEPTH / WATER_DEPTH / OFFSHORE_STATE_ABBREVIATION / OFFSHORE_COUNTY_NAME`) are:
+
+| Partition | Counts in stated field order |
+|---|---|
+| Train (n=985) | 2 / 158 / 158 / 158 / 158 / 828 / 954 / 962 / 964 |
+| Validation (n=377) | 2 / 22 / 22 / 22 / 22 / 355 / 362 / 375 / 375 |
+| Test_1 (n=247) | 10 / 22 / 22 / 22 / 22 / 226 / 245 / 243 / 243 |
+| Test_2 (n=374) | 7 / 27 / 27 / 27 / 27 / 347 / 363 / 374 / 374 |
+| Partial_2026 (n=88) | 0 / 2 / 2 / 2 / 2 / 86 / 88 / 88 / 88 |
+
+All four other READY fields had zero raw blanks in every partition. The output also preserves the per-partition ELIGIBLE_BUT_BLANK and STRUCTURAL_NOT_APPLICABLE sidecar counts; their sum reconciles exactly to the raw blank counts for each READY field and partition.
+
+### 65.3 Corrected missingness-rate drift versus Train
+
+The JSON now reports each field's raw blank rate and signed delta versus Train, plus maximum and mean absolute deltas over all 13 fields:
+
+| Partition | Maximum absolute rate delta | Mean absolute rate delta |
+|---|---:|---:|
+| Train | 0.000000 | 0.000000 |
+| Validation | 0.102051 | 0.042684 |
+| Test_1 | 0.074371 | 0.033372 |
+| Test_2 | 0.088214 | 0.038728 |
+| Partial_2026 | 0.137679 | 0.058889 |
+
+The very high offshore blank rates are genuine properties of this MDM extract, not zero missingness. Partial_2026 remains a preliminary, unpooled reporting slice.
+
+### 65.4 MC5 temperature-grid widening
+
+The diagnostics now fit all primary and 20-salt sensitivity temperatures on the expanded deterministic candidate grid:
+
+`0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.60, 0.70, 0.80, 0.90, 1.00, 1.10, 1.25, 1.50, 1.75, 2.00, 2.50, 3.00, 4.00`.
+
+All original candidate points were retained. Temperature fitting was updated in the diagnostics' primary calibration, bootstrap, and 20-salt split-sensitivity paths. Remaining lower/upper grid boundary hits and bootstrap boundary fractions continue to be explicitly reported.
+
+Final primary temperature estimates and percentile bootstrap 95% intervals:
+
+| Model arm | Temperature | Bootstrap 95% interval | Lower/upper boundary hit |
+|---|---:|---:|---|
+| empirical_prior | 0.70 | [0.60, 0.90] | No / No |
+| multinomial_logistic | 0.60 | [0.50, 0.70] | No / No |
+| class_balanced_multinomial_logistic | 0.20 | [0.15, 0.25] | No / No |
+| balanced_logistic_prior_corrected | 0.60 | [0.50, 0.70] | No / No |
+| nonlinear_tree_ensemble | 0.25 | [0.15, 0.60] | No / No |
+
+This removes the previous artificial 0.50 lower-grid clipping for the balanced logistic and nonlinear ensemble arms. It does not imply that temperature scaling is otherwise adequate or that a model has been accepted.
+
+### 65.5 Patch commits, file blobs, and tests
+
+Patch commits on `feat/layer2-mdm-builder-v1`:
+
+| Commit | Change |
+|---|---|
+| `0896371891bb2134d8cf26fe7c593046d1ba699f` | Begin raw-blank audit and expanded temperature-grid change |
+| `666fd04514da5e70d04646f00b0f53ab9b1e3402` | Add raw primary/sidecar reconciliation and expanded temperature fitter |
+| `ff38422783226cd92654c8175eb4ed7ec651e5a2` | Include raw missingness audit in JSON |
+| `c376fafb0518bdc6da4e03029e42515f644bbabc` | Add raw-blank and temperature-grid regression tests |
+| `ac1ffa66365c46bf19cdd51922414985cb186076` | Correct whitespace test fixture |
+| `46dd1cd30074a335b20156194f815d4f20e58bc8` | Use an actual tab character in whitespace-only regression fixture; final tested code commit |
+
+Final Git blob identities:
+
+| File | Blob SHA |
+|---|---|
+| `src/tp_cause/layer3_diagnostics.py` | `abb374a3303d359daa456f3c8ac2e66fc6bd0f32` |
+| `tests/test_layer3_diagnostics.py` | `6c0ce5908940856c3e4b2d410e1b92f7c4c9c851` |
+| `.github/workflows/layer3-prior-correction.yml` | `a3257bc445344a48c31c04d6e64cc16771571df1` (unchanged) |
+
+The regression test confirms that empty strings, ordinary whitespace, and tab-only strings count as raw blanks. A separate lock test verifies the 13-field expected totals, including the nine non-zero fields.
+
+### 65.6 GitHub Actions and artifact verification
+
+Final tested commit: `46dd1cd30074a335b20156194f815d4f20e58bc8`.  
+GitHub Actions run: [46451416486](https://github.com/sadtor/TP-Cause/actions/runs/46451416486) — **COMPLETED / SUCCESS**.
+
+| Suite | Tests |
+|---|---:|
+| Layer 3 | 27 passed |
+| MDM Builder | 47 passed |
+| ZIP publication safety | 2 passed |
+| IO Guard | 34 passed |
+| Layer 1 atomic publication | 5 passed |
+| **Total** | **115 passed** |
+
+All workflow steps passed, including locked PHMSA source identity, real-data prior-correction comparison, MC1–MC5 diagnostics execution, and both artifact uploads.
+
+New diagnostics artifact:
+- Artifact name: `layer3_revision_diagnostics_v1`
+- Artifact ID: `15394815837`
+- ZIP size: 40,451 bytes
+- ZIP SHA-256: `3e77fcaee88d76606921dafc4f594eafc0fe378c1155fa92ded49365feec51a7`
+- JSON size: 662,275 bytes
+- JSON SHA-256: `613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d`
+- [GitHub Actions artifact](https://github.com/sadtor/TP-Cause/actions/runs/46451416486/artifacts/15394815837)
+
+The ZIP integrity test passed, the JSON parsed successfully, and the JSON SHA-256 was independently recomputed after download. The raw missingness totals, partition rates/deltas, and expanded-grid temperature results above were extracted from this verified JSON.
+
+### 65.7 Protected boundaries and current state
+
+- Feature branch final tested code commit: `46dd1cd30074a335b20156194f815d4f20e58bc8`.
+- `main` remains `534177f7f52895523743399eea30b40f403ad426`.
+- `src/tp_cause/mdm_builder.py` remained byte-identical to the authorized revision base blob `a4aaf6c15f1c82a4e1fb680c9ba71b747255cde7`.
+- `src/tp_cause/io_guard.py` remained byte-identical to the authorized revision base blob `173558cfe108e7f04929d514aec40db2b381fed9`.
+- `src/tp_cause/layer3_baseline.py` remained byte-identical to the authorized revision base blob `207b277977f79715d8a37e47d424468488e9ba7e`.
+- No Layer 2 module, Layer 1 source, lock, or artifact was modified. No merge was performed.
+- MC7 remains descoped; no SHAP analysis was run.
+- The initial-notification feature-availability evidence gap remains open.
+
+This correction supersedes the zero-missingness statement in Section 64.4. The earlier JSON artifact from Run 46449626336 must not be used for MC2 missingness-rate or missingness-drift reporting. Use only the corrected JSON from Run 46451416486.
