@@ -557,6 +557,8 @@ def run_baseline(input_dir: str | Path, class_map_path: str | Path | None = None
             "conformal_calibration": "disjoint Validation stable SHA-256 split, digest byte 0 >= 128",
             "validation_probability_calibration_n": len(probability_cal),
             "validation_conformal_calibration_n": len(conformal_cal),
+            "probability_calibration_report_numbers": [r["key"] for r in probability_cal],
+            "conformal_calibration_report_numbers": [r["key"] for r in conformal_cal],
             "conformal_method": "global split conformal; nonconformity=1-p_true; finite-sample ceil((n+1)*(1-alpha)) quantile",
             "test_partitions_used_for_fit_calibration_or_quantiles": [],
             "partial_2026_pooled": False,
