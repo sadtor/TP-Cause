@@ -204,6 +204,8 @@ def _distribution_drift(base: Sequence[int], other: Sequence[int]) -> dict[str, 
 
 def _temperature_ci(y: Sequence[int], probs: Sequence[Sequence[float]], seed: int) -> dict[str, Any]:
     fitted = _fit_temperature(y, probs)
+    temperature_grid = [0.50, 0.60, 0.70, 0.80, 0.90, 1.00, 1.10, 1.25,
+                        1.50, 1.75, 2.00, 2.50, 3.00, 4.00]
     rng = random.Random(seed)
     n = len(y)
     values = []
@@ -213,7 +215,13 @@ def _temperature_ci(y: Sequence[int], probs: Sequence[Sequence[float]], seed: in
     return {
         "estimate": fitted, "bootstrap_95_ci": [_percentile(values, 0.025), _percentile(values, 0.975)],
         "bootstrap_mean": mean(values), "bootstrap_sd": pstdev(values), "bootstrap_replicates": B,
-        "note": "Temperature is selected on the fixed finite candidate grid; CI reflects row-resampling instability, not continuous-parameter uncertainty.",
+        "candidate_grid": temperature_grid,
+        "lower_grid_boundary_hit": fitted == temperature_grid[0],
+        "upper_grid_boundary_hit": fitted == temperature_grid[-1],
+        "bootstrap_lower_boundary_fraction": sum(v == temperature_grid[0] for v in values) / len(values),
+        "bootstrap_upper_boundary_fraction": sum(v == temperature_grid[-1] for v in values) / len(values),
+        "note": "Temperature is selected on the fixed finite candidate grid; CI reflects row-resampling instability, not continuous-parameter uncertainty. Boundary hits mean the reported optimum is grid-limited.",
+
     }
 
 
