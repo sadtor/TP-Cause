@@ -5,7 +5,7 @@ from pathlib import Path
 
 from tp_cause.layer3_diagnostics import (
     _classification, _bootstrap_ci, _conformal_detail, _distribution_drift,
-    _ece_reliability, write_revision_diagnostics,
+    _ece_reliability, _temperature_ci, _salt_split, write_revision_diagnostics,
 )
 
 
@@ -54,6 +54,23 @@ class Layer3RevisionDiagnosticTests(unittest.TestCase):
         self.assertEqual(set(entry["set_size_histogram_0_to_8"]), {str(i) for i in range(9)})
         self.assertEqual(set(entry["class_conditional_coverage"]), {f"C{i:02d}" for i in range(1, 9)})
         self.assertEqual(entry["marginal_coverage"], 1.0)
+
+    def test_temperature_bootstrap_reports_grid_boundary_and_interval(self):
+        result = _temperature_ci(self.y, self.probs, 42)
+        self.assertEqual(result["bootstrap_replicates"], 500)
+        self.assertEqual(result["candidate_grid"][0], 0.5)
+        self.assertEqual(result["candidate_grid"][-1], 4.0)
+        self.assertIn("lower_grid_boundary_hit", result)
+        self.assertEqual(len(result["bootstrap_95_ci"]), 2)
+
+    def test_sha256_salt_split_is_deterministic_disjoint_and_complete(self):
+        rows = [{"key": f"R-{i:03d}", "y": i % 8} for i in range(377)]
+        a, b = _salt_split(rows, "fixed-test-salt")
+        a2, b2 = _salt_split(rows, "fixed-test-salt")
+        self.assertEqual([x["key"] for x in a], [x["key"] for x in a2])
+        self.assertEqual([x["key"] for x in b], [x["key"] for x in b2])
+        self.assertFalse({x["key"] for x in a} & {x["key"] for x in b})
+        self.assertEqual(len(a) + len(b), len(rows))
 
     def test_writer_refuses_overwrite(self):
         with tempfile.TemporaryDirectory() as temp:
