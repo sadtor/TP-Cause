@@ -9,6 +9,7 @@ on:
       - "src/tp_cause/**"
       - "config/class_index_map.json"
       - "data/private_source/**"
+      - ".github/workflows/layer3-prior-correction.yml"
       - "tests/test_layer3*.py"
       - "tests/test_mdm_builder*.py"
   workflow_dispatch:
