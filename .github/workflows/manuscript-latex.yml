@@ -80,26 +80,26 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           greek = {
-              "Α": r"\\Alpha", "Β": r"\\Beta", "Γ": r"\\Gamma", "Δ": r"\\Delta",
-              "Ε": r"\\Epsilon", "Ζ": r"\\Zeta", "Η": r"\\Eta", "Θ": r"\\Theta",
-              "Ι": r"\\Iota", "Κ": r"\\Kappa", "Λ": r"\\Lambda", "Μ": r"\\Mu",
-              "Ν": r"\\Nu", "Ξ": r"\\Xi", "Ο": "O", "Π": r"\\Pi",
-              "Ρ": "P", "Σ": r"\\Sigma", "Τ": r"\\Tau", "Υ": r"\\Upsilon",
-              "Φ": r"\\Phi", "Χ": "X", "Ψ": r"\\Psi", "Ω": r"\\Omega",
-              "α": r"\\alpha", "β": r"\\beta", "γ": r"\\gamma", "δ": r"\\delta",
-              "ε": r"\\epsilon", "ζ": r"\\zeta", "η": r"\\eta", "θ": r"\\theta",
-              "ι": r"\\iota", "κ": r"\\kappa", "λ": r"\\lambda", "μ": r"\\mu",
-              "ν": r"\\nu", "ξ": r"\\xi", "ο": "o", "π": r"\\pi",
-              "ρ": r"\\rho", "σ": r"\\sigma", "ς": r"\\sigma", "τ": r"\\tau",
-              "υ": r"\\upsilon", "φ": r"\\phi", "χ": r"\\chi", "ψ": r"\\psi",
-              "ω": r"\\omega",
+              "Α": r"\Alpha", "Β": r"\Beta", "Γ": r"\Gamma", "Δ": r"\Delta",
+              "Ε": r"\Epsilon", "Ζ": r"\Zeta", "Η": r"\Eta", "Θ": r"\Theta",
+              "Ι": r"\Iota", "Κ": r"\Kappa", "Λ": r"\Lambda", "Μ": r"\Mu",
+              "Ν": r"\Nu", "Ξ": r"\Xi", "Ο": "O", "Π": r"\Pi",
+              "Ρ": "P", "Σ": r"\Sigma", "Τ": r"\Tau", "Υ": r"\Upsilon",
+              "Φ": r"\Phi", "Χ": "X", "Ψ": r"\Psi", "Ω": r"\Omega",
+              "α": r"\alpha", "β": r"\beta", "γ": r"\gamma", "δ": r"\delta",
+              "ε": r"\epsilon", "ζ": r"\zeta", "η": r"\eta", "θ": r"\theta",
+              "ι": r"\iota", "κ": r"\kappa", "λ": r"\lambda", "μ": r"\mu",
+              "ν": r"\nu", "ξ": r"\xi", "ο": "o", "π": r"\pi",
+              "ρ": r"\rho", "σ": r"\sigma", "ς": r"\sigma", "τ": r"\tau",
+              "υ": r"\upsilon", "φ": r"\phi", "χ": r"\chi", "ψ": r"\psi",
+              "ω": r"\omega",
           }
           for name in ("abstract.tex", "manuscript_body.tex"):
               path = Path("latex") / name
               text = path.read_text(encoding="utf-8")
               for char, command in greek.items():
-                  text = text.replace(char, r"\\ensuremath{" + command + "}")
-              remaining = [char for char in text if "\\u0370" <= char <= "\\u03ff" or "\\u1f00" <= char <= "\\u1fff"]
+                  text = text.replace(char, r"\ensuremath{" + command + "}")
+              remaining = [char for char in text if 0x0370 <= ord(char) <= 0x03FF or 0x1F00 <= ord(char) <= 0x1FFF]
               if remaining:
                   raise SystemExit(f"Unconverted Greek Unicode remains in {name}: {sorted(set(remaining))}")
               path.write_text(text, encoding="utf-8")
