@@ -2717,10 +2717,162 @@ The Owner's Option 1 decision does not change the following:
 - **13 READY_FOR_IMPLEMENTATION / 16 DESIGN_CANDIDATE / 4 BLOCKED / 0 EXCLUDED**.
 - **Option A remains active.**
 - `export_production_validators()` remains fail-closed.
-- **G01 Overall = UNRESOLVED; G04 Overall = UNRESOLVED.**
+- **G01 Overall = CLOSED FOR LAYER 2 SCOPE; G04 Overall = PENDING REVIEWER #2 AUDIT AND OWNER SIGN-OFF.**
 - No production field promotion is implied.
-- No operational script execution, module execution, raw archive inspection, real-data MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training is authorized.
+- No legacy-script execution, MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training is authorized. The sole raw-archive action recorded below is the completed, bounded in-memory read-only G04 verification; it does not authorize further raw-data processing.
 - No merge to `main`; `main` remains at `534177f7f52895523743399eea30b40f403ad426`.
 - No script, Python module, test, placeholder, directory, or archive is modified by this governance-only disposition.
 
 **Closure boundary:** Option 1 is the Owner's adopted G01-D disposition for the ten legacy scripts. It does not by itself close G01 or G04, prove raw archive identity, satisfy the PHMSA source-profile reconciliation, or authorize the designated read/build modules to run.
+
+
+### 56.4 G01 Overall Closure — Layer 2 Scope Only (2026-11-30)
+
+**Owner disposition: G01 CLOSED FOR LAYER 2 SCOPE.** This closure is deliberately scoped to the designated src/tp_cause/io_guard.py + src/tp_cause/mdm_builder.py read/build boundary and the Owner's explicit dispositions in this project record. It is not a claim that the legacy Layer 1 filesystem artifacts have been repaired.
+
+| G01 component | Evidence / Owner disposition | Layer 2 status |
+|---|---|---|
+| G01-A — Raw archive identity | Reviewer #1 independently verified the uploaded raw ZIP and its TXT member against the locked PHMSA_SOURCE_PROFILE; archive/member byte sizes and SHA-256 values match exactly. ZIP integrity test returned no bad member. | **PASS — VERIFIED** |
+| G01-B — Manifest semantics | Existing Owner-approved manifest design disposition remains in force; no manifest or inventory file was changed by this update. | **APPROVED — DESIGN ONLY** |
+| G01-C — Path / legacy batch artifacts | Owner declares the broken root symlink and two untracked root batch ZIPs to be out-of-scope legacy Layer 1 artifacts unused by mdm_builder.py. They are not to be requested, hashed, repaired, moved, or used. Future real-data execution must pass a verified canonical non-symlink raw ZIP path directly to io_guard.py. | **CLOSED BY OWNER SCOPE DISPOSITION** |
+| G01-D — Legacy scripts | All ten scripts listed in §56.1 are formally frozen as QUARANTINE_OR_RETIRE_LEGACY; operational execution is prohibited and zero remediation is planned. | **CLOSED BY OWNER OPTION 1** |
+
+**G01 Overall: CLOSED FOR LAYER 2 SCOPE.** The broken symlink remains broken and the legacy batch ZIPs remain untouched; neither is represented as technically repaired or verified. The closure means only that these legacy Layer 1 artifacts are outside the authorized Layer 2 pathway. The sole designated read/build boundary remains io_guard.py and mdm_builder.py. This governance closure does not itself authorize their execution or real-data MDM materialization.
+
+### 56.5 G04 Read-Only Temporal Verification — Reviewer #1 (2026-11-30)
+
+**Status: READ-ONLY DESCRIPTIVE VERIFICATION COMPLETED; G04 OVERALL PENDING REVIEWER #2 AUDIT AND OWNER SIGN-OFF.**
+
+Reviewer #1 parsed the exact TXT member directly from the already-uploaded raw PHMSA ZIP in memory, using the locked Layer 1 v4.9 parser settings: encoding cp1252, delimiter tab (\t), and csv.QUOTE_NONE. The archive and member were streamed for SHA-256 verification. No files were extracted or written; no MDM was materialized; no project script/module/test was executed.
+
+#### Source identity and physical structure
+
+| Check | Expected / reference | Observed | Result |
+|---|---:|---:|---|
+| Raw ZIP size | 2,304,737 bytes | 2,304,737 bytes | **PASS** |
+| Raw ZIP SHA-256 | 68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782 | Exact match | **PASS** |
+| TXT member | incident_gas_transmission_gathering_jan2010_present.txt | Exact member | **PASS** |
+| TXT member size | 6,954,199 bytes | 6,954,199 bytes | **PASS** |
+| TXT member SHA-256 | 3dccc17a9c750afc7031e5333437eff325426c35d2d2fe90d3ba9b7f5fc2dc05 | Exact match | **PASS** |
+| ZIP integrity | No corrupt member | testzip() returned None | **PASS** |
+| Physical header width | 623 positions | 623 | **PASS** |
+| Named header fields | 621 | 621 | **PASS** |
+| Unnamed trailing positions | Indices 621–622 | Exactly indices 621 and 622 | **PASS** |
+| Data row count | 2,071 | 2,071 | **PASS** |
+| Physical row widths | 623 for every row | 2,071 rows at width 623; no ragged rows | **PASS** |
+| Unique REPORT_NUMBER | Descriptive check | 2,071 unique; 0 blank | **PASS** |
+
+#### Exact IYEAR distribution
+
+| IYEAR | Records |
+|---:|---:|
+| 2010 | 116 |
+| 2011 | 128 |
+| 2012 | 116 |
+| 2013 | 112 |
+| 2014 | 142 |
+| 2015 | 149 |
+| 2016 | 96 |
+| 2017 | 126 |
+| 2018 | 117 |
+| 2019 | 129 |
+| 2020 | 131 |
+| 2021 | 111 |
+| 2022 | 136 |
+| 2023 | 112 |
+| 2024 | 128 |
+| 2025 | 134 |
+| 2026 | 88 |
+| **Total** | **2,071** |
+
+#### Temporal partition reconciliation
+
+| Partition | Locked year range | Expected | Observed | Difference | Result |
+|---|---|---:|---:|---:|---|
+| Train | 2010–2017 | 985 | 985 | 0 | **PASS** |
+| Validation | 2018–2020 | 377 | 377 | 0 | **PASS** |
+| Test_1 | 2021–2022 | 247 | 247 | 0 | **PASS** |
+| Test_2 | 2023–2025 | 374 | 374 | 0 | **PASS** |
+| Partial_2026 | 2026 | 88 | 88 | 0 | **PASS** |
+| **Total** | 2010–2026 | **2,071** | **2,071** | **0** | **PASS** |
+
+#### Exact eight-class CAUSE counts against config/class_index_map.json
+
+| Class ID | Fixed index | Exact raw CAUSE value | Observed records |
+|---|---:|---|---:|
+| C01 | 0 | EQUIPMENT FAILURE | 707 |
+| C02 | 1 | CORROSION FAILURE | 410 |
+| C03 | 2 | MATERIAL FAILURE OF PIPE OR WELD | 226 |
+| C04 | 3 | EXCAVATION DAMAGE | 226 |
+| C05 | 4 | NATURAL FORCE DAMAGE | 155 |
+| C06 | 5 | INCORRECT OPERATION | 139 |
+| C07 | 6 | OTHER OUTSIDE FORCE DAMAGE | 117 |
+| C08 | 7 | OTHER INCIDENT CAUSE | 91 |
+| **Total** | | **8 exact mapped classes** | **2,071** |
+
+All 2,071 target values map to the eight configured raw strings; no additional or blank CAUSE category was observed.
+
+#### REPORT_TYPE descriptive counts
+
+| REPORT_TYPE | Records |
+|---|---:|
+| ORIGINAL | 62 |
+| ORIGINAL FINAL | 367 |
+| SUPPLEMENTAL | 51 |
+| SUPPLEMENTAL FINAL | 1,591 |
+| **Total** | **2,071** |
+
+#### REPORT_RECEIVED_DATE descriptive summary
+
+| Measure | Observed |
+|---|---:|
+| Blank values | 0 |
+| Distinct date values | 1,586 |
+| Earliest date | 2010-03-10 |
+| Latest date | 2026-10-30 |
+| Dates with 1 record | 1,207 |
+| Dates with 2 records | 295 |
+| Dates with 3 records | 67 |
+| Dates with 4 records | 12 |
+| Dates with 5 records | 5 |
+| **Records represented** | **2,071** |
+
+| Calendar year of REPORT_RECEIVED_DATE | Records |
+|---:|---:|
+| 2010 | 106 |
+| 2011 | 121 |
+| 2012 | 117 |
+| 2013 | 113 |
+| 2014 | 143 |
+| 2015 | 150 |
+| 2016 | 97 |
+| 2017 | 120 |
+| 2018 | 125 |
+| 2019 | 132 |
+| 2020 | 129 |
+| 2021 | 114 |
+| 2022 | 129 |
+| 2023 | 111 |
+| 2024 | 133 |
+| 2025 | 136 |
+| 2026 | 95 |
+| **Total** | **2,071** |
+
+**Interpretation boundary:** IYEAR is used here only for the locked temporal partitions. REPORT_RECEIVED_DATE is summarized only as a received-date field. Neither IYEAR nor REPORT_RECEIVED_DATE establishes PHMSA form revision, form version, or the effective revision applicable to an incident/report. No form-revision inference is made from these fields.
+
+#### G04 closure boundary
+
+This verification establishes source identity, parse structure, row uniqueness, exact year/partition counts, target-class counts, and descriptive report-type/received-date distributions for this snapshot. It does not establish form-revision history, temporal label maturity, absence of all possible leakage, or model performance. G04 Overall remains **PENDING REVIEWER #2 AUDIT AND EXPLICIT OWNER SIGN-OFF**. No preprocessing, MDM materialization, CV, calibration, conformal fitting, SHAP, model fitting, or training was performed or authorized by this verification.
+
+### 56.6 Preserved Layer 2 implementation posture
+
+The following remains unchanged:
+
+- **13 READY_FOR_IMPLEMENTATION / 16 DESIGN_CANDIDATE / 4 BLOCKED / 0 EXCLUDED**.
+- **Option A remains active.**
+- export_production_validators() remains fail-closed.
+- No production field promotion is made by this update.
+- The designated io_guard.py and mdm_builder.py boundary is the only future operational read/build path; execution still requires the separate authorization and conditions stated in §56.2.
+- Training remains **STOPPED**; empirical model validation remains **PENDING**.
+- No merge to main; main remains at 534177f7f52895523743399eea30b40f403ad426.
+- This update changes only this governance index. No Python code, tests, scripts, manifests, raw data, symlinks, or batch archives are modified.
