@@ -81,6 +81,29 @@ class TestLayer1OutputPublication(unittest.TestCase):
                     helpers["_write_json_output"]({"status": "replacement"}, json_path)
                 self.assertEqual(json_path.read_bytes(), original_json)
 
+    def test_manifest_is_last_publication_in_each_producing_function(self):
+        for relative in SCRIPTS:
+            with self.subTest(script=relative):
+                tree = ast.parse((self.script_root / relative).read_text(encoding="utf-8"))
+                manifest_sites = []
+                for node in tree.body:
+                    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                        continue
+                    calls = [
+                        call for call in ast.walk(node)
+                        if isinstance(call, ast.Call)
+                        and isinstance(call.func, ast.Name)
+                        and call.func.id in {"_write_csv_output", "_write_json_output"}
+                    ]
+                    for call in calls:
+                        if (call.func.id == "_write_json_output" and call.args
+                                and isinstance(call.args[0], ast.Name)
+                                and call.args[0].id == "manifest"):
+                            later = [item for item in calls if item.lineno > call.lineno]
+                            self.assertFalse(later, f"publication occurs after manifest in {relative}")
+                            manifest_sites.append(call.lineno)
+                self.assertTrue(manifest_sites, f"manifest publication not found in {relative}")
+
     def test_serialization_failure_publishes_no_partial_file(self):
         script = self.script_root / SCRIPTS[0]
         helpers = load_helpers(script, self.repo)
