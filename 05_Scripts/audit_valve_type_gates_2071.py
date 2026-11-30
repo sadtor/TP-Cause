@@ -28,6 +28,7 @@ import csv
 import hashlib
 import io
 import json
+import os
 import platform
 import sys
 import zipfile
@@ -36,7 +37,12 @@ from pathlib import Path
 
 import pandas as pd
 
+# Load the shared protected I/O boundary when this legacy script is run directly.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from tp_cause import io_guard
+
 RAW_ZIP = Path("incident_gas_transmission_gathering_jan2010_present.zip")
+OUTPUT_ROOT = Path(os.environ.get("TP_CAUSE_OUTPUT_ROOT", str(Path.home() / "TP-Cause-Outputs"))).expanduser()
 EXPECTED_TXT_MEMBER = "incident_gas_transmission_gathering_jan2010_present.txt"
 EXPECTED_NAMED_COLS_N = 621
 
@@ -109,7 +115,7 @@ def load_raw_strict(zip_path: Path, expected_member: str = EXPECTED_TXT_MEMBER, 
 
 
 def audit_valve_gates(df_raw: pd.DataFrame, df_norm: pd.DataFrame, out_dir: Path, input_meta: dict) -> dict:
-    out_dir.mkdir(parents=True, exist_ok=False)
+    out_dir, _ = io_guard.create_output_directory(out_dir, repository_root=Path(__file__).resolve().parents[1])
     summary = {
         "n_records": len(df_norm),
         "valves": {},
@@ -225,7 +231,7 @@ def audit_valve_gates(df_raw: pd.DataFrame, df_norm: pd.DataFrame, out_dir: Path
 
 def main():
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    out_dir = Path(f"tp_cause_valve_gate_audit_{run_id}")
+    out_dir = OUTPUT_ROOT / f"tp_cause_valve_gate_audit_{run_id}"
     df_raw, df_norm, txt_sha256 = load_raw_strict(RAW_ZIP)
     input_meta = {
         "raw_zip": str(RAW_ZIP),
