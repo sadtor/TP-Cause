@@ -198,16 +198,23 @@ jobs:
           ]
           if any(value not in abstract_text for value in headline_values):
               raise SystemExit("Abstract headline number differs from the accepted diagnostics")
-          for part in ["Test_1", "Test_2"]:
+          def numeric_cell(value):
+              """Canonical display for numeric table cells; avoid integer-float '.0'."""
+              number = float(value)
+              if number.is_integer():
+                  return str(int(number))
+              return format(number, ".15g")
+          for part in ["Test_1", "Test_2", "Partial_2026"]:
               for model, label in model_labels.items():
                   for method in ["LAC", "APS"]:
                       for alpha in ["0.01", "0.05", "0.1"]:
                           result = diag["evaluation"][part][model]["conformal"][method][alpha]
-                          row = find_row(f"| {part} | {label} | {method} | {alpha} |")
+                          alpha_cell = numeric_cell(alpha)
+                          row = find_row(f"| {part} | {label} | {method} | {alpha_cell} |")
                           tokens = [
                               f"{result['marginal_coverage']*100:.1f}%",
                               f"{result['mean_set_size']:.3f}",
-                              str(result["median_set_size"]),
+                              numeric_cell(result["median_set_size"]),
                               f"{result['singleton_rate']*100:.1f}%",
                               f"{result['empty_rate']*100:.1f}%",
                           ]
