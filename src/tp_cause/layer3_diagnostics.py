@@ -577,6 +577,7 @@ def run_revision_diagnostics(input_dir: str | Path, class_map_path: str | Path |
         "class_counts_and_proportions": class_counts,
         "temporal_class_prevalence_drift_vs_train": class_drift,
         "missingness_rate_drift": missingness,
+        "raw_missingness_audit": raw_missingness,
         "models": {arm: {"temperature": temperatures[arm], "temperature_bootstrap_ci": temperature_cis[arm]}
                    for arm in MODEL_ARMS},
         "evaluation": evaluations,
