@@ -71,7 +71,7 @@ jobs:
           body = body.replace("(figures/fig", "(../figures/fig")
           Path("latex/manuscript_body.md").write_text(body, encoding="utf-8")
           PY
-          pandoc abstract.md -f markdown -t latex -o latex/abstract.tex
+          pandoc latex/abstract.md -f markdown -t latex -o latex/abstract.tex
           pandoc latex/manuscript_body.md -f markdown+citations -t latex --natbib -o latex/manuscript_body.tex
 
       - name: Validate source-level counts, citation keys, hashes, and Highlights
@@ -87,7 +87,7 @@ jobs:
               raise SystemExit(f"Expected 31 unique BibTeX entries, found {len(entries)}")
           cited = set()
           for group in re.findall(r'\[@([^\]]+)\]', md):
-              cited.update(x.strip().split("/")[-1] for x in group.split(";"))
+              cited.update(re.findall(r"@([A-Za-z0-9_:-]+)", group))
           missing = sorted(cited - set(entries))
           if missing:
               raise SystemExit("Undefined citation keys: " + ", ".join(missing))
