@@ -289,13 +289,21 @@ jobs:
             echo "Undefined LaTeX reference/citation token detected"
             exit 1
           fi
+          if grep -Fq 'Overfull \\hbox' manuscript_ress.log; then
+            echo "Overfull horizontal boxes detected; table/text layout must be corrected"
+            exit 1
+          fi
           test -s manuscript_ress.pdf
+          sha256sum manuscript_ress.pdf
           echo "Rendered bibliography entries: $bib_count"
 
       - name: Upload compiled manuscript PDF
+        id: upload_pdf
         uses: actions/upload-artifact@v4
         with:
           name: manuscript-ress-v1-pdf
           path: docs/manuscript/latex/manuscript_ress.pdf
           if-no-files-found: error
           retention-days: 90
+      - name: Report PDF artifact identity
+        run: echo "GitHub Actions artifact ID: ${{ steps.upload_pdf.outputs.artifact-id }}"
