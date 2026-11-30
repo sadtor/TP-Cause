@@ -34,8 +34,8 @@ def fig1(d,o):
     note="\n".join(f"{p}: TV={dr[p]['total_variation_distance']:.3f}; JS={dr[p]['jensen_shannon_divergence_bits']:.3f} bits" for p in PARTS[1:])
     a.text(.02,.98,note,transform=a.transAxes,va="top",fontsize=8,bbox={"facecolor":"white","alpha":.85}); a.legend(ncol=4,fontsize=8,loc="lower center")
     totals=d["raw_missingness_audit"]["raw_blank_totals_by_field"]; fields=sorted(k for k,v in totals.items() if v>0)
-    mat=[[100*d["missingness_rate_drift"][p]["raw_blank_rates"][field] for p in PARTS] for field in fields]
-    im=b.imshow(mat,aspect="auto",cmap="YlOrRd",vmin=0,vmax=100); b.set_yticks(range(len(fields)),[z.replace("_"," ") for z in fields],fontsize=8); b.set_xticks(x,["Train","Validation","Test 1","Test 2","Partial 2026"],rotation=25,ha="right"); b.set_title("(b) Raw blank rates: nine READY fields (%)"); f.colorbar(im,ax=b,label="Raw blank rate (%)")
+    mat=[[100*d["missingness_rate_drift"][p]["delta_vs_train"][field] for p in PARTS] for field in fields]
+    im=b.imshow(mat,aspect="auto",cmap="RdBu_r",vmin=-15,vmax=15); b.set_yticks(range(len(fields)),[z.replace("_"," ") for z in fields],fontsize=8); b.set_xticks(x,["Train","Validation","Test 1","Test 2","Partial 2026"],rotation=25,ha="right"); b.set_title("(b) Raw blank-rate drift vs Train (percentage points)"); f.colorbar(im,ax=b,label="Signed rate difference (pp)")
     f.suptitle("Temporal prevalence and raw feature-missingness drift"); f.text(.5,.01,"Partial_2026 is preliminary/unpooled; 8,885 field-level blank cells across 13 READY fields.",ha="center",fontsize=9); f.tight_layout(rect=[0,.04,1,.93]); save(f,o/"fig1_temporal_drift.png")
 def fig2(d,o):
     keys=[("accuracy","Accuracy"),("balanced_accuracy","Balanced accuracy"),("macro_f1","Macro-F1"),("log_loss","Log-loss")]
@@ -44,7 +44,7 @@ def fig2(d,o):
       for c,(key,title) in enumerate(keys):
         ax=axs[r,c]
         for j,arm in enumerate(ARMS):
-          m=d["evaluation"][p][arm]; v=m[key]; lo,hi=m["bootstrap_95_ci"][key]
+          m=d["evaluation"][p][arm]; v=m[key]; ci=m["bootstrap_95_ci"][key]; lo,hi=ci["lower_95"],ci["upper_95"]
           ax.errorbar(j,v,yerr=[[max(0,v-lo)],[max(0,hi-v)]],fmt="o",capsize=3,color=COLORS[j])
         ax.set_title(f"{p.replace('_',' ')} — {title}",fontsize=9); ax.set_xticks(range(5),["Prior","Logit","Balanced","Prior-corr.","Trees"],rotation=35,ha="right",fontsize=7); ax.grid(axis="y",alpha=.25)
     f.suptitle("Model and prior-correction sensitivity (500-bootstrap 95% CIs)"); f.text(.5,.01,"Partial_2026 (n=88) is preliminary and unpooled.",ha="center",fontsize=9); f.tight_layout(rect=[0,.04,1,.94]); save(f,o/"fig2_model_prior_sensitivity.png")
@@ -74,7 +74,7 @@ def fig4(d,o):
       ax.set(xlim=(0,8.35),ylim=(.65,1.015),xlabel="Mean prediction-set size",title=p.replace("_"," ")); ax.grid(alpha=.2)
     axs[0].set_ylabel("Empirical marginal coverage")
     from matplotlib.lines import Line2D
-    axs[0].legend(handles=[Line2D([0],[0],marker="o",color="black",linestyle="None",label="LAC"),Line2D([0],[0],marker="s",color="black",linestyle="None",label="APS")],fontsize=8)
+    axs[0].legend(handles=[Line2D([0],[0],marker="o",color="black",linestyle="None",label="LAC"),Line2D([0],[0],marker="s",color="black",linestyle="None",label="APS")]+[Line2D([0],[0],marker="o",color=COLORS[j],linestyle="None",label=LABELS[j]) for j in range(5)],fontsize=6,loc="lower left")
     f.suptitle("Conformal coverage–efficiency trade-off"); f.text(.5,.01,"Conformal calibration n=181; at α=.01 k=181/181 (maximum order statistic). Partial_2026 is preliminary and under-coverage is observed.",ha="center",fontsize=8); f.tight_layout(rect=[0,.05,1,.92]); save(f,o/"fig4_conformal_coverage_efficiency.png")
 def generate(d,out):
     out=Path(out); out.mkdir(parents=True,exist_ok=True)
