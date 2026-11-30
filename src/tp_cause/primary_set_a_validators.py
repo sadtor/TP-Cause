@@ -398,3 +398,17 @@ def export_production_validators() -> Mapping[str, Callable[[object], bool]]:
         for spec in _specs
         if spec.validator is not None
     })
+
+
+# Option A production bridge: exactly the independently READY subset.
+OPTION_A_READY_FIELDS = frozenset(_READY_FIELDS)
+OPTION_A_DESIGN_CANDIDATE_FIELDS = frozenset({"COMMODITY_RELEASED_TYPE", "ON_OFF_SHORE", "BRIDGE_CROSSING_IND", "BRIDGE_TYPE", "RAILROAD_CROSSING_IND", "ROAD_CROSSING_IND", "WATER_CROSSING_IND", "WATER_SUBTYPE", "OCS_TYPE", "OFF_AREA_ACCIDENT_TYPE", "SYSTEM_PART_INVOLVED", "COULD_BE_HCA", "DETERMINATION_METHOD", "SCADA_IN_PLACE_IND", "WATER_TYPE", "PIPELINE_FUNCTION"})
+OPTION_A_BLOCKED_FIELDS = frozenset({"RAILROAD_TYPE", "ROAD_TYPE", "CROSSING_100_FEET", "OFF_ACCIDENT_ORIGIN"})
+if (len(OPTION_A_READY_FIELDS) != 13 or len(OPTION_A_DESIGN_CANDIDATE_FIELDS) != 16 or len(OPTION_A_BLOCKED_FIELDS) != 4 or OPTION_A_READY_FIELDS & OPTION_A_DESIGN_CANDIDATE_FIELDS or OPTION_A_READY_FIELDS & OPTION_A_BLOCKED_FIELDS or OPTION_A_DESIGN_CANDIDATE_FIELDS & OPTION_A_BLOCKED_FIELDS or OPTION_A_READY_FIELDS | OPTION_A_DESIGN_CANDIDATE_FIELDS | OPTION_A_BLOCKED_FIELDS != frozenset(PRIMARY_SET_A)):
+    raise RuntimeError("Option A readiness partition is not exactly 13/16/4")
+if any(VALIDATOR_REGISTRY[n].readiness != "READY_FOR_IMPLEMENTATION" or not callable(VALIDATOR_REGISTRY[n].validator) for n in OPTION_A_READY_FIELDS) or any(VALIDATOR_REGISTRY[n].readiness != "DESIGN_CANDIDATE" for n in OPTION_A_DESIGN_CANDIDATE_FIELDS) or any(VALIDATOR_REGISTRY[n].readiness != "BLOCKED" or VALIDATOR_REGISTRY[n].validator is not None for n in OPTION_A_BLOCKED_FIELDS):
+    raise RuntimeError("Option A readiness state/validator mismatch")
+
+def export_option_a_ready_validators() -> Mapping[str, Callable[[object], bool]]:
+    """Return an immutable mapping containing only the 13 READY validators."""
+    return MappingProxyType({name: VALIDATOR_REGISTRY[name].validator for name in sorted(OPTION_A_READY_FIELDS)})
