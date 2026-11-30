@@ -67,7 +67,7 @@ jobs:
           # Put the five principal tables and the four accepted figures in the
           # manuscript's Tables and Figures position; move Table 6 to Appendix A.
           body = body_prefix.rstrip() + "\n\n" + table_main + "\n\n" + figure_block + "\n\n" + suffix.strip()
-          body += "\n\n\\appendix\n\n## Appendix A. Supplementary Operational Availability and Leakage Audit\n\n" + table6 + "\n"
+          body += "\n\n\\appendix\n\n## Supplementary Operational Availability and Leakage Audit\n\n" + table6 + "\n"
           body = body.replace("(figures/fig", "(../figures/fig")
           Path("latex/manuscript_body.md").write_text(body, encoding="utf-8")
           PY
