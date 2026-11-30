@@ -1,20 +1,35 @@
 # Temporal Generalization, Prior-Correction Trade-offs, and Conformal Prediction Limits in PHMSA Gas Transmission and Gathering Incident Cause Classification: A Retrospective Empirical Audit
 
-## Structured Abstract
+## Abstract
 
-**Background.** Incident-cause classification from pipeline event records is complicated by temporal changes in cause prevalence, class imbalance, probability-calibration uncertainty, and the distinction between statistical coverage and operationally useful prediction sets. Retrospective report fields may also be unavailable when an operator first notifies a regulator.
+This retrospective audit evaluated eight-category CAUSE classification in 2,071 PHMSA Gas Transmission and Gathering (GTGG) incidents reported from 2010 through the available portion of 2026, using five chronological partitions. Relative to Train, class-prevalence total-variation distance was 0.1679, 0.0794 and 0.1767 in Test_1, Test_2 and Partial_2026; nine of 13 READY fields contained raw blanks (8,885 cells), with maximum absolute missingness-rate drift reaching 13.77 percentage points. On Test_1, unweighted logistic regression achieved 0.498 accuracy and 1.544 log-loss; class-balanced logistic regression reduced accuracy to 0.368 and increased log-loss to 1.802, while improving balanced accuracy (0.300) and macro-F1 (0.237). Train-prevalence prior reweighting restored accuracy to 0.498 but not minority-class discrimination, and its log-loss (1.594) remained higher than the unweighted arm. Conformal sets were often six to eight classes; class-balanced APS returned all eight classes at nominal α=0.05 on Test_1. In preliminary Partial_2026 (n=88), prior-corrected LAC coverage was 82.95% at α=0.05. These findings are retrospective: none of the 13 READY fields is verified as available at initial notification, so operational deployment readiness is not established.
 
-**Objective.** To conduct a temporally ordered empirical audit of eight-category CAUSE classification in PHMSA Gas Transmission & Gathering (GTGG) incident records, focusing on temporal prevalence and missingness drift, class-imbalance/prior-correction trade-offs, calibration uncertainty, and conformal prediction-set performance.
-
-**Data and methods.** The analysis used 2,071 PHMSA GTGG incident records from 2010 through the available portion of 2026. Locked partitions were Train (2010–2017; n=985), Validation (2018–2020; n=377), Test_1 (2021–2022; n=247), Test_2 (2023–2025; n=374), and preliminary unpooled Partial_2026 (n=88). Five model arms were compared: empirical prior, unweighted multinomial logistic regression, class-balanced multinomial logistic regression, balanced logistic regression with prior correction, and a nonlinear tree ensemble. Fitting and feature encoding were restricted to Train. Validation was divided into disjoint probability-calibration (n=196) and conformal-calibration (n=181) subsets. Temperature scaling used a fixed expanded candidate grid from 0.10 to 4.00. LAC and APS conformal sets were evaluated at α=0.01, 0.05, and 0.10. Metric uncertainty used 500-replicate percentile bootstrap intervals; Validation-split sensitivity used 20 deterministic SHA-256 salts.
-
-**Results.** CAUSE prevalence changed over time: total-variation distance from Train was 0.1679 on Test_1, 0.0794 on Test_2, and 0.1767 on Partial_2026; corresponding Jensen–Shannon divergences were 0.0246, 0.0073, and 0.0510 bits. Nine of 13 READY fields had non-zero raw blanks, totaling 8,885 field-level blank cells. On Test_1, unweighted logistic regression achieved accuracy 0.498 (95% CI 0.472–0.526), while class-balanced logistic regression had lower accuracy (0.368; 0.312–0.417) but higher balanced accuracy (0.300; 0.249–0.344) and macro-F1 (0.237; 0.193–0.270). Prior correction recovered accuracy to 0.498 but did not recover minority-class discrimination and had higher log-loss than the unweighted arm. The same broad trade-off persisted on Test_2. Top-label ECE is reported as a point estimate; the Owner-accepted computational diagnostics artifact does not contain bootstrap ECE intervals. Conformal sets were often large: class-balanced logistic APS returned all eight classes at α=0.05 and α=0.10 on Test_1; LAC mean set size was 7.279 at α=0.05. At α=0.01, the conformal quantile used the maximum order statistic among 181 calibration scores. Partial_2026 showed empirical under-coverage, including 82.95% for balanced-logistic prior-corrected LAC at α=0.05.
-
-**Conclusions.** The evidence supports an empirical audit of temporal shift, prior-correction trade-offs, calibration uncertainty, and conformal set-efficiency limits under temporal change. It does not establish operational readiness. None of the 13 READY fields is empirically certified as available in the initial notification, and prediction sets are frequently too large to support useful selective classification.
-
-**Keywords:** pipeline incidents; cause classification; temporal validation; class imbalance; prior correction; probability calibration; conformal prediction; missingness drift; PHMSA.
+**Keywords:** gas transmission pipelines; incident cause classification; temporal distribution shift; class imbalance; probability calibration; conformal prediction; pipeline integrity management.
 
 ---
+
+## Nomenclature and Abbreviations
+
+| Term | Definition |
+|---|---|
+| APS | Adaptive prediction sets; the cumulative-probability nonconformity construction used here. |
+| CAUSE | PHMSA incident-cause target field, mapped to the fixed eight-class label set. |
+| CI | Confidence interval. |
+| ECE | Expected calibration error; here, the ten-bin top-label estimate. |
+| GTGG | Gas Transmission & Gathering. |
+| JSD | Jensen–Shannon divergence; reported with base-2 logarithms (bits). |
+| LAC | Least ambiguous class nonconformity score and associated prediction-set method. |
+| MDM | Model Design Matrix, the project’s Layer 2 model-feature design contract. |
+| NLL | Negative log-likelihood. |
+| PHMSA | Pipeline and Hazardous Materials Safety Administration (United States). |
+| PIM | Pipeline integrity management. |
+| READY | Project-defined field-readiness status for the locked feature view; not evidence of initial-notification availability. |
+| SHA-256 | Secure Hash Algorithm with a 256-bit digest. |
+| TVD | Total-variation distance. |
+
+**Mathematical symbols.** (c,j\in\{1,\ldots,8\}) index cause classes; (i\) indexes records; (n\) is the number of evaluation records; (n_c\) and (n_{\mathrm{Train}}\) are the Train count for class (c) and total Train count; \(\pi_c=n_c/n_{\mathrm{Train}}\) is the Train class prevalence; \(w_c=1/(8\pi_c)\) is the class-balanced training weight. \(\mathbf p^{\mathrm{bal}}(x)\) and \(\mathbf p^{\mathrm{pc}}(x)\) are balanced-model and prior-reweighted probability vectors; \(p_{ic}\) is the probability assigned to class (c\) for record (i\); \(\tilde p_{ic}\) is its temperature-scaled value. \(T\) is the temperature, \(\mathcal T\) its finite candidate grid, \(\widehat T\) the selected grid value, and \(z_{ic}=\log(\max(10^{-15},p_{ic}))\) the clipped log probability. \(y_i\) is the true class; \(\mathbb 1\{\cdot\}\) is the indicator function; \(\operatorname{BS}\) is the multiclass Brier score. For top-label ECE, \(\hat c_i\) is the predicted class, \(s_i\) the top-label confidence, \(a_i\) its correctness indicator, \(b_i\) its bin index, \(B\) the number of bins, \(I_b\) the records in bin \(b\), and \(\bar s_b,\bar a_b\) the bin mean confidence and accuracy. \(s_i^{\mathrm{LAC}}\) and \(s_i^{\mathrm{APS}}\) are the LAC and APS nonconformity scores; \(r_i(y_i)\) is the rank of the true class in descending-probability order. \(\alpha\) is the nominal miscoverage level; \(n_{\mathrm{cal}}\) is the conformal-calibration sample size; \(k=\lceil(n_{\mathrm{cal}}+1)(1-\alpha)\rceil\) is the conformal order-statistic index; \(s_{(k)}\) is the (k\)-th ordered calibration score; \(\widehat q_{1-\alpha}\) is the resulting threshold; and \(\Gamma_{\mathrm{LAC}}(x)\) is the LAC prediction set. For prevalence comparison, \(\mathbf p,\mathbf q\) are class-prevalence vectors, \(\mathbf m=(\mathbf p+\mathbf q)/2\), and \(D_{\mathrm{KL},2}\) is base-2 Kullback–Leibler divergence. For raw missingness, \(r_j^{(t)}\) is the blank rate for field \(j\) in partition \(t\), and \(\Delta_j^{(t)}\) is its difference from Train. The symbols \(\lceil\cdot\rceil\), \(\lfloor\cdot\rfloor\), \(\arg\max\), and \(\arg\min\) denote ceiling, floor, maximizer, and minimizer, respectively.
+
+------
 
 ## 1. Introduction
 
@@ -262,7 +277,17 @@ MC7 SHAP/explanation-stability analysis is explicitly descoped from manuscript v
 
 Priority future work is to obtain timestamped initial-notification and operator-system evidence; repeat the analysis with only demonstrably available features; enlarge and temporally align calibration samples; evaluate prospective or rolling-origin monitoring under delayed labels; assess class-conditional coverage and set efficiency under distribution shift; and only then reconsider explanation stability and operational integration.
 
-## 6. Reproducibility and Governance Statement
+## 6. Conclusions
+
+This retrospective audit empirically established that the eight-class PHMSA GTGG incident-cause distribution and raw missingness of the locked READY feature view varied across the five chronological partitions. Nine of 13 READY fields contained raw blanks, and the maximum absolute field-level missingness-rate drift reached 13.77 percentage points in Partial_2026. On the later test partitions, class balancing improved minority-sensitive metrics at the cost of aggregate accuracy and probability loss; the implemented Train-prevalence prior reweighting restored aggregate accuracy in the reported Test_1 comparison but did not restore minority-class discrimination or the unweighted model’s log-loss. Conformal prediction sets were frequently broad, and the preliminary Partial_2026 results included under-coverage.
+
+The audit does not establish reliable class-conditional protection, temporal conformal guarantees, or initial-notification feature availability. ECE is reported only as a point estimate because bootstrap ECE confidence intervals are absent from the accepted diagnostics artifact. MC7/SHAP explanation-stability analysis was descoped and no SHAP stability finding is claimed. Partial_2026 is a small, preliminary, unpooled slice; its results are descriptive rather than stable annual estimates.
+
+For pipeline integrity management and safety/risk governance, these results support monitoring both cause prevalence and data completeness, and evaluating aggregate and class-specific performance together. High marginal coverage must not be interpreted as useful cause discrimination when sets include most or all eight categories; neither classifier outputs nor broad conformal sets independently justify inspection, repair, enforcement, or other safety-critical actions.
+
+Most importantly, none of the 13 READY fields has been empirically verified as available in the operator’s information system at initial notification. The study uses retrospective PHMSA report data and does not possess the timestamped notification payloads or contemporaneous operator-system snapshots needed to establish that boundary. Accordingly, the evidence does not establish initial-notification operational deployment readiness or authorize operational use.
+
+## 7. Reproducibility and Governance Statement
 
 The Layer 3 diagnostics JSON is Owner-accepted as a **computational artifact identity** only: Artifact `15394815837`, JSON SHA-256 `613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d`. Its internal status remains `DIAGNOSTICS_PENDING_SCIENTIFIC_REVIEW`. Owner acceptance here does not mean independent scientific or peer-reviewed approval, model acceptance, or operational sign-off. The artifact records successful computation and supplies the numerical evidence used in this retrospective manuscript.
 
