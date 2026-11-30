@@ -40,7 +40,7 @@ SOURCE_URL = (
 )
 SOURCE_PATH = Path(os.environ.get("TP_CAUSE_SOURCE_ZIP", "/tmp/phmsa_source.zip"))
 MDM_DIR = Path(os.environ.get("TP_CAUSE_MDM_DIR", "/tmp/tp-cause-mdm-v1"))
-OUTPUT = Path(os.environ.get("TP_CAUSE_OUTPUT", "artifacts/prior_correction_comparison.json"))
+OUTPUT = Path(os.environ.get("TP_CAUSE_OUTPUT", "/tmp/tp-cause-prior-correction-output/prior_correction_comparison.json")).expanduser()
 
 
 def sha256_file(path: Path) -> str:
@@ -202,12 +202,16 @@ def main() -> None:
         "conformal_thresholds": conformal_thresholds,
         "evaluation": evaluations,
     }
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    output_path = OUTPUT if OUTPUT.is_absolute() else OUTPUT.absolute()
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     payload = (json.dumps(result, indent=2, sort_keys=True, allow_nan=False) + "\n").encode("utf-8")
-    OUTPUT.write_bytes(payload)
+    io_guard.safe_write_output(
+        output_path, payload, allowed_output_root=output_path.parent,
+        repository_root=ROOT,
+    )
     print("#############")
     print("STATUS: PASS")
-    print(f"OUTPUT: {OUTPUT}")
+    print(f"OUTPUT: {output_path}")
     print(f"SIZE_BYTES: {len(payload)}")
     print(f"SHA256: {hashlib.sha256(payload).hexdigest()}")
     print(f"TEMPERATURES: {json.dumps(temperatures, sort_keys=True)}")
