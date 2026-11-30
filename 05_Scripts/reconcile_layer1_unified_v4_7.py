@@ -76,6 +76,23 @@ def _write_json_output(payload: dict, destination: Path) -> None:
         repository_root=_REPOSITORY_ROOT,
     )
 
+
+def _publish_self_test_report(report: dict, configured_path: str | None, label: str) -> Path:
+    """Publish self-test JSON externally using the same no-replace boundary."""
+    if configured_path is None:
+        report_dir, _ = io_guard.create_output_directory(
+            OUTPUT_ROOT / f"{label}_{RUN_ID}", repository_root=_REPOSITORY_ROOT
+        )
+        destination = report_dir / "test_report.json"
+    else:
+        destination = Path(configured_path).expanduser()
+        if not destination.is_absolute():
+            raise ValueError("--test-report must be an absolute path outside the repository")
+        if not destination.parent.is_dir():
+            raise ValueError("--test-report parent directory must already exist")
+    _write_json_output(report, destination)
+    return destination
+
 # ==============================================================================
 # CONFIG & SCHEMA CONTRACTS
 # ==============================================================================
@@ -2007,11 +2024,11 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description="TP-Cause Layer 1 reconciliation v4.7")
     parser.add_argument("--self-test", action="store_true", help="Run all 56 unit tests (34 source + 22 CR-01) and exit")
-    parser.add_argument("--test-report", default="tp_cause_v4_7_unit_test_report.json")
+    parser.add_argument("--test-report", default=None, help="Optional absolute path outside the repository; default is an isolated report under TP_CAUSE_OUTPUT_ROOT")
     args = parser.parse_args()
     test_report = run_all_v4_7_unit_tests()
-    with Path(args.test_report).open("x", encoding="utf-8") as report_stream:
-        report_stream.write(json.dumps(test_report, indent=2))
+    test_report_path = _publish_self_test_report(test_report, args.test_report, "tp_cause_v4_7_selftest")
+    print("SELF_TEST_REPORT:", test_report_path)
     print(json.dumps({k: v for k, v in test_report.items() if k != "results"}, indent=2))
     if test_report["failed"]:
         raise SystemExit(f"Validator unit tests failed: {test_report['failed']}")
