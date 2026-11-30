@@ -3227,7 +3227,7 @@ The new `src/tp_cause/layer3_baseline.py` is a standard-library-only implementat
 - `mdm_missingness.csv`
 - the canonical `config/class_index_map.json`
 
-The primary artifact is schema-checked against the exact locked 33-column Layer 2 Primary Set A contract. Only the exact 13 READY fields are copied into modeling records; the 16 DESIGN_CANDIDATE and 4 BLOCKED columns are never used as predictors. The 10 CONDITIONAL_SET_A fields, FORBIDDEN_EXACT/post-event fields, form/report metadata, validation sidecar, audit metadata, and other non-predictive metadata are excluded. The 13 explicit `*_IS_BLANK` indicators are generated from the exact raw values and reconciled against the corresponding READY rows in `mdm_missingness.csv`.
+The primary artifact is schema-checked against the exact locked 33-column Layer 2 Primary Set A contract. Only the exact 13 READY fields are copied into modeling records; the 16 DESIGN_CANDIDATE and 4 BLOCKED columns are never used as predictors. The 10 CONDITIONAL_SET_A fields, FORBIDDEN_EXACT/post-event fields, form/report metadata, validation sidecar, audit metadata, and other non-predictive metadata are excluded. The 13 explicit `*_IS_BLANK` indicators are generated from the exact raw values and reconciled against the corresponding READY rows in `mdm_missingness.csv`. A post-implementation scope review removed an additional `WATER_DEPTH_IS_UNKNOWN` indicator because it was outside the locked 13-fields-plus-blank-indicators scope. The literal `UNKNOWN` value in `WATER_DEPTH` is median-imputed using Train statistics and does not create a separate predictor.
 
 The loader verifies canonical class-map identity, row-key uniqueness, primary/manifest agreement, raw target/class-index consistency, READY missingness reconciliation, year-to-partition consistency, and the locked partition counts (985 / 377 / 247 / 374 / 88). It fails closed on schema or temporal disagreement.
 
@@ -3293,12 +3293,14 @@ Layer 3 implementation commits, in order:
 15. `d4227b8217bcaa12957cb2cea712daf49a036be3` — refresh Section 61 implementation identities after hardening.
 16. `215781c0c80ea80696030155cc2076b8664dc050` — guarded command-line baseline runner.
 17. `5d935745cdf57141564321c3378ace967f1c1d76` — record CLI execution and conformal coverage limitations.
+18. `40ae3a2028ac57cf64de5f28d80c561f20e21a39` — remove the out-of-scope `WATER_DEPTH_IS_UNKNOWN` predictor.
+19. `cb213b6f84e1a2c214ef4b4786643cd3fb1e8ea2` — add a regression assertion for the exact blank-indicator scope.
 
 Final implementation blobs before this governance-index update:
 
 | File | Blob |
 |---|---|
-| `src/tp_cause/layer3_baseline.py` | `40534e1c67c955b58e48de441c2410001b7ddb1d` |
-| `tests/test_layer3_baseline.py` | `3f0fb993e35202f06123df9a0ecee4bc9e7b15f8` |
+| `src/tp_cause/layer3_baseline.py` | `897272f450e72c9ba046301b314e6c265e1a722c` |
+| `tests/test_layer3_baseline.py` | `85d23aa8abaef425ce436283864798d8de1726f9` |
 
 This Section 61 change is governance-only. It does not modify any Layer 2 source/test/configuration file or external MDM artifact. `main` remains `534177f7f52895523743399eea30b40f403ad426`; no merge is performed.
