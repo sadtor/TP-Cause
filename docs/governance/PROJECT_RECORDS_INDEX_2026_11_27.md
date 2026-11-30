@@ -3742,3 +3742,89 @@ The ZIP integrity test passed, the JSON parsed successfully, and the JSON SHA-25
 - The initial-notification feature-availability evidence gap remains open.
 
 This correction supersedes the zero-missingness statement in Section 64.4. The earlier JSON artifact from Run 46449626336 must not be used for MC2 missingness-rate or missingness-drift reporting. Use only the corrected JSON from Run 46451416486.
+
+
+## 66. Publication Figures and Full Manuscript v1 (2026-11-30)
+
+**Owner authorization:** Option 2 — deterministic publication figures and a full manuscript draft on feat/layer2-mdm-builder-v1. This work is documentation/reproducibility-only. No Layer 1 or Layer 2 module edits, no edit to src/tp_cause/layer3_baseline.py, no merge, and no movement of main.
+
+### 66.1 Accepted evidence and figure-generation contract
+
+The only numerical input to the publication figure generator is the accepted Layer 3 diagnostics JSON from Artifact 15394815837. The generator checks the complete JSON byte stream against SHA-256:
+
+613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d
+
+It fails closed on a digest mismatch and validates the expected partition/model arms, 500 bootstrap replicates, the disjoint Validation sizes (196 probability-calibration / 181 conformal-calibration), nine non-zero READY raw-missingness fields, and 8,885 field-level blank cells. Figures use Matplotlib's non-interactive Agg backend and are saved at 300 DPI. Figure 1b visualizes signed raw missingness-rate drift versus Train (percentage points), not raw rates. Figure 3 reports ECE point estimates only; no ECE confidence interval is fabricated. Figure 4 includes LAC/APS coverage–set-size points, nominal coverage reference lines, the n=181 alpha=.01 maximum-order-statistic limitation, and the preliminary Partial_2026 under-coverage note.
+
+### 66.2 GitHub Actions verification
+
+Final workflow run: [46460560355 — COMPLETED / SUCCESS](https://github.com/sadtor/TP-Cause/actions/runs/46460560355).
+
+Verified steps:
+- pinned Matplotlib/NumPy/Pillow dependency installation;
+- two unit tests passed (test_deterministic_render and test_digest_fail_closed);
+- exact download of Artifact 15394815837;
+- independent SHA-256 verification of the diagnostics JSON before parsing;
+- generation of all four PNG figures;
+- PNG file-set, pixel-width, and 300-DPI metadata checks;
+- upload of the publication-figure artifact;
+- commit and push of the four verified PNGs to the authorized feature branch.
+
+Three earlier figure workflow attempts were retained as failed audit events and are not represented as successful: run 46459554397 exposed JSON key ordering assumptions; run 46459915637 exposed the artifact's named bootstrap-interval schema; run 46460214644 exposed an incomplete synthetic missingness-drift fixture. The corresponding fixes are included in the final tested code and the final run above passed every step.
+
+Publication figure artifact:
+- Name: tp-cause-publication-figures-v1
+- Artifact ID: 15399625027
+- ZIP size: 1,615,933 bytes
+- ZIP SHA-256: 8d02da583df2db21fc7c8c1846c40201a79ea525ce48a230d2843f2e03109093
+- [GitHub Actions figure artifact](https://github.com/sadtor/TP-Cause/actions/runs/46460560355/artifacts/15399625027)
+
+The downloaded artifact ZIP was independently opened and all four PNGs were verified. Each image has 300-DPI metadata (reported by PNG as 299.9994 due to metadata quantization) and dimensions exceeding the workflow's 2,500-pixel width threshold.
+
+| Figure | PNG size (bytes) | PNG SHA-256 | Dimensions |
+|---|---:|---|---:|
+| fig1_temporal_drift.png | 471,265 | ebde331e18a7fd1a8e34d638a7b6ad103ab2d2c53bbf69f1e46dbd5cb88b5e8f | 4434 × 1815 |
+| fig2_model_prior_sensitivity.png | 467,456 | f80a9c544474f4828ca25ed53b38703b646e062edc9351c05a1b6d061796f3c4 | 5070 × 3270 |
+| fig3_reliability_calibration.png | 683,598 | fbd6b27e9379dba1e7238d9b6aa6d61a3480a84d60b247ccfc5800887b282 | 4170 × 2977 |
+| fig4_conformal_coverage_efficiency.png | 286,785 | b17ed92c1cf9b346a8767a98de12a62f2bb4c3d8d0aeeda284e2f434bb85029a | 4757 × 1668 |
+
+### 66.3 Manuscript and implementation identities
+
+The full retrospective manuscript draft is docs/manuscript/manuscript_v1.md. It includes a structured abstract, Introduction, Data/Provenance/Operational Availability Boundary, Methodology, Empirical Results, Discussion/Limitations/Future Work, and Reproducibility/Governance Statement. It references Tables 1–6 in manuscript_tables_v1.md and the four embedded publication figures. It explicitly disclaims operational deployment readiness, states that none of the 13 READY fields is empirically certified as available in the initial notification, marks top-label ECE intervals unavailable, and retains the MC7 SHAP/explanation-stability descope.
+
+| Item | Commit identity |
+|---|---|
+| Figure pipeline initial commit | 6138f06d46c386ded88514689174f70698ab2168 |
+| Partition-key validation correction | 29c9c291a4d6c21db4de666efa2ffef4b594f919 |
+| Final renderer / signed drift / bootstrap schema correction | 5bdfa4138947f2fc28b1de96319a73778662b63e |
+| Full manuscript commit | 01ea06ee818ddda6d1364c63bbf279b7604e5d12 |
+| Synthetic test fixture correction | ae8288b1e18f7e0c9815c2fe806549624a84201b |
+| Workflow commit enabling post-verification PNG commit | f941b8cbf0ac0910975027df49c98cbad1a8a8f0 |
+| Verified PNG commit | 8e395606ab57744d05c709c4b9e66df985819dc3 |
+
+Final Git blob identities:
+
+| File | Git blob SHA |
+|---|---|
+| scripts/generate_manuscript_figures.py | 17e7f4ae3dbcf445b50ae86186dbc6ffc1753470 |
+| tests/test_manuscript_figures.py | 390e9bc514476e3990b685b11ce0443c76aa2b92 |
+| .github/workflows/manuscript-figures.yml | 783a8e62ef26ed54adf612536f9bbfcd2222b11b |
+| docs/manuscript/manuscript_v1.md | e550230ec88e7d28a81bef13f4b5592ec0d7d27a |
+| docs/manuscript/figures/fig1_temporal_drift.png | 06e12b77fed7d624fd177c4dcb29223b4bcf030a |
+| docs/manuscript/figures/fig2_model_prior_sensitivity.png | 3b146d8da403aa005dea9a7c27c1d83d323e06d9 |
+| docs/manuscript/figures/fig3_reliability_calibration.png | 47c2fd2a7a0d0d1f7da3a858fca083a1416041d8 |
+| docs/manuscript/figures/fig4_conformal_coverage_efficiency.png | 8fb5370daa8856738c65327572e7ee05006b030b |
+
+### 66.4 Protected-boundary verification and Owner decision
+
+The final PNG commit is 8e395606ab57744d05c709c4b9e66df985819dc3; this Section 66 governance update is an index-only follow-up. At the PNG commit:
+- main remains exactly 534177f7f52895523743399eea30b40f403ad426.
+- src/tp_cause/mdm_builder.py blob remains a4aaf6c15f1c82a4e1fb680c9ba71b747255cde7.
+- src/tp_cause/io_guard.py blob remains 173558cfe108e7f04929d514aec40db2b381fed9.
+- src/tp_cause/layer3_baseline.py blob remains 207b277977f79715d8a37e47d424468488e9ba7e.
+- No Layer 1/2 modules, data, model code, or layer3_baseline.py were modified by this manuscript/figure scope.
+- No merge was performed.
+- MC7 remains descoped; no SHAP computation or explanation-stability claim is included.
+- The initial-notification field-availability evidence gap remains open.
+
+The branch now contains the complete manuscript draft, deterministic figure generator and test, the workflow, and the four verified publication PNGs. **Branch status: ready for the Owner's final main merge decision only.** This statement is a readiness marker, not merge authorization or a claim of operational deployment readiness.
