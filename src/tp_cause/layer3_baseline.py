@@ -333,9 +333,7 @@ def _fit_logistic(x: Sequence[Sequence[float]], y: Sequence[int], n_features: in
     """Deterministic full-batch multinomial logistic SGD; Train-only inputs."""
     weights = [[0.0] * (n_features + 1) for _ in range(8)]
     n = len(x)
-    for epoch in range(epochs):
-        grad = [[0.0] * (n_features + 1) for _ in range(8)]
-        sparse_rows = [[(j, value) for j, value in enumerate(row) if value] for row in x]
+    sparse_rows = [[(j, value) for j, value in enumerate(row) if value] for row in x]
     for epoch in range(epochs):
         grad = [[0.0] * (n_features + 1) for _ in range(8)]
         for sparse, target in zip(sparse_rows, y):
