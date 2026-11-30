@@ -12,6 +12,7 @@ on:
       - ".github/workflows/layer3-prior-correction.yml"
       - "tests/test_layer3*.py"
       - "tests/test_mdm_builder*.py"
+      - "05_Scripts/**"
   workflow_dispatch:
 
 permissions:
@@ -40,6 +41,25 @@ jobs:
         run: |
           PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 python -B -m unittest discover -s tests -p 'test_layer3*.py' -v
           PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 python -B -m unittest discover -s tests -p 'test_mdm_builder*.py' -v
+
+      - name: Syntax-check operational scripts
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          paths = [
+              Path("05_Scripts/audit_valve_type_gates_2071.py"),
+              Path("05_Scripts/reconcile_layer1_unified_v4_5.py"),
+              Path("05_Scripts/reconcile_layer1_unified_v4_6.py"),
+              Path("05_Scripts/reconcile_layer1_unified_v4_7.py"),
+              Path("05_Scripts/reconcile_layer1_unified_v4_9.py"),
+              Path("05_Scripts/other_audit_scripts/regenerate_tp_cause_layer1_batches_v2_2.py"),
+              Path("05_Scripts/other_audit_scripts/regenerate_tp_cause_layer1_batches_v2_3.py"),
+              Path("05_Scripts/other_audit_scripts/regenerate_tp_cause_layer1_batches_v2_4.py"),
+          ]
+          for path in paths:
+              compile(path.read_text(encoding="utf-8"), str(path), "exec")
+              print("SYNTAX_PASS:", path)
+          PY
 
       - name: Stage and verify locked PHMSA source archive
         run: |
