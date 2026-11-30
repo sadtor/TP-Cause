@@ -17,6 +17,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from . import io_guard
+
 READY_FIELDS = (
     "MOP_PSIG", "PIR_RADIUS", "OFF_WATER_DEPTH", "WATER_DEPTH",
     "ONSHORE_STATE_ABBREVIATION", "OFFSHORE_STATE_ABBREVIATION",
@@ -575,9 +577,11 @@ def run_baseline(input_dir: str | Path, class_map_path: str | Path | None = None
 
 def write_result(result: Mapping[str, Any], output_path: str | Path,
                  *, layer2_input_dir: str | Path) -> None:
-    """Write JSON outside the immutable Layer 2 input directory (and its descendants)."""
-    root = Path(layer2_input_dir).resolve()
-    path = Path(output_path).resolve()
+    """Publish JSON once, outside Layer 2, using the protected IO Guard boundary."""
+    root = Path(layer2_input_dir).resolve(strict=True)
+    path = Path(output_path).expanduser()
+    if not path.is_absolute():
+        path = path.absolute()
     try:
         path.relative_to(root)
     except ValueError:
@@ -586,10 +590,14 @@ def write_result(result: Mapping[str, Any], output_path: str | Path,
         raise Layer3Error("Layer 3 result destination must be outside the read-only Layer 2 input directory")
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(result, ensure_ascii=False, sort_keys=True,
-                                   indent=2, allow_nan=False) + "\n", encoding="utf-8")
-    except (OSError, ValueError) as exc:
-        raise Layer3Error(f"could not write Layer 3 result: {exc}") from exc
+        payload = (json.dumps(result, ensure_ascii=False, sort_keys=True,
+                              indent=2, allow_nan=False) + "\n").encode("utf-8")
+        io_guard.safe_write_output(
+            path, payload, allowed_output_root=path.parent,
+            repository_root=Path(__file__).resolve().parents[2],
+        )
+    except (OSError, ValueError, io_guard.IOGuardError) as exc:
+        raise Layer3Error(f"could not safely publish Layer 3 result: {exc}") from exc
 
 
 def main(argv: Sequence[str] | None = None) -> int:
