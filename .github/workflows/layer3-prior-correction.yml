@@ -12,6 +12,7 @@ on:
       - ".github/workflows/layer3-prior-correction.yml"
       - "tests/test_layer3*.py"
       - "tests/test_mdm_builder*.py"
+      - "tests/test_operational_output_safety.py"
       - "05_Scripts/**"
   workflow_dispatch:
 
