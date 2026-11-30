@@ -1,5 +1,9 @@
 # Temporal Generalization, Prior-Correction Trade-offs, and Conformal Prediction Limits in PHMSA Gas Transmission and Gathering Incident Cause Classification: A Retrospective Empirical Audit
 
+**Author:** Sadegh Torfi (corresponding author)  
+**Email:** storfi@gmail.com  
+**Affiliation:** National Iranian Gas Company
+
 ## Abstract
 
 This retrospective audit evaluated eight-category CAUSE classification in 2,071 PHMSA Gas Transmission and Gathering (GTGG) incidents reported from 2010 through the available portion of 2026, using five chronological partitions. Relative to Train, class-prevalence total-variation distance was 0.1679, 0.0794 and 0.1767 in Test_1, Test_2 and Partial_2026; nine of 13 READY fields contained raw blanks (8,885 cells), with maximum absolute missingness-rate drift reaching 13.77 percentage points. On Test_1, unweighted logistic regression achieved 0.498 accuracy and 1.544 log-loss; class-balanced logistic regression reduced accuracy to 0.368 and increased log-loss to 1.802, while improving balanced accuracy (0.300) and macro-F1 (0.237). Train-prevalence prior reweighting restored accuracy to 0.498 but not minority-class discrimination, and its log-loss (1.594) remained higher than the unweighted arm. Conformal sets were often six to eight classes; class-balanced APS returned all eight classes at nominal α=0.05 on Test_1. In preliminary Partial_2026 (n=88), prior-corrected LAC coverage was 82.95% at α=0.05. These findings are retrospective: none of the 13 READY fields is verified as available at initial notification, so operational deployment readiness is not established.
@@ -287,6 +291,20 @@ For pipeline integrity management and safety/risk governance, these results supp
 
 Most importantly, none of the 13 READY fields has been empirically verified as available in the operator’s information system at initial notification. The study uses retrospective PHMSA report data and does not possess the timestamped notification payloads or contemporaneous operator-system snapshots needed to establish that boundary. Accordingly, the evidence does not establish initial-notification operational deployment readiness or authorize operational use.
 
+## CRediT authorship contribution statement
+
+Sadegh Torfi: Conceptualization, Methodology, Software, Validation, Formal analysis, Data curation, Investigation, Visualization, Writing – original draft, and Writing – review & editing.
+
+## Declaration of competing interest
+
+The author declares that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+The analyses, interpretations, and conclusions are solely those of the author in an independent research capacity and do not necessarily reflect the official views, policies, or operational practices of the National Iranian Gas Company.
+
+## Funding
+
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
 ## 7. Reproducibility and Governance Statement
 
 The Layer 3 diagnostics JSON is Owner-accepted as a **computational artifact identity** only: Artifact `15394815837`, JSON SHA-256 `613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d`. Its internal status remains `DIAGNOSTICS_PENDING_SCIENTIFIC_REVIEW`. Owner acceptance here does not mean independent scientific or peer-reviewed approval, model acceptance, or operational sign-off. The artifact records successful computation and supplies the numerical evidence used in this retrospective manuscript.
@@ -314,6 +332,16 @@ The numerical tables are maintained in [manuscript_tables_v1.md](manuscript_tabl
 
 ![Figure 4. Conformal coverage-efficiency trade-off](figures/fig4_conformal_coverage_efficiency.png)
 
+## Declaration of Generative AI and AI-Assisted Technologies in the Writing Process
+
+During the preparation of this work, the author used generative AI tools (ChatGPT and Gemini) in order to improve readability and language, assist with manuscript structuring, and support software code review and workflow scripting. All data processing, statistical modeling, diagnostic computations, and publication figures were executed deterministically via version-controlled Python scripts and verified through automated tests and cryptographic hash checks. After using these tools, the author reviewed, verified, and edited the content as needed and takes full responsibility for the content of the published article.
+
 ## Data and Code Availability
 
-The PHMSA archive is publicly available from the [PHMSA Pipeline Incident Data portal](https://www.phmsa.dot.gov/data-and-statistics/pipeline/distribution-transmission-gathering-lng-and-liquid-accident-and-incident-data). The TP-Cause repository is [sadtor/TP-Cause](https://github.com/sadtor/TP-Cause); this manuscript revision is on branch `docs/manuscript-ress-v1`, based on frozen `main` commit `3f0ae550de04fb905252e8eaac692c8290d63edb` and release tag `v1.0-retrospective-audit` (lightweight tag). The PHMSA source archive SHA-256 is `68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782`, linked to the locked Layer 1/2 source-identity records, ENV-01, G04 and the Governance Records Index; it is not a field in the Layer 3 diagnostics JSON. The Owner-accepted computational diagnostics artifact is [Artifact 15394815837](https://github.com/sadtor/TP-Cause/actions/runs/46451416486/artifacts/15394815837) (JSON SHA-256 `613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d`; internal status `DIAGNOSTICS_PENDING_SCIENTIFIC_REVIEW`). Publication figures were generated in [workflow run 46460560355](https://github.com/sadtor/TP-Cause/actions/runs/46460560355) and are preserved in [Figure Artifact 15399625027](https://github.com/sadtor/TP-Cause/actions/runs/46460560355/artifacts/15399625027), ZIP SHA-256 `8d02da583df2db21fc7c8c1846c40201a79ea525ce48a230d2843f2e03109093`.
+The underlying PHMSA Gas Transmission & Gathering (GTGG) incident data are publicly accessible from the [PHMSA Pipeline Incident Data portal](https://www.phmsa.dot.gov/data-and-statistics/pipeline/distribution-transmission-gathering-lng-and-liquid-accident-and-incident-data); raw PHMSA data are not redistributed in the TP-Cause repository. The exact locked source archive SHA-256 is `68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782`. Researchers can obtain the public source archive from PHMSA, verify its digest, and use the repository's locked MDM/feature-governance specifications and version-controlled deterministic analysis pipeline to reconstruct the reported feature view and analyses, subject to the source snapshot and reconstruction requirements documented in the project records.
+
+The code, specifications, governance records, and reproducibility workflows are available in the [TP-Cause GitHub repository](https://github.com/sadtor/TP-Cause). The frozen `main` revision is commit `3f0ae550de04fb905252e8eaac692c8290d63edb`; the project merge was completed by PR [#2](https://github.com/sadtor/TP-Cause/pull/2), merge commit `6b9c914b3e49410a4ab353c8a086bb6203678fcb`. The published release tag `v1.0-retrospective-audit` is a lightweight tag pointing to the frozen `main` commit. The present manuscript is developed separately on `docs/manuscript-ress-v1`; it does not alter the frozen release.
+
+The Owner-accepted computational diagnostics are preserved as [Diagnostics Artifact 15394815837](https://github.com/sadtor/TP-Cause/actions/runs/46451416486/artifacts/15394815837), generated by [Workflow Run 46451416486](https://github.com/sadtor/TP-Cause/actions/runs/46451416486). The diagnostics JSON SHA-256 is `613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d`; its internal status remains `DIAGNOSTICS_PENDING_SCIENTIFIC_REVIEW`. The publication figures are preserved as [Publication Figure Artifact 15399625027](https://github.com/sadtor/TP-Cause/actions/runs/46460560355/artifacts/15399625027), generated by [Workflow Run 46460560355](https://github.com/sadtor/TP-Cause/actions/runs/46460560355); the ZIP SHA-256 is `8d02da583df2db21fc7c8c1846c40201a79ea525ce48a230d284e2f03109093`.
+
+The source archive identity, computational artifact provenance, figure-generation record, and project freeze are indexed in `docs/governance/PROJECT_RECORDS_INDEX_2026_11_27.md`, particularly Sections 65–67. The PHMSA source archive digest is linked through the locked Layer 1/2 source-identity records and workflow checks; it is not represented as a field within the Layer 3 diagnostics JSON. Owner acceptance denotes computational artifact identity, not independent scientific review, peer-review acceptance, or operational authorization.
