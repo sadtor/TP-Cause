@@ -9,6 +9,7 @@
 \usepackage{adjustbox}
 \usepackage{pdflscape}
 \usepackage{microtype}
+\usepackage{etoolbox}
 \usepackage{enumitem}
 \usepackage{url}
 \usepackage{hyperref}
@@ -17,7 +18,8 @@
 \usepackage{float}
 \setlength{\LTleft}{0pt}
 \setlength{\LTright}{0pt}
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{2.5pt}
+\AtBeginEnvironment{longtable}{\scriptsize}
 \renewcommand{\arraystretch}{1.08}
 \providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 \providecommand{\pandocbounded}[1]{#1}
