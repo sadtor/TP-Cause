@@ -2876,3 +2876,136 @@ The following remains unchanged:
 - Training remains **STOPPED**; empirical model validation remains **PENDING**.
 - No merge to main; main remains at 534177f7f52895523743399eea30b40f403ad426.
 - This update changes only this governance index. No Python code, tests, scripts, manifests, raw data, symlinks, or batch archives are modified.
+
+
+## 57. G04 Closure and Proposed Real-Data MDM Materialization Plan (2026-11-30)
+
+**Owner acceptance:** The Owner accepts Section 56 at `c508eb95891e358412cc3b57ff47ef8f9855a507` and confirms Reviewer #2's read-only **PASS** on the G04 temporal descriptive evidence. The accepted evidence includes exact reconciliation of all 2,071 rows across the five temporal partitions, all eight configured CAUSE classes, REPORT_TYPE and REPORT_RECEIVED_DATE summaries, reporting-lag/supplemental-report findings, and confirmation that forbidden exact fields remain excluded. Neither IYEAR nor REPORT_RECEIVED_DATE is used to infer PHMSA form revision.
+
+**Formal gate disposition:**
+- **G01 Overall: CLOSED FOR LAYER 2 SCOPE** (per §56.4).
+- **G04 Overall: CLOSED** — Reviewer #2 read-only PASS confirmed by the Owner.
+- This closure is descriptive/source-governance closure only. It does not establish form-revision history, temporal label maturity beyond the accepted reporting-lag findings, model validity, or permission to materialize an MDM.
+
+### 57.1 Preserved validator and feature-governance posture
+
+The following remains binding and unchanged:
+
+- **13 READY_FOR_IMPLEMENTATION / 16 DESIGN_CANDIDATE / 4 BLOCKED / 0 EXCLUDED**; production-ready validators remain 13/33.
+- **Option A remains active.** The four BLOCKED Tier 3 fields are not promoted and no Option B opaque-preservation feature pathway is selected.
+- `export_production_validators()` remains fail-closed.
+- No field readiness promotion, validation-rule promotion, or predictive-feature eligibility expansion is made by this section.
+- The ten legacy scripts remain quarantined under §56.1.
+- The only designated future read/build boundary remains `io_guard.py` and `mdm_builder.py`.
+- No real-data MDM is materialized by this section. The following is a proposal only and requires a separate Owner authorization before any execution.
+
+### 57.2 Concrete Real-Data MDM Materialization Plan — PROPOSAL ONLY
+
+#### A. Resolve the 33-field validator contract without silent promotion
+
+**Current implementation blocker, independently identified by Reviewer #1:** `build_from_rows(..., strict_source_profile=True)` requires a callable Boolean validator for **all 33** Primary Set A fields. It calls the four-state `classify_missingness` for every field; a nonblank value with no validator raises `MissingnessError`. The current `primary_set_a_validators.py` explicitly describes itself as synthetic-only and does not integrate with the real-data builder. Its `export_production_validators()` deliberately fails closed while 20 fields are not READY. The Stage 6D-3A/3B tri-state and adapter modules are also explicitly synthetic-only; they are not a production substitute. Therefore, the current strict builder cannot safely execute a 13-ready-plus-20-unresolved policy as-is.
+
+**Required separately authorized production-interface amendment (no code change is authorized by §57):**
+
+1. Expose and wire only the 13 READY field predicates into a production MDM validation boundary, with their current evidence caveats preserved. The exact READY fields are:
+   `MOP_PSIG`, `PIR_RADIUS`, `OFF_WATER_DEPTH`, `WATER_DEPTH`, `ONSHORE_STATE_ABBREVIATION`, `OFFSHORE_STATE_ABBREVIATION`, `OFFSHORE_COUNTY_NAME`, `FEDERAL`, `LOCATION_TYPE`, `CROSSING`, `PIPE_FACILITY_TYPE`, `CLASS_LOCATION_TYPE`, and `PRESSURE_RESTRICTION_IND`.
+2. Keep the 16 DESIGN_CANDIDATE fields raw and unpromoted:
+   `COMMODITY_RELEASED_TYPE`, `ON_OFF_SHORE`, `BRIDGE_CROSSING_IND`, `BRIDGE_TYPE`, `RAILROAD_CROSSING_IND`, `ROAD_CROSSING_IND`, `WATER_CROSSING_IND`, `WATER_SUBTYPE`, `OCS_TYPE`, `OFF_AREA_ACCIDENT_TYPE`, `SYSTEM_PART_INVOLVED`, `COULD_BE_HCA`, `DETERMINATION_METHOD`, `SCADA_IN_PLACE_IND`, `WATER_TYPE`, and `PIPELINE_FUNCTION`. For nonblank values, record tri-state `UNRESOLVED` with field-specific reason/evidence references in a separate validation sidecar; do not label them VALID or INVALID merely because a value is or is not in an incomplete candidate token set.
+3. Keep the four BLOCKED fields — `RAILROAD_TYPE`, `ROAD_TYPE`, `CROSSING_100_FEET`, and `OFF_ACCIDENT_ORIGIN` — raw for source/audit traceability only, excluded from predictive feature projection, with nonblank sidecar status `UNRESOLVED / FIELD_BLOCKED`. This is not Option B and does not authorize an opaque-preservation feature path.
+4. Keep missingness and validation as separate dimensions. Blank/whitespace values take missingness-first precedence and remain `ELIGIBLE_BUT_BLANK` unless a separately approved field-specific rule establishes structural N/A. No such Primary Set A structural-N/A rule is currently registered; the current builder rejects nonempty `structural_na_by_key` overrides. Do not invent a fifth missingness state, convert blanks to NO, or infer structural N/A. For nonblank candidate/blocked values, use the separate tri-state sidecar; `UNRESOLVED` must never be coerced into VALID/INVALID or into the four-state missingness vocabulary.
+5. The production sidecar must carry at least `REPORT_NUMBER`, field name, unchanged raw value or a source-row reference, readiness state, tri-state outcome, controlled reason code, rule ID/version, evidence references, and explicit context fingerprint/reference where applicable. Context dimensions (including form revision and report lifecycle) remain separate; unknown/inferred/conflicting context stays unresolved. Do not infer form revision from IYEAR or REPORT_RECEIVED_DATE.
+6. Amend the strict builder contract so it accepts the 13 READY validators plus a separately typed unresolved-field policy/sidecar for the 20 non-ready fields. Preserve all 33 raw Primary Set A values in the audit/raw MDM, but mark only the 13 READY fields as validator-ready; no predictive feature view may silently include the other 20. Do not weaken the 2,071-row, 621-named-column, positional-header, source identity, target-map, or partition checks. Do not repurpose the synthetic-only adapter/prototype as production code.
+7. Keep `export_production_validators()` fail-closed. Any production bridge for the 13 READY validators must be a distinct, reviewed interface and must not make the 20 non-ready fields exportable. The exact code/test/specification change requires a separate, explicit Owner authorization and Reviewer #2 review before real-data execution.
+
+**No-go until A is implemented and independently reviewed:** passing 13 validators to the current `build_from_archive` will still fail in strict mode because it requires 33 callable validators. Passing permissive placeholder validators, using an always-true predicate, setting `strict_source_profile=False`, or importing the synthetic-only adapter as a production workaround is prohibited.
+
+#### B. Exact input identity and canonical Termux path
+
+The locked `PHMSA_SOURCE_PROFILE` identity is:
+
+```python
+archive_spec = io_guard.ExpectedArtifactSpec(
+    artifact_name="phmsa_raw_gtgg_2010_present",
+    expected_size_bytes=2304737,
+    expected_sha256="68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782",
+    expected_kind="zip",
+    member_name="incident_gas_transmission_gathering_jan2010_present.txt",
+    member_size_bytes=6954199,
+    member_sha256="3dccc17a9c750afc7031e5333437eff325426c35d2d2fe90d3ba9b7f5fc2dc05",
+    max_member_size_bytes=64 * 1024 * 1024,
+    max_compression_ratio=25.0,
+)
+```
+
+The proposed canonical app-private Termux input location is:
+
+```text
+$HOME/TP-Cause-Input/incident_gas_transmission_gathering_jan2010_present.zip
+```
+
+Before a future call, require an absolute, existing, readable regular file; verify that the supplied path is already canonical (`realpath -e` equals the supplied path); inspect every path component with `lstat` and reject any symlink; reject any path inside the Git repository; and confirm the resolved target is on a local POSIX-capable app-private filesystem. Do not use Android shared storage/FUSE (including `/sdcard` or `/storage/emulated/0`), the broken repository symlink, or a filename search/fallback. The actual Termux home expansion must be recorded at execution time; the path above is the proposed fixed relative location, not a claim that the file is currently present there.
+
+Use the explicit absolute repository root (the canonical Termux checkout path) only as the protected-path boundary argument. Load the version-controlled `config/class_index_map.json` and require its canonical semantic digest check in `mdm_builder.validate_class_index_map`; do not copy class-map values into a hand-maintained alternate mapping.
+
+#### C. Exact external POSIX output directory and publication controls
+
+Use this fixed app-private output location for the first approved run:
+
+```text
+$HOME/TP-Cause-MDM-Output/PHMSA_GTGG_2010_present_2071_v1
+```
+
+Resolve and record its absolute canonical path at execution time. Its parent may be created with mode 0700, but the run directory itself must be created with exclusive `mkdir` and must not already exist. The output root must be outside the Git repository, on a local POSIX-capable filesystem, non-symlinked, and pre-existing/empty before `mdm_builder.write_build` is called. Do not use shared/FUSE storage.
+
+After the separately approved production-interface change in §57.2A, the intended call sequence is: resolve and audit the explicit raw input path; call `build_from_archive(archive_path, archive_spec=archive_spec, repository_root=repo_root, class_index_map=class_index_map, strict_source_profile=True, ...approved 13-validator + 20-field sidecar policy...)`; then call `write_build(result, output_root=output_root, repository_root=repo_root)`. The ellipsis denotes the future, separately reviewed interface amendment described in §57.2A; it is **not** a currently supported keyword or executable call signature.
+
+IO Guard publication must use `safe_write_output` for every artifact, with `allowed_output_root=output_root` and explicit `repository_root=repo_root`. No overwrite is allowed. Prefer `hard_link_no_replace`; use `posix_exclusive_create` only when hard-link support is positively identified as absent/unsupported under the v1.1 contract. `EPERM`, permission errors, destination-exists errors, unsupported required flags, or ambiguous filesystem behavior are terminal failures; do not fall back by weakening flags or writing directly.
+
+Publication is atomic **per file**, not a whole-directory transaction: `write_build` publishes files sequentially. The builder inserts `mdm_schema_manifest.json` last; its successful publication is the completion marker only after every preceding artifact has been written and verified. If any write fails, treat the run directory as incomplete, never resume/reuse it, and do not consume any partial artifacts. Preserve failure audit records and require a new, empty run directory for any separately authorized retry. Capture the returned IOAuditRecords in a separate run audit record (for example `mdm_io_audit.json`) using the same no-overwrite IO Guard boundary.
+
+#### D. Expected MDM artifacts and invariants
+
+The current builder's nine deterministic output artifacts are:
+
+| Artifact | Expected data shape / invariant |
+|---|---|
+| `mdm_primary_set_a.csv` | 2,071 data rows; 39 columns (6 row/target metadata + 33 raw Primary Set A fields); unchanged raw feature strings |
+| `mdm_row_manifest.csv` | 2,071 data rows; 7 columns; unique REPORT_NUMBER; exact IYEAR/PARTITION and target lineage |
+| `mdm_missingness.csv` | 68,343 field-row records (2,071 × 33); 4 columns; missingness-first states, with no invented structural N/A |
+| `mdm_feature_dictionary.csv` | 33 field records; 8 columns; readiness/eligibility must be represented accurately by the separately approved production-interface amendment (current builder's generic all-locked label is insufficient for the 13/16/4 production posture) |
+| `mdm_exclusion_audit.csv` | 621 named source-field records; 2 columns; target/admin/post-event/prefix and non-selected fields excluded from the predictive view |
+| `mdm_gate_audit.csv` | 10 conditional-field records (8 E7/E8 children + 2 parents); 5 columns; candidate-only, excluded from Primary Set A predictors |
+| `mdm_quality_report.json` | 2,071 rows; exact target and temporal partition counts; missingness and category diagnostics; no learned preprocessing/model fitting |
+| `mdm_feature_lineage.json` | 33 Primary Set A raw identity lineages; no learned transformation |
+| `mdm_schema_manifest.json` | Source archive/member identity, parse profile, 621-column schema digest, locked feature/conditional sets, class-map identity, partition definitions, artifact hashes, IO policy and limitations; published last |
+
+The separate validation sidecar required by §57.2A must cover all 33 fields without changing the four-state missingness vocabulary: 13 READY fields receive their approved Boolean validator outcome; 16 candidates receive nonblank `UNRESOLVED` records; four blocked fields receive nonblank `UNRESOLVED / FIELD_BLOCKED` records; blank values are routed to missingness precedence and are not given a tri-state outcome. It must not be used as a predictive feature table. The sidecar and `mdm_io_audit.json` are additional, explicitly versioned audit outputs and must be included in the future artifact manifest/hash inventory.
+
+#### E. Mandatory pre-publication invariants and abort conditions
+
+Abort before publication if any of the following occurs:
+
+- Raw ZIP/member size, SHA-256, exact member name, ZIP integrity, or compression/size limit differs from the locked profile.
+- Source header is not exactly 623 physical positions with 621 unique named columns and unnamed positions exactly 621–622; any data row is not 623 physical fields.
+- Named schema is not exactly 621 unique fields; required metadata/Primary Set A field is absent; duplicate field names occur.
+- Row count differs from 2,071; REPORT_NUMBER is blank or duplicated; any row is ragged.
+- IYEAR cannot be parsed canonically or partition counts differ from Train 985, Validation 377, Test_1 247, Test_2 374, Partial_2026 88.
+- CAUSE is blank, unexpected, or does not map exactly to the eight locked class strings/indices; class-map canonical digest fails.
+- Any attempt is made to infer form revision from IYEAR/REPORT_RECEIVED_DATE, promote a candidate/blocked field, collapse UNRESOLVED, infer structural N/A without approved evidence, or place validation metadata/blocked fields into a predictive feature view.
+- The 13-ready/20-unresolved production interface is not implemented and Reviewer #2-audited; do not bypass the present strict 33-validator requirement.
+- Input/output path is noncanonical, symlinked, inside the repository, non-regular, shared/FUSE-backed, or otherwise fails IO Guard.
+- Output directory exists, is nonempty, cannot be created exclusively, or any artifact destination already exists.
+- Any IO Guard verification/publication operation fails, required atomicity flags are unavailable, or a partial artifact set is observed.
+
+**Current disposition:** proposal only. This Section 57 commit authorizes no raw archive read, `build_from_archive` execution, MDM materialization, or output creation. It authorizes no code/test/specification changes. A future Owner authorization must separately approve the §57.2A production-interface amendment and, after Reviewer #2 audit, the specific real-data build run. Preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, and training remain STOPPED / NOT AUTHORIZED.
+
+### 57.3 Preserved project posture
+
+- **13 READY_FOR_IMPLEMENTATION / 16 DESIGN_CANDIDATE / 4 BLOCKED / 0 EXCLUDED**.
+- **Option A remains active.**
+- `export_production_validators()` remains fail-closed.
+- G01 Overall = **CLOSED FOR LAYER 2 SCOPE**.
+- G04 Overall = **CLOSED**.
+- Training remains **STOPPED**; empirical model validation remains **PENDING**.
+- `main` remains `534177f7f52895523743399eea30b40f403ad426`; no merge is made.
+- This Section 57 update changes only this governance index. No Python source, tests, scripts, manifests, raw data, symlinks, batch archives, or output artifacts are modified or created.
