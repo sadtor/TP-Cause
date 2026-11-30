@@ -3208,3 +3208,81 @@ The target remains the locked eight-class `CAUSE` outcome. Test_1 and Test_2 are
 - Layer 2 readiness remains **13 READY_FOR_IMPLEMENTATION / 16 DESIGN_CANDIDATE / 4 BLOCKED / 0 EXCLUDED**. No field promotion occurs.
 - Option A remains the active Layer 2 interface; `export_production_validators()` remains fail-closed.
 - `main` remains `534177f7f52895523743399eea30b40f403ad426`. This Section 60 update is limited to this governance index on `feat/layer2-mdm-builder-v1`; no merge is performed.
+
+
+## 61. Layer 3 Baseline Implementation (2026-11-30)
+
+### 61.1 Owner authorization and implementation scope
+
+The Owner accepts Section 60 at commit \`210e5d4471ffc6a229dd28f30f120c15010b581e\` (governance-index blob \`0c08c2f32f0af655500749aea1cbe229e8d0ea13\`) and directly authorizes Layer 3 Baseline implementation on \`feat/layer2-mdm-builder-v1\`, from that HEAD, with \`main\` unchanged at \`534177f7f52895523743399eea30b40f403ad426\`.
+
+Implementation is limited to the Layer 3 baseline module, its synthetic-only tests, and this governance update. No Layer 2 builder, validator, IO Guard, configuration, or test file is modified. The existing external Layer 2 output directory remains read-only and is not used as a destination. No field promotion, form-revision inference, or merge to \`main\` occurs.
+
+### 61.2 Locked baseline implementation
+
+The new \`src/tp_cause/layer3_baseline.py\` is a standard-library-only implementation. It consumes only:
+
+- \`mdm_primary_set_a.csv\`
+- \`mdm_row_manifest.csv\`
+- \`mdm_missingness.csv\`
+- the canonical \`config/class_index_map.json\`
+
+The primary artifact is schema-checked against the exact locked 33-column Layer 2 Primary Set A contract. Only the exact 13 READY fields are copied into modeling records; the 16 DESIGN_CANDIDATE and 4 BLOCKED columns are never used as predictors. The 10 CONDITIONAL_SET_A fields, FORBIDDEN_EXACT/post-event fields, form/report metadata, validation sidecar, audit metadata, and other non-predictive metadata are excluded. The 13 explicit \`*_IS_BLANK\` indicators are generated from the exact raw values and reconciled against the corresponding READY rows in \`mdm_missingness.csv\`.
+
+The loader verifies canonical class-map identity, row-key uniqueness, primary/manifest agreement, raw target/class-index consistency, READY missingness reconciliation, year-to-partition consistency, and the locked partition counts (985 / 377 / 247 / 374 / 88). It fails closed on schema or temporal disagreement.
+
+Two deterministic baselines are implemented:
+
+1. Jeffreys-smoothed empirical class prior (0.5 per class).
+2. Regularized multinomial logistic regression implemented in pure Python, with Train-only numeric imputation/scaling and categorical vocabularies, explicit blank indicators, fixed 100-epoch full-batch gradient descent, learning rate 0.035 with deterministic decay, and L2 penalty 0.001.
+
+No optional scientific package is required or assumed. No hyperparameter search, SHAP, cross-validation, or feature selection is performed in this implementation.
+
+### 61.3 Calibration and evaluation separation
+
+The model and all preprocessing state are fitted on Train only. Validation is deterministically divided into disjoint roles using SHA-256 of \`TP-Cause-L3-v1-seed-42|REPORT_NUMBER\`, with digest byte 0 below 128 assigned to probability calibration and byte 0 at least 128 assigned to conformal calibration. The split is independent of the target labels.
+
+- Probability calibration: fixed-grid temperature scaling, selected by negative log loss using only the probability-calibration Validation subset.
+- Conformal calibration: global split-conformal prediction sets using nonconformity score \`1 - p_true\` and the finite-sample \`ceil((n+1)(1-alpha))\` quantile, estimated only on the disjoint conformal-calibration Validation subset.
+- Alpha levels: 0.01, 0.05, and 0.10.
+- Test_1 and Test_2: evaluation only, after model, preprocessing, temperature scalers, and conformal thresholds are frozen. They are never used for fitting, calibration, or threshold estimation.
+- Partial_2026: evaluated and reported separately; never pooled into Train, Validation, Test_1, Test_2, or either calibration subset.
+
+The result includes calibration membership identifiers, sample counts, frozen partition metrics (accuracy, macro-F1, balanced accuracy, log loss, per-class precision/recall/F1, confusion matrix), and conformal coverage/set-size summaries. A result writer rejects destinations inside the Layer 2 input directory.
+
+### 61.4 Synthetic regression coverage and execution status
+
+\`tests/test_layer3_baseline.py\` adds nine synthetic-only tests covering the five temporal partitions and exact locked counts, strict 13-READY feature isolation despite non-READY columns being present in the raw Layer 2 artifact, primary/manifest temporal mismatch rejection, deterministic and disjoint Validation roles, finite-sample conformal quantiles, deterministic metric/conformal output, and protection of the immutable Layer 2 output directory.
+
+**Exact full Termux regression command (repository root):**
+
+\`\`\`sh
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
+\`\`\`
+
+**Execution and audit status:** Owner Termux execution: **PENDING**. Reviewer #2 read-only source audit: **PENDING**. No Termux regression PASS is claimed. No real-data Layer 3 run or empirical performance metrics have yet been generated or claimed; those remain pending Owner execution and review.
+
+### 61.5 Commit sequence and final file identities
+
+Layer 3 implementation commits, in order:
+
+1. \`fe638e81dc006292856ec57924dd9c49cae70d13\` — initial standard-library baseline module.
+2. \`d27d510d349cbf1f45c1a2bdf89b624fa45fff1b\` — exact Layer 2 primary schema and sparse logistic updates.
+3. \`ac62becdc4a57c9783b5fda2131ffb831b0ee986\` — optimizer-loop correction.
+4. \`a219b10e7731adbca791bd6780f1f8f953d35669\` — synthetic Layer 3 test suite.
+5. \`4d811a75ed5d57d5dd2fea5488a1d1f7fa69e938\` — candidate/blocked feature isolation tests.
+6. \`b1b46b7a90208a879084c77cb713b6b2068f7ffc\` — calibration membership audit fields.
+7. \`f4d8d244d08faed64022a60da39e3626ea1a97f9\` — exact partition-count and calibration-separation tests.
+8. \`3f8018c1b7aa93f1f325fd01d128e53f1b2cd8f5\` — Train-class guard and Layer 2 output write protection.
+9. \`4d9f76a475582b0fab79efd72d7e88b31ad36a30\` — output-destination protection test.
+10. \`02edf571d13831b15b7763746d2df506f18c3a3e\` — deterministic split tied to declared seed.
+11. \`c089f091207fbca8ac7246ae5f162fa090f4bcfe\` — canonical class-map identity enforcement.
+
+Final implementation blobs before this governance-index update:
+
+| File | Blob |
+|---|---|
+| \`src/tp_cause/layer3_baseline.py\` | \`72aa33908f2e68feabea0ba4e57197ae4d407277\` |
+| \`tests/test_layer3_baseline.py\` | \`3f0fb993e35202f06123df9a0ecee4bc9e7b15f8\` |
+
+This Section 61 change is governance-only. It does not modify any Layer 2 source/test/configuration file or external MDM artifact. \`main\` remains \`534177f7f52895523743399eea30b40f403ad426\`; no merge is performed.
