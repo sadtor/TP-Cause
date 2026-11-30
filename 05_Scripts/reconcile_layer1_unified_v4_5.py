@@ -938,6 +938,7 @@ def classify_ancestor_risk(anc_set: str, anc_temp: str) -> str:
 
 
 def main():
+    global OUT_DIR
     OUT_DIR, _ = io_guard.create_output_directory(OUT_DIR, repository_root=Path(__file__).resolve().parents[1])
 
     # ==========================================================================
