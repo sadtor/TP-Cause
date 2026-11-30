@@ -6,11 +6,13 @@ on:
       - feat/layer2-mdm-builder-v1
     paths:
       - "scripts/evaluate_prior_correction.py"
+      - "scripts/run_layer3_revision_diagnostics.py"
       - "src/tp_cause/**"
       - "config/class_index_map.json"
       - "data/private_source/**"
       - ".github/workflows/layer3-prior-correction.yml"
       - "tests/test_layer3*.py"
+      - "tests/test_layer3_diagnostics.py"
       - "tests/test_mdm_builder*.py"
       - "tests/test_operational_output_safety.py"
       - "tests/test_io_guard.py"
@@ -123,6 +125,23 @@ jobs:
           TP_CAUSE_MDM_DIR: /tmp/tp-cause-mdm-v1
           TP_CAUSE_OUTPUT: /tmp/tp-cause-prior-correction-output/prior_correction_comparison.json
         run: python -B scripts/evaluate_prior_correction.py
+
+      - name: Run MC1-MC5 Layer 3 revision diagnostics
+        env:
+          PYTHONPATH: src
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: >-
+          python -B scripts/run_layer3_revision_diagnostics.py
+          --input-dir /tmp/tp-cause-mdm-v1
+          --output /tmp/tp-cause-revision-diagnostics/layer3_revision_diagnostics_v1.json
+
+      - name: Upload revision diagnostics JSON
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: layer3_revision_diagnostics_v1
+          path: /tmp/tp-cause-revision-diagnostics/layer3_revision_diagnostics_v1.json
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Upload reproducible evaluation result
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
