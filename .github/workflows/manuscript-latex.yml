@@ -289,7 +289,7 @@ jobs:
             echo "Undefined LaTeX reference/citation token detected"
             exit 1
           fi
-          if grep -Fq 'Overfull \\hbox' manuscript_ress.log; then
+          if grep -Fq 'Overfull \hbox' manuscript_ress.log; then
             echo "Overfull horizontal boxes detected; table/text layout must be corrected"
             exit 1
           fi
