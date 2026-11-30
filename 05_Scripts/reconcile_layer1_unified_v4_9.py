@@ -60,7 +60,7 @@ _REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 def _write_csv_output(frame: pd.DataFrame, destination: Path, **kwargs) -> None:
     """Serialize CSV in memory, then publish atomically without replacement."""
     buffer = io.StringIO(newline="")
-    _write_csv_output(frame, buffer, **kwargs)
+    frame.to_csv(buffer, **kwargs)
     io_guard.safe_write_output(
         destination, buffer.getvalue().encode("utf-8"),
         allowed_output_root=destination.parent,
