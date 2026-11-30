@@ -3083,3 +3083,79 @@ Final current blobs at the Section 58 governance update are:
 The exact governance-index blob is reported with the final commit record; it cannot be embedded into its own blob without creating a self-reference.
 
 **Execution status remains unchanged:** Owner Termux execution **PENDING**; no runtime test pass claimed. Reviewer #2 audit **PENDING**.
+
+
+
+## 59. Stage 6D-5 Formal Closure and Real-Data Option A MDM Materialization (2026-11-30)
+
+**Scope and provenance.** This section records Owner-confirmed execution and Reviewer #2 outcomes. The Termux test output, real-data execution details, and independent Reviewer #2 PASS statements below are Owner-reported evidence; this documentation commit does not independently rerun Termux or re-read the external MDM output directory. No raw archive or materialized output is added to Git.
+
+### 59.1 Stage 6D-5 regression and independent source audit
+
+**Implementation commit:** `06f925a498e1b97b305d4cd77de19ffc2b13827f` on `feat/layer2-mdm-builder-v1`.
+
+The Owner reports that the full repository-root command
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -v
+```
+
+completed in Termux with **188/188 PASS, 0 failures, 0 errors, 12.407 seconds**, including all 11 tests in `tests/test_option_a_production_interface.py`.
+
+The Owner further reports Reviewer #2 issued **PASS** after a read-only source audit of all four Stage 6D-5 files at the implementation commit:
+
+| File | Audited blob |
+|---|---|
+| `src/tp_cause/primary_set_a_validators.py` | `8dd73e9b9a1d15cc0c38232f9c239afda5fc5d41` |
+| `src/tp_cause/mdm_builder.py` | `a4aaf6c15f1c82a4e1fb680c9ba71b747255cde7` |
+| `tests/test_option_a_production_interface.py` | `8906dacf92a7a17dd407dc488aa45d296046c812` |
+| `docs/governance/PROJECT_RECORDS_INDEX_2026_11_27.md` (Section 58) | `5050d8f1164764cfac2e202d08b599785e32ddc4` |
+
+The Owner also identifies `tests/test_primary_set_a_validators.py` as unchanged at blob `46d77d500482b16612a363978148ad9b1042916f`.
+
+**Stage 6D-5 disposition: CLOSED — Owner-reported full regression PASS and Reviewer #2 read-only source-audit PASS.**
+
+### 59.2 Real-data Option A MDM materialization
+
+Following G01 closure, G04 closure, and Stage 6D-5 PASS, the Owner reports direct execution of `build_option_a_from_archive()` followed by `write_option_a_build()` in Termux at implementation commit `06f925a498e1b97b305d4cd77de19ffc2b13827f`. Reviewer #2 is reported to have verified the completed output.
+
+**Canonical paths reported by Owner:**
+
+- Input: `/data/data/com.termux/files/home/TP-Cause-Input/incident_gas_transmission_gathering_jan2010_present.zip` — verified against the locked `PHMSA_SOURCE_PROFILE`.
+- Output root: `/data/data/com.termux/files/home/TP-Cause-MDM-Output/PHMSA_GTGG_2010_present_2071_v1`.
+
+**Verified shape and invariants reported by Owner:**
+
+- 2,071 rows; 621 named source columns.
+- 41,420 validation-sidecar rows (= 2,071 × 20 non-READY fields).
+- All five temporal partitions reconcile exactly: Train 985; Validation 377; Test_1 247; Test_2 374; Partial_2026 88.
+- All eight locked `CAUSE` class counts reconcile exactly.
+- `manifest_last_completion_marker: True`; `mdm_schema_manifest.json` was published last.
+
+**IO Guard artifact inventory reported by Owner and verified by Reviewer #2:**
+
+| Artifact | Bytes | SHA-256 |
+|---|---:|---|
+| `mdm_primary_set_a.csv` | 511,599 | `f25f1779a6d5f7034bc63c389efd94b0cfafb32fd70e3e2a96bd8bb1400d70de` |
+| `mdm_row_manifest.csv` | 159,838 | `8d0dae98f788accde71532e7404379b8dbf54188d75226ade9fe88d9d78d6162` |
+| `mdm_missingness.csv` | 2,563,778 | `ffb3225e758ca1ee2cb128d61c4262135a5b25a9df4d2d101ed8137a9061c64e` |
+| `mdm_validation_sidecar.csv` | 5,975,459 | `9fbab4533928345c540b3f080578e646cd1243ad7ffbed5266087b2fcc74b59b` |
+| `mdm_feature_dictionary.csv` | 8,887 | `f972bd894ead1efac1c72068b3f8e4fd0ed09f05f348c37246185444e85ae06c` |
+| `mdm_exclusion_audit.csv` | 32,536 | `712806715eb46cc3f5ed5853c320eef0b7b5d36a0bdd211eaea4681b846861ec` |
+| `mdm_gate_audit.csv` | 1,224 | `a352cc91af5d41776ed3f17e7200658eb89d6be96db4d8cc1611d3ca8a44cc82` |
+| `mdm_quality_report.json` | 6,611 | `04c3261ff21e1f0582512788ea1b30e66a3f2df9c79df6bb70bb5b899ced5699` |
+| `mdm_feature_lineage.json` | 6,896 | `ddc8d4cea2a6c50e6ba1694d7fc58074238a27b7e2c75ce1bb1b04eb78b461e5` |
+| `mdm_io_audit.json` | 3,519 | `a6dbf5495f6e88f6f975d986c1924ee1b9eeae865ca6dff49270532e7ad5a0ad` |
+| `mdm_schema_manifest.json` | 7,404 | `e8dd6feeeb8e20839696d065db23ff8977debe947bbd9392332d13f1690303c0` |
+
+**Real-data materialization disposition: COMPLETED — Owner-reported execution and Reviewer #2 output verification.** These 11 artifacts remain external to the Git repository; this record stores their sizes and SHA-256 identities only.
+
+### 59.3 Preserved governance and execution boundaries
+
+- Readiness remains **13 READY_FOR_IMPLEMENTATION / 16 DESIGN_CANDIDATE / 4 BLOCKED / 0 EXCLUDED**; no field promotion is recorded.
+- **Option A remains active.** `export_production_validators()` remains fail-closed.
+- G01 remains **CLOSED FOR LAYER 2 SCOPE**; G04 remains **CLOSED**.
+- Stage 6D-5 is **CLOSED**; real-data Option A MDM materialization is **COMPLETED**.
+- No preprocessing, CV, calibration fitting, conformal fitting, SHAP, model fitting, or training is performed or authorized by this Section 59 record. Training remains **STOPPED**; empirical model validation remains **PENDING**.
+- `main` remains `534177f7f52895523743399eea30b40f403ad426`. This Section 59 change is documentation-only on `feat/layer2-mdm-builder-v1`; no merge is performed.
+- Only this governance index is changed by the Section 59 commit. No source code, tests, scripts, manifests, raw data, symlinks, or external MDM artifacts are modified.
