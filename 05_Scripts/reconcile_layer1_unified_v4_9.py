@@ -37,6 +37,7 @@ import csv
 import hashlib
 import io
 import json
+import os
 import math
 import platform
 import re
@@ -48,6 +49,10 @@ from pathlib import Path
 from typing import Callable, Union
 
 import pandas as pd
+
+# Load the shared protected I/O boundary when this legacy script is run directly.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from tp_cause import io_guard
 
 # ==============================================================================
 # CONFIG & SCHEMA CONTRACTS
@@ -151,7 +156,8 @@ CONFLICT_RESOLUTIONS_CSV = Path("layer1_conflict_resolutions.csv")
 GATE_ANOMALY_RESOLUTIONS_CSV = Path("layer1_gate_anomaly_resolutions.csv")
 NUMERIC_ANOMALY_RESOLUTIONS_CSV = Path("layer1_numeric_anomaly_resolutions.csv")
 RUN_ID = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-OUT_DIR = Path(f"tp_cause_layer1_unified_v4_9_{RUN_ID}")
+OUTPUT_ROOT = Path(os.environ.get("TP_CAUSE_OUTPUT_ROOT", str(Path.home() / "TP-Cause-Outputs"))).expanduser()
+OUT_DIR = OUTPUT_ROOT / f"tp_cause_layer1_unified_v4_9_{RUN_ID}"
 
 # ==============================================================================
 # CONTROLLED VOCABULARIES & COMPATIBILITY MATRICES
@@ -1535,7 +1541,8 @@ def run_stage5_audit(
     """
     Stage 5 DAG validation, Gate/Numeric engines, resolution matching, and 3-state lock readiness (v4.8).
     """
-    out_dir.mkdir(parents=True, exist_ok=True)
+    if not out_dir.is_dir():
+        raise RuntimeError("Stage 5 output directory must be pre-created by the protected run initializer")
     blocking_errors, dag_expected_value_warnings = validate_dag_semantics(
         dag_all, raw_set, df_norm, approved_value_domains=approved_value_domains
     )
@@ -1848,7 +1855,7 @@ def normalize_policy_era_shift_flag(policy_df: pd.DataFrame) -> pd.DataFrame:
 
 
 def main():
-    OUT_DIR.mkdir(parents=True, exist_ok=False)
+    OUT_DIR, _ = io_guard.create_output_directory(OUT_DIR, repository_root=Path(__file__).resolve().parents[1])
 
     # ==========================================================================
     # STAGE 1: Source Validation
