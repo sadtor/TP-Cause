@@ -37,7 +37,8 @@ def load_helpers(script_path: Path, repository_root: Path, output_root: Path):
     module = ast.Module(body=selected, type_ignores=[])
     namespace = {
         "Path": Path, "pd": SimpleNamespace(DataFrame=object), "io": io, "json": json,
-        "io_guard": io_guard, "_REPOSITORY_ROOT": repository_root,\n        "OUTPUT_ROOT": output_root, "RUN_ID": "synthetic-run",
+        "io_guard": io_guard, "_REPOSITORY_ROOT": repository_root, 
+        "OUTPUT_ROOT": output_root, "RUN_ID": "synthetic-run",
     }
     exec(compile(module, str(script_path), "exec"), namespace)
     return namespace
@@ -65,7 +66,7 @@ class TestLayer1OutputPublication(unittest.TestCase):
 
                 class SyntheticFrame:
                     def to_csv(self, buffer, **kwargs):
-                        buffer.write("field,value\\nalpha,1\\nbeta,2\\n")
+                        buffer.write("field,value\nalpha,1\nbeta,2\n")
 
                 helpers["_write_csv_output"](SyntheticFrame(), csv_path, index=False)
                 original_csv = csv_path.read_bytes()
