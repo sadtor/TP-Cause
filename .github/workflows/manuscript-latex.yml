@@ -74,6 +74,13 @@ jobs:
           pandoc latex/abstract.md -f markdown -t latex -o latex/abstract.tex
           pandoc latex/manuscript_body.md -f markdown+citations -t latex --natbib -o latex/manuscript_body.tex
 
+      - name: Download the immutable diagnostics JSON used for numerical audit
+        run: |
+          mkdir -p diagnostics
+          gh run download 46451416486 --repo sadtor/TP-Cause --name layer3_revision_diagnostics_v1 --dir diagnostics
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - name: Validate source-level counts, citation keys, hashes, and Highlights
         run: |
           python3 - <<'PY'
@@ -81,6 +88,16 @@ jobs:
           import re
           md = Path("docs/manuscript/manuscript_v1.md").read_text(encoding="utf-8")
           bib = Path("docs/manuscript/references.bib").read_text(encoding="utf-8")
+          tables = Path("docs/manuscript/manuscript_tables_v1.md").read_text(encoding="utf-8")
+          import hashlib, json
+          diagnostic_path = Path("diagnostics/layer3_revision_diagnostics_v1.json")
+          if not diagnostic_path.is_file():
+              raise SystemExit("Accepted diagnostics JSON was not downloaded")
+          diagnostic_bytes = diagnostic_path.read_bytes()
+          expected_digest = "613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d"
+          if hashlib.sha256(diagnostic_bytes).hexdigest() != expected_digest:
+              raise SystemExit("Diagnostics JSON SHA-256 mismatch")
+          diag = json.loads(diagnostic_bytes)
           highlights = Path("docs/manuscript/latex/highlights.txt").read_text(encoding="utf-8").splitlines()
           entries = re.findall(r'@\w+\s*\{\s*([^,]+),', bib)
           if len(entries) != 31 or len(set(entries)) != 31:
@@ -113,6 +130,75 @@ jobs:
                   raise SystemExit("A locked provenance digest is missing: " + digest)
           if "10.5281/zenodo.24693160" not in md or "10.5281/zenodo.24693159" not in md:
               raise SystemExit("Zenodo version DOI or Concept DOI missing from manuscript")
+          # Compare the complete numerical tables against the pinned accepted JSON.
+          def find_row(prefix):
+              rows = [line for line in tables.splitlines() if line.startswith(prefix)]
+              if len(rows) != 1:
+                  raise SystemExit(f"Expected exactly one table row for {prefix!r}; found {len(rows)}")
+              return rows[0]
+          partitions = ["Train", "Validation", "Test_1", "Test_2", "Partial_2026"]
+          for part in partitions:
+              item = diag["class_counts_and_proportions"][part]
+              for cls, values in item["classes"].items():
+                  row = find_row(f"| {cls} —")
+                  count, proportion = values["count"], values["proportion"]
+                  if f"{count} ({proportion*100:.1f}%)" not in row:
+                      raise SystemExit(f"Table 1 mismatch: {part}/{cls}")
+              drift = diag["temporal_class_prevalence_drift_vs_train"][part]
+              n = diag["partition_counts"][part]
+              expected = f"| {part} | {n} | {drift['total_variation_distance']:.4f} | {drift['jensen_shannon_divergence_bits']:.4f} |"
+              if expected not in tables:
+                  raise SystemExit(f"Table 1 prevalence-drift mismatch: {part}")
+          raw = diag["raw_missingness_audit"]["raw_blank_totals_by_field"]
+          for field, total in raw.items():
+              row = find_row(f"| {field} |")
+              if f"{total}" not in row:
+                  raise SystemExit(f"Table 2 raw-blank mismatch: {field}")
+          model_labels = {
+              "empirical_prior": "Empirical prior",
+              "multinomial_logistic": "Unweighted multinomial logistic",
+              "class_balanced_multinomial_logistic": "Class-balanced multinomial logistic",
+              "balanced_logistic_prior_corrected": "Balanced logistic + prior correction",
+              "nonlinear_tree_ensemble": "Nonlinear tree ensemble",
+          }
+          metric_keys = [
+              ("accuracy", "accuracy"), ("balanced_accuracy", "balanced_accuracy"),
+              ("macro_f1", "macro_f1"), ("log_loss", "log_loss"),
+              ("multiclass_brier_score", "multiclass_brier_score"),
+          ]
+          for part in ["Test_1", "Test_2", "Partial_2026"]:
+              for model, label in model_labels.items():
+                  result = diag["evaluation"][part][model]
+                  row = find_row(f"| {part} | {label} |")
+                  for column, metric in metric_keys:
+                      ci = result["bootstrap_95_ci"][metric]
+                      token = f"{result[column]:.3f} [{ci['lower_95']:.3f}, {ci['upper_95']:.3f}]"
+                      if token not in row:
+                          raise SystemExit(f"Table 3 mismatch: {part}/{model}/{metric}")
+                  if f"{result['calibration']['top_label_ece']:.3f} (NR)" not in row:
+                      raise SystemExit(f"Table 3 ECE mismatch: {part}/{model}")
+          for part in ["Test_1", "Test_2"]:
+              for model, label in model_labels.items():
+                  for method in ["LAC", "APS"]:
+                      for alpha in ["0.01", "0.05", "0.1"]:
+                          result = diag["evaluation"][part][model]["conformal"][method][alpha]
+                          row = find_row(f"| {part} | {label} | {method} | {alpha} |")
+                          tokens = [
+                              f"{result['marginal_coverage']*100:.1f}%",
+                              f"{result['mean_set_size']:.3f}",
+                              str(result["median_set_size"]),
+                              f"{result['singleton_rate']*100:.1f}%",
+                              f"{result['empty_rate']*100:.1f}%",
+                          ]
+                          if any(token not in row for token in tokens):
+                              raise SystemExit(f"Table 4 mismatch: {part}/{model}/{method}/{alpha}")
+          for model, label in model_labels.items():
+              temp = diag["models"][model]
+              row = find_row(f"| {label} |")
+              interval = temp["temperature_bootstrap_ci"]["bootstrap_95_ci"]
+              if f"| {temp['temperature']:.2f} | [{interval[0]:.2f}, {interval[1]:.2f}] |" not in row:
+                  raise SystemExit(f"Table 5A temperature mismatch: {model}")
+          print("PASS: numerical table checks against pinned diagnostics JSON (Tables 1–5A and core Table 4 metrics).")
           print(f"PASS: {len(entries)}/31 BibTeX entries; abstract={len(words)} words; keywords={len(keywords)}; highlights=5 (max {max(map(len, highlights))} chars); provenance hashes present.")
           PY
 
