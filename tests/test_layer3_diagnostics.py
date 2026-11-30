@@ -57,7 +57,7 @@ class Layer3RevisionDiagnosticTests(unittest.TestCase):
         self.assertEqual(entry["marginal_coverage"], 1.0)
 
     def test_raw_blank_rate_counts_empty_and_whitespace_only_cells(self):
-        values = ["", "   ", "\\t", "observed"]
+        values = ["", "   ", chr(9), "observed"]
         rate = _raw_blank_rate(values)
         self.assertEqual(rate, 0.75)
         self.assertNotEqual(rate, 0.0)
