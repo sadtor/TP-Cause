@@ -306,4 +306,5 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Report PDF artifact identity
-        run: echo "GitHub Actions artifact ID: ${{ steps.upload_pdf.outputs.artifact-id }}"
+        run: |
+          echo "GitHub Actions artifact ID: ${{ steps.upload_pdf.outputs.artifact-id }}"
