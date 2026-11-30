@@ -294,8 +294,6 @@ def _fit_encoder(train: Sequence[dict[str, Any]]) -> tuple[dict[str, Any], list[
                   (median_values[mid - 1] + median_values[mid]) / 2)
         state["numeric"][field] = {"mean": mean, "scale": scale, "median": median}
         names.extend((field, field + "_IS_BLANK"))
-        if field == "WATER_DEPTH":
-            names.append("WATER_DEPTH_IS_UNKNOWN")
     for field in CATEGORICAL_FIELDS:
         vocab = sorted({r["features"][field] for r in train if r["features"][field].strip()})
         state["categorical"][field] = vocab
@@ -316,8 +314,6 @@ def _encode(record: dict[str, Any], state: Mapping[str, Any], names: Sequence[st
         imputed = spec["median"] if value is None else value
         vector[index[field]] = (imputed - spec["mean"]) / spec["scale"]
         vector[index[field + "_IS_BLANK"]] = 1.0 if blank else 0.0
-        if field == "WATER_DEPTH" and raw == "UNKNOWN":
-            vector[index["WATER_DEPTH_IS_UNKNOWN"]] = 1.0
     for field in CATEGORICAL_FIELDS:
         raw = record["features"][field]
         vocab = state["categorical"][field]
