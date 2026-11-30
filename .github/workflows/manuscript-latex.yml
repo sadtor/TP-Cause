@@ -213,7 +213,30 @@ jobs:
               interval = temp["temperature_bootstrap_ci"]["bootstrap_95_ci"]
               if f"| {temp['temperature']:.2f} | [{interval[0]:.2f}, {interval[1]:.2f}] |" not in row:
                   raise SystemExit(f"Table 5A temperature mismatch: {model}")
-          print("PASS: numerical table checks against pinned diagnostics JSON (Tables 1–5A and core Table 4 metrics).")
+          table5b = tables.split("### Table 5B.", 1)[1].split("### Table 5C.", 1)[0]
+          table5c = tables.split("### Table 5C.", 1)[1].split("## Table 6", 1)[0]
+          for model, label in model_labels.items():
+              summary = diag["validation_split_sensitivity"]["summary"][model]
+              row5b = next(line for line in table5b.splitlines() if line.startswith(f"| {label} |"))
+              t = summary["temperature"]
+              tokens = [f"{t['mean']:.3f} ± {t['sd']:.3f} [{t['min']:.3f}, {t['max']:.3f}]"]
+              for method in ["LAC", "APS"]:
+                  for alpha in ["0.01", "0.05", "0.1"]:
+                      q = summary["conformal_quantiles"][method][alpha]
+                      tokens.append(f"{q['mean']:.3f} ± {q['sd']:.3f} [{q['min']:.3f}, {q['max']:.3f}]")
+              if any(token not in row5b for token in tokens):
+                  raise SystemExit(f"Table 5B split-sensitivity mismatch: {model}")
+              for part in ["Test_1", "Test_2"]:
+                  for method in ["LAC", "APS"]:
+                      row5c = next(line for line in table5c.splitlines() if line.startswith(f"| {label} | {part} | {method} |"))
+                      for alpha in ["0.01", "0.05", "0.1"]:
+                          result = summary["test_coverage_and_mean_set_size"][part][method][alpha]
+                          cov, size = result["coverage"], result["mean_set_size"]
+                          token = (f"{cov['mean']:.3f} ± {cov['sd']:.3f} [{cov['min']:.3f}, {cov['max']:.3f}] / "
+                                   f"{size['mean']:.3f} ± {size['sd']:.3f} [{size['min']:.3f}, {size['max']:.3f}]")
+                          if token not in row5c:
+                              raise SystemExit(f"Table 5C split-sensitivity mismatch: {model}/{part}/{method}/{alpha}")
+          print("PASS: numerical tables 1–5 checked against pinned diagnostics JSON.")
           print(f"PASS: {len(entries)}/31 BibTeX entries; abstract={len(words)} words; keywords={len(keywords)}; highlights=5 (max {max(map(len, highlights))} chars); provenance hashes present.")
           PY
 
