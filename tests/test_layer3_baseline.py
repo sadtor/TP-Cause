@@ -2,7 +2,7 @@
 
 No PHMSA data or existing Layer 2 output directory is opened or modified.
 Run from repository root:
-PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest tests.test_layer3_baseline -v
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p 'test_layer3_baseline.py' -v
 """
 import csv
 import json
@@ -117,16 +117,17 @@ class Layer3ArtifactContractTests(unittest.TestCase):
         self.assertEqual(data["feature_fields"], list(READY_FIELDS))
         self.assertEqual(len(data["feature_fields"]), 13)
         self.assertTrue(all(set(r["features"]) == set(READY_FIELDS) for r in data["records"]))
-        # An injected candidate/blocked column is rejected at the schema boundary.
+        # Candidate/blocked fields exist in the 33-column Layer 2 artifact,
+        # but their cell values never enter the returned modeling records.
         primary_path = self.root / "mdm_primary_set_a.csv"
         headers = list(self.primary[0])
         rows = [dict(x) for x in self.primary]
-        headers.append("RAILROAD_TYPE")
         for row in rows:
-            row["RAILROAD_TYPE"] = "SHOULD_NEVER_ENTER"
+            row["RAILROAD_TYPE"] = "CANDIDATE_SENTINEL_MUST_NOT_BE_USED"
         _write_csv(primary_path, headers, rows)
-        with self.assertRaises(FeatureIsolationError):
-            load_dataset(self.root, self.class_map_path, enforce_locked_counts=False)
+        isolated = load_dataset(self.root, self.class_map_path, enforce_locked_counts=False)
+        self.assertTrue(all("RAILROAD_TYPE" not in row["features"] for row in isolated["records"]))
+        self.assertTrue(all(set(row["features"]) == set(READY_FIELDS) for row in isolated["records"]))
 
     def test_temporal_manifest_mismatch_fails_closed(self):
         manifest_path = self.root / "mdm_row_manifest.csv"
