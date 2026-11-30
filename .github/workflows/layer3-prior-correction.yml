@@ -43,7 +43,7 @@ jobs:
       - name: Stage and verify locked PHMSA source archive
         run: |
           set -euo pipefail
-          repo_source="data/private_source/incident_gas_transmission_gathering_jan2010_present.zip"
+          repo_source="data/private_source/incident_gas_transmission_gathering_jan2010_present (2).zip"
           if [ -f "$repo_source" ]; then
             echo "Using owner-provided repository source archive: $repo_source"
             cp "$repo_source" /tmp/phmsa_source.zip
