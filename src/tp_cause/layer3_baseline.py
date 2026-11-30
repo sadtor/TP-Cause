@@ -22,6 +22,19 @@ READY_FIELDS = (
     "OFFSHORE_COUNTY_NAME", "FEDERAL", "LOCATION_TYPE", "CROSSING",
     "PIPE_FACILITY_TYPE", "CLASS_LOCATION_TYPE", "PRESSURE_RESTRICTION_IND",
 )
+# Full raw Layer 2 primary artifact schema. Non-READY columns are schema-checked
+# only; the loader never reads their cell values into modeling records.
+PRIMARY_SET_A_ALL = (
+    "COMMODITY_RELEASED_TYPE", "ON_OFF_SHORE", "ONSHORE_STATE_ABBREVIATION",
+    "FEDERAL", "LOCATION_TYPE", "CROSSING", "BRIDGE_CROSSING_IND", "BRIDGE_TYPE",
+    "RAILROAD_CROSSING_IND", "RAILROAD_TYPE", "ROAD_CROSSING_IND", "ROAD_TYPE",
+    "WATER_CROSSING_IND", "WATER_TYPE", "WATER_DEPTH", "WATER_SUBTYPE",
+    "CROSSING_100_FEET", "OFF_WATER_DEPTH", "OFF_ACCIDENT_ORIGIN",
+    "OFFSHORE_STATE_ABBREVIATION", "OFFSHORE_COUNTY_NAME", "OCS_TYPE",
+    "OFF_AREA_ACCIDENT_TYPE", "PIPE_FACILITY_TYPE", "SYSTEM_PART_INVOLVED",
+    "CLASS_LOCATION_TYPE", "COULD_BE_HCA", "DETERMINATION_METHOD", "PIR_RADIUS",
+    "MOP_PSIG", "PRESSURE_RESTRICTION_IND", "PIPELINE_FUNCTION", "SCADA_IN_PLACE_IND",
+)
 NUMERIC_FIELDS = ("MOP_PSIG", "PIR_RADIUS", "OFF_WATER_DEPTH", "WATER_DEPTH")
 CATEGORICAL_FIELDS = tuple(x for x in READY_FIELDS if x not in NUMERIC_FIELDS)
 PARTITION_COUNTS = {
@@ -126,11 +139,11 @@ def _validate_artifact_headers(primary_headers: Sequence[str],
                                missing_headers: Sequence[str]) -> None:
     expected_primary = [
         "REPORT_NUMBER", "IYEAR", "PARTITION", "CAUSE_RAW", "CAUSE_ID", "CAUSE_INDEX",
-        *READY_FIELDS,
+        *PRIMARY_SET_A_ALL,
     ]
     if list(primary_headers) != expected_primary:
         raise FeatureIsolationError(
-            "mdm_primary_set_a.csv header differs from the exact approved target/metadata/13-READY contract"
+            "mdm_primary_set_a.csv header differs from the exact locked Layer 2 primary artifact schema"
         )
     if list(manifest_headers) != [
         "REPORT_NUMBER", "IYEAR", "PARTITION", "CAUSE_RAW", "CAUSE_ID", "CAUSE_INDEX", "FEATURE_VIEW"
@@ -322,16 +335,18 @@ def _fit_logistic(x: Sequence[Sequence[float]], y: Sequence[int], n_features: in
     n = len(x)
     for epoch in range(epochs):
         grad = [[0.0] * (n_features + 1) for _ in range(8)]
-        for row, target in zip(x, y):
+        sparse_rows = [[(j, value) for j, value in enumerate(row) if value] for row in x]
+    for epoch in range(epochs):
+        grad = [[0.0] * (n_features + 1) for _ in range(8)]
+        for sparse, target in zip(sparse_rows, y):
             logits = [weights[c][0] + sum(weights[c][j + 1] * value
-                      for j, value in enumerate(row) if value) for c in range(8)]
+                      for j, value in sparse) for c in range(8)]
             probs = _softmax(logits)
             for c in range(8):
                 error = probs[c] - (1.0 if c == target else 0.0)
                 grad[c][0] += error
-                for j, value in enumerate(row):
-                    if value:
-                        grad[c][j + 1] += error * value
+                for j, value in sparse:
+                    grad[c][j + 1] += error * value
         rate = LOGISTIC_LEARNING_RATE / math.sqrt(1.0 + epoch / 20.0)
         for c in range(8):
             weights[c][0] -= rate * grad[c][0] / n
@@ -401,10 +416,8 @@ def _conformal_quantile(scores: Sequence[float], alpha: float) -> float:
 
 
 def _prediction_set(probabilities: Sequence[float], threshold: float) -> list[int]:
-    result = [i for i, p in enumerate(probabilities) if 1.0 - p <= threshold]
-    if not result:
-        result = [max(range(8), key=lambda i: probabilities[i])]
-    return result
+    # Preserve the mathematically defined set, including an empty set if it occurs.
+    return [i for i, p in enumerate(probabilities) if 1.0 - p <= threshold]
 
 
 def _metrics(y: Sequence[int], probabilities: Sequence[Sequence[float]],
