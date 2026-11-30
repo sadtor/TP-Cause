@@ -24,12 +24,12 @@ SCRIPTS = [
 ]
 
 
-def load_helpers(script_path: Path, repository_root: Path):
+def load_helpers(script_path: Path, repository_root: Path, output_root: Path):
     tree = ast.parse(script_path.read_text(encoding="utf-8"), filename=str(script_path))
     selected = [
         node for node in tree.body
         if isinstance(node, ast.FunctionDef)
-        and node.name in {"_write_csv_output", "_write_json_output"}
+        and node.name in {"_write_csv_output", "_write_json_output", "_publish_self_test_report"}
     ]
     names = {node.name for node in selected}
     if names != {"_write_csv_output", "_write_json_output"}:
@@ -37,7 +37,7 @@ def load_helpers(script_path: Path, repository_root: Path):
     module = ast.Module(body=selected, type_ignores=[])
     namespace = {
         "Path": Path, "pd": SimpleNamespace(DataFrame=object), "io": io, "json": json,
-        "io_guard": io_guard, "_REPOSITORY_ROOT": repository_root,
+        "io_guard": io_guard, "_REPOSITORY_ROOT": repository_root,\n        "OUTPUT_ROOT": output_root, "RUN_ID": "synthetic-run",
     }
     exec(compile(module, str(script_path), "exec"), namespace)
     return namespace
@@ -59,7 +59,7 @@ class TestLayer1OutputPublication(unittest.TestCase):
     def test_all_five_scripts_publish_csv_and_json_without_replacement(self):
         for relative in SCRIPTS:
             with self.subTest(script=relative):
-                helpers = load_helpers(self.script_root / relative, self.repo)
+                helpers = load_helpers(self.script_root / relative, self.repo, self.output)
                 csv_path = self.output / (Path(relative).stem + ".csv")
                 json_path = self.output / (Path(relative).stem + ".json")
 
@@ -104,9 +104,22 @@ class TestLayer1OutputPublication(unittest.TestCase):
                             manifest_sites.append(call.lineno)
                 self.assertTrue(manifest_sites, f"manifest publication not found in {relative}")
 
+    def test_self_test_report_uses_atomic_external_publication(self):
+        for relative in SCRIPTS[1:4]:
+            with self.subTest(script=relative):
+                helpers = load_helpers(self.script_root / relative, self.repo, self.output)
+                publish = helpers["_publish_self_test_report"]
+                destination = publish({"passed": True}, None, "selftest")
+                self.assertEqual(destination, self.output / "selftest_synthetic-run" / "test_report.json")
+                self.assertEqual(json.loads(destination.read_bytes()), {"passed": True})
+                with self.assertRaises(io_guard.OutputExistsError):
+                    publish({"passed": False}, None, "selftest")
+                with self.assertRaises(ValueError):
+                    publish({"passed": True}, "relative-report.json", "selftest")
+
     def test_serialization_failure_publishes_no_partial_file(self):
         script = self.script_root / SCRIPTS[0]
-        helpers = load_helpers(script, self.repo)
+        helpers = load_helpers(script, self.repo, self.output)
         destination = self.output / "serialization-failure.csv"
 
         class BrokenFrame:
