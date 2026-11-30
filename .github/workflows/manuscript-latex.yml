@@ -1,0 +1,153 @@
+name: Manuscript RESS LaTeX
+
+on:
+  push:
+    branches:
+      - docs/manuscript-ress-v1
+    paths:
+      - 'docs/manuscript/manuscript_v1.md'
+      - 'docs/manuscript/manuscript_tables_v1.md'
+      - 'docs/manuscript/references.bib'
+      - 'docs/manuscript/latex/**'
+      - '.github/workflows/manuscript-latex.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  compile-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out authorized manuscript branch
+        uses: actions/checkout@v4
+        with:
+          ref: docs/manuscript-ress-v1
+
+      - name: Install Pandoc and Elsevier LaTeX toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc texlive-publishers texlive-latex-extra texlive-bibtex-extra texlive-fonts-recommended
+
+      - name: Build complete manuscript body from accepted Markdown and tables
+        working-directory: docs/manuscript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          md = Path("manuscript_v1.md").read_text(encoding="utf-8")
+          tables = Path("manuscript_tables_v1.md").read_text(encoding="utf-8")
+          marker = "## Tables and Figures"
+          ai_marker = "## Declaration of Generative AI and AI-Assisted Technologies in the Writing Process"
+          if marker not in md or ai_marker not in md:
+              raise SystemExit("Required manuscript section markers are missing")
+          prefix, rest = md.split(marker, 1)
+          figures_and_rest = rest[rest.index("![Figure 1."):]
+          figure_block = figures_and_rest[:figures_and_rest.index(ai_marker)].strip()
+          suffix = figures_and_rest[figures_and_rest.index(ai_marker):]
+          table5_end = tables.index("## Table 6 (Supplementary).")
+          table6_start = tables.index("## Table 6 (Supplementary).")
+          table6_end = tables.index("## Reproducibility and interpretation notes")
+          table_main = tables[tables.index("## Table 1."):table5_end].strip()
+          table6 = tables[table6_start:table6_end].strip()
+          # Remove the manuscript's abstract/keywords from the body; they are typeset
+          # in elsarticle frontmatter using separately generated abstract.tex.
+          abstract_start = prefix.index("## Abstract")
+          abstract_end = prefix.index("## Nomenclature and Abbreviations")
+          abstract_section = prefix[abstract_start:abstract_end]
+          abstract_text = abstract_section.split("\n\n", 1)[1].strip()
+          abstract_text = abstract_text.split("\n\n**Keywords:**", 1)[0].strip()
+          Path("latex/abstract.md").write_text(abstract_text, encoding="utf-8")
+          body_prefix = prefix[:abstract_start] + prefix[abstract_end:]
+          # Remove title and author metadata lines from the body.
+          body_prefix = body_prefix.split("\n", 1)[1]
+          lines = body_prefix.splitlines()
+          lines = [line for line in lines if not line.startswith("**Author:**") and not line.startswith("**Email:**") and not line.startswith("**Affiliation:**")]
+          body_prefix = "\n".join(lines)
+          # Put the five principal tables and the four accepted figures in the
+          # manuscript's Tables and Figures position; move Table 6 to Appendix A.
+          body = body_prefix.rstrip() + "\n\n" + table_main + "\n\n" + figure_block + "\n\n" + suffix.strip()
+          body += "\n\n\\appendix\n\n## Appendix A. Supplementary Operational Availability and Leakage Audit\n\n" + table6 + "\n"
+          body = body.replace("(figures/fig", "(../figures/fig")
+          Path("latex/manuscript_body.md").write_text(body, encoding="utf-8")
+          PY
+          pandoc abstract.md -f markdown -t latex -o latex/abstract.tex
+          pandoc latex/manuscript_body.md -f markdown+citations -t latex --natbib -o latex/manuscript_body.tex
+
+      - name: Validate source-level counts, citation keys, hashes, and Highlights
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          md = Path("docs/manuscript/manuscript_v1.md").read_text(encoding="utf-8")
+          bib = Path("docs/manuscript/references.bib").read_text(encoding="utf-8")
+          highlights = Path("docs/manuscript/latex/highlights.txt").read_text(encoding="utf-8").splitlines()
+          entries = re.findall(r'@\w+\s*\{\s*([^,]+),', bib)
+          if len(entries) != 31 or len(set(entries)) != 31:
+              raise SystemExit(f"Expected 31 unique BibTeX entries, found {len(entries)}")
+          cited = set()
+          for group in re.findall(r'\[@([^\]]+)\]', md):
+              cited.update(x.strip().split("/")[-1] for x in group.split(";"))
+          missing = sorted(cited - set(entries))
+          if missing:
+              raise SystemExit("Undefined citation keys: " + ", ".join(missing))
+          abstract = md.split("## Abstract",1)[1].split("## Nomenclature",1)[0]
+          abstract = abstract.split("\n\n",1)[1].split("\n\n**Keywords:**",1)[0]
+          words = re.findall(r"\b[\w’'-]+\b", abstract)
+          if len(words) > 200:
+              raise SystemExit(f"Abstract exceeds 200 words: {len(words)}")
+          keyword_line = re.search(r'\*\*Keywords:\*\*\s*(.+)', md).group(1)
+          keywords = [x.strip() for x in keyword_line.split(";")]
+          if len(keywords) > 7:
+              raise SystemExit(f"More than seven keywords: {len(keywords)}")
+          if len(highlights) != 5 or any(not x.strip() for x in highlights):
+              raise SystemExit("Highlights must contain exactly five non-empty lines")
+          if any(len(x) > 85 for x in highlights):
+              raise SystemExit("A Highlight exceeds 85 characters")
+          for digest in [
+              "68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782",
+              "613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d",
+              "8d02da583df2db21fc7c8c1846c40201a79ea525ce48a230d284e2f03109093",
+          ]:
+              if digest not in md:
+                  raise SystemExit("A locked provenance digest is missing: " + digest)
+          if "10.5281/zenodo.24693160" not in md or "10.5281/zenodo.24693159" not in md:
+              raise SystemExit("Zenodo version DOI or Concept DOI missing from manuscript")
+          print(f"PASS: {len(entries)}/31 BibTeX entries; abstract={len(words)} words; keywords={len(keywords)}; highlights=5 (max {max(map(len, highlights))} chars); provenance hashes present.")
+          PY
+
+      - name: Compile LaTeX and BibTeX (fail closed)
+        working-directory: docs/manuscript/latex
+        run: |
+          set -euo pipefail
+          pdflatex -halt-on-error -file-line-error -interaction=nonstopmode manuscript_ress.tex
+          bibtex manuscript_ress
+          pdflatex -halt-on-error -file-line-error -interaction=nonstopmode manuscript_ress.tex
+          pdflatex -halt-on-error -file-line-error -interaction=nonstopmode manuscript_ress.tex
+          if grep -Eiq '(^! |LaTeX Error:|Package .* Error:|Citation .* undefined|Reference .* undefined|There were undefined references|There were undefined citations)' manuscript_ress.log; then
+            echo "LaTeX errors or undefined citations/references detected"
+            exit 1
+          fi
+          if grep -Eiq '(^! |Error--|Warning--I didn.t find a database entry)' manuscript_ress.blg; then
+            echo "BibTeX error or missing database entry detected"
+            exit 1
+          fi
+          bib_count=$(grep -c '\\bibitem' manuscript_ress.bbl || true)
+          if [ "$bib_count" -ne 31 ]; then
+            echo "Expected 31 rendered bibliography entries, found $bib_count"
+            exit 1
+          fi
+          if grep -Eiq 'undefined' manuscript_ress.log; then
+            echo "Undefined LaTeX reference/citation token detected"
+            exit 1
+          fi
+          test -s manuscript_ress.pdf
+          echo "Rendered bibliography entries: $bib_count"
+
+      - name: Upload compiled manuscript PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: manuscript-ress-v1-pdf
+          path: docs/manuscript/latex/manuscript_ress.pdf
+          if-no-files-found: error
+          retention-days: 90
