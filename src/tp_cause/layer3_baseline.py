@@ -330,7 +330,7 @@ def _softmax(logits: Sequence[float]) -> list[float]:
 
 def _fit_logistic(x: Sequence[Sequence[float]], y: Sequence[int], n_features: int,
                   *, epochs: int = LOGISTIC_EPOCHS) -> list[list[float]]:
-    """Deterministic full-batch multinomial logistic SGD; Train-only inputs."""
+    """Deterministic full-batch multinomial logistic gradient descent; Train-only inputs."""
     weights = [[0.0] * (n_features + 1) for _ in range(8)]
     n = len(x)
     sparse_rows = [[(j, value) for j, value in enumerate(row) if value] for row in x]
@@ -398,7 +398,7 @@ def _validation_split(rows: Sequence[dict[str, Any]]) -> tuple[list[dict[str, An
     """Stable hash split independent of outcomes: 50/50 disjoint validation roles."""
     probability_cal, conformal_cal = [], []
     for row in rows:
-        digest = hashlib.sha256(("TP-Cause-L3-v1|" + row["key"]).encode("utf-8")).digest()
+        digest = hashlib.sha256((f"TP-Cause-L3-v1-seed-{SEED}|" + row["key"]).encode("utf-8")).digest()
         (probability_cal if digest[0] < 128 else conformal_cal).append(row)
     if not probability_cal or not conformal_cal:
         raise CalibrationError("stable Validation split produced an empty calibration role")
@@ -561,6 +561,7 @@ def run_baseline(input_dir: str | Path, class_map_path: str | Path | None = None
             "validation_conformal_calibration_n": len(conformal_cal),
             "probability_calibration_report_numbers": [r["key"] for r in probability_cal],
             "conformal_calibration_report_numbers": [r["key"] for r in conformal_cal],
+            "probability_calibrator": "temperature scaling; fixed candidate grid selected by NLL on the disjoint probability-calibration subset",
             "conformal_method": "global split conformal; nonconformity=1-p_true; finite-sample ceil((n+1)*(1-alpha)) quantile",
             "test_partitions_used_for_fit_calibration_or_quantiles": [],
             "partial_2026_pooled": False,
