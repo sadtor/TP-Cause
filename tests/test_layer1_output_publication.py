@@ -7,10 +7,10 @@ import json
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 from unittest import mock
 
-import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from tp_cause import io_guard
@@ -36,7 +36,7 @@ def load_helpers(script_path: Path, repository_root: Path):
         raise AssertionError(f"publication helpers missing from {script_path}")
     module = ast.Module(body=selected, type_ignores=[])
     namespace = {
-        "Path": Path, "pd": pd, "io": io, "json": json,
+        "Path": Path, "pd": SimpleNamespace(DataFrame=object), "io": io, "json": json,
         "io_guard": io_guard, "_REPOSITORY_ROOT": repository_root,
     }
     exec(compile(module, str(script_path), "exec"), namespace)
@@ -63,16 +63,15 @@ class TestLayer1OutputPublication(unittest.TestCase):
                 csv_path = self.output / (Path(relative).stem + ".csv")
                 json_path = self.output / (Path(relative).stem + ".json")
 
-                helpers["_write_csv_output"](
-                    pd.DataFrame({"field": ["alpha", "beta"], "value": [1, 2]}),
-                    csv_path, index=False,
-                )
+                class SyntheticFrame:
+                    def to_csv(self, buffer, **kwargs):
+                        buffer.write("field,value\\nalpha,1\\nbeta,2\\n")
+
+                helpers["_write_csv_output"](SyntheticFrame(), csv_path, index=False)
                 original_csv = csv_path.read_bytes()
                 self.assertIn(b"alpha,1", original_csv)
                 with self.assertRaises(io_guard.OutputExistsError):
-                    helpers["_write_csv_output"](
-                        pd.DataFrame({"field": ["changed"]}), csv_path, index=False,
-                    )
+                    helpers["_write_csv_output"](SyntheticFrame(), csv_path, index=False)
                 self.assertEqual(csv_path.read_bytes(), original_csv)
 
                 helpers["_write_json_output"]({"status": "complete"}, json_path)
