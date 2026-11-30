@@ -37,6 +37,7 @@ import csv
 import hashlib
 import io
 import json
+import os
 import math
 import platform
 import re
@@ -48,6 +49,50 @@ from pathlib import Path
 from typing import Callable, Union
 
 import pandas as pd
+
+# Load the shared protected I/O boundary when this legacy script is run directly.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from tp_cause import io_guard
+
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _write_csv_output(frame: pd.DataFrame, destination: Path, **kwargs) -> None:
+    """Serialize CSV in memory, then publish atomically without replacement."""
+    buffer = io.StringIO(newline="")
+    frame.to_csv(buffer, **kwargs)
+    io_guard.safe_write_output(
+        destination, buffer.getvalue().encode("utf-8"),
+        allowed_output_root=destination.parent,
+        repository_root=_REPOSITORY_ROOT,
+    )
+
+
+def _write_json_output(payload: dict, destination: Path) -> None:
+    """Publish a complete JSON document atomically without replacement."""
+    data = json.dumps(payload, indent=2).encode("utf-8")
+    io_guard.safe_write_output(
+        destination, data,
+        allowed_output_root=destination.parent,
+        repository_root=_REPOSITORY_ROOT,
+    )
+
+
+def _publish_self_test_report(report: dict, configured_path: str | None, label: str) -> Path:
+    """Publish self-test JSON externally using the same no-replace boundary."""
+    if configured_path is None:
+        report_dir, _ = io_guard.create_output_directory(
+            OUTPUT_ROOT / f"{label}_{RUN_ID}", repository_root=_REPOSITORY_ROOT
+        )
+        destination = report_dir / "test_report.json"
+    else:
+        destination = Path(configured_path).expanduser()
+        if not destination.is_absolute():
+            raise ValueError("--test-report must be an absolute path outside the repository")
+        if not destination.parent.is_dir():
+            raise ValueError("--test-report parent directory must already exist")
+    _write_json_output(report, destination)
+    return destination
 
 # ==============================================================================
 # CONFIG & SCHEMA CONTRACTS
@@ -151,7 +196,8 @@ CONFLICT_RESOLUTIONS_CSV = Path("layer1_conflict_resolutions.csv")
 GATE_ANOMALY_RESOLUTIONS_CSV = Path("layer1_gate_anomaly_resolutions.csv")
 NUMERIC_ANOMALY_RESOLUTIONS_CSV = Path("layer1_numeric_anomaly_resolutions.csv")
 RUN_ID = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-OUT_DIR = Path(f"tp_cause_layer1_unified_v4_9_{RUN_ID}")
+OUTPUT_ROOT = Path(os.environ.get("TP_CAUSE_OUTPUT_ROOT", str(Path.home() / "TP-Cause-Outputs"))).expanduser()
+OUT_DIR = OUTPUT_ROOT / f"tp_cause_layer1_unified_v4_9_{RUN_ID}"
 
 # ==============================================================================
 # CONTROLLED VOCABULARIES & COMPATIBILITY MATRICES
@@ -1535,18 +1581,19 @@ def run_stage5_audit(
     """
     Stage 5 DAG validation, Gate/Numeric engines, resolution matching, and 3-state lock readiness (v4.8).
     """
-    out_dir.mkdir(parents=True, exist_ok=True)
+    if not out_dir.is_dir():
+        raise RuntimeError("Stage 5 output directory must be pre-created by the protected run initializer")
     blocking_errors, dag_expected_value_warnings = validate_dag_semantics(
         dag_all, raw_set, df_norm, approved_value_domains=approved_value_domains
     )
 
     candidate_edges = dag_all[dag_all["edge_approval_status"] == "CANDIDATE_UNVERIFIED"].copy()
-    candidate_edges.to_csv(out_dir / "layer1_dag_candidate_edges.csv", index=False)
+    _write_csv_output(candidate_edges, out_dir / "layer1_dag_candidate_edges.csv", index=False)
 
     active_dag = dag_all[dag_all["edge_approval_status"] == "APPROVED_ACTIVE"].copy()
     hard_edges = active_dag[active_dag["relation_type_norm"] == "hard_gate"].copy()
     semantic_edges = active_dag[active_dag["relation_type_norm"] == "semantic_reference"].copy()
-    semantic_edges.to_csv(out_dir / "layer1_dag_semantic_references.csv", index=False)
+    _write_csv_output(semantic_edges, out_dir / "layer1_dag_semantic_references.csv", index=False)
 
     adj = defaultdict(list)
     parents_map = defaultdict(set)
@@ -1556,7 +1603,7 @@ def run_stage5_audit(
         parents_map[r["child"]].add(r["parent"])
     cyclic_sccs, self_loops, cycle_nodes, cycle_edges = extract_true_cycles(hard_nodes, adj, hard_edges)
     has_cycle = len(cyclic_sccs) > 0
-    cycle_edges.to_csv(out_dir / "layer1_dag_cycle_edges.csv", index=False)
+    _write_csv_output(cycle_edges, out_dir / "layer1_dag_cycle_edges.csv", index=False)
     if has_cycle:
         blocking_errors.append(f"Cycle detected in active hard_gate DAG (SCCs={cyclic_sccs}, self_loops={self_loops})")
 
@@ -1587,7 +1634,7 @@ def run_stage5_audit(
                     })
                 stack.extend(parents_map[anc])
     dep_review_df = pd.DataFrame(dep_review_rows)
-    dep_review_df.to_csv(out_dir / "layer1_dag_setA_dependency_review.csv", index=False)
+    _write_csv_output(dep_review_df, out_dir / "layer1_dag_setA_dependency_review.csv", index=False)
     high_leakage_risk_n = int((dep_review_df["risk_tier"] == "HIGH_LEAKAGE_RISK").sum()) if len(dep_review_df) else 0
 
     record_anomalies = []
@@ -1637,8 +1684,8 @@ def run_stage5_audit(
         })
 
     anom_df = pd.DataFrame(record_anomalies)
-    anom_df.to_csv(out_dir / "layer1_dag_record_gate_anomalies.csv", index=False)
-    pd.DataFrame(eligible_blank_summary).to_csv(out_dir / "layer1_dag_eligible_blank_summary.csv", index=False)
+    _write_csv_output(anom_df, out_dir / "layer1_dag_record_gate_anomalies.csv", index=False)
+    _write_csv_output(pd.DataFrame(eligible_blank_summary), out_dir / "layer1_dag_eligible_blank_summary.csv", index=False)
     unique_anom_reports_n = int(anom_df["report_number"].nunique()) if len(anom_df) and "report_number" in anom_df.columns else 0
 
     anomalies_by_gate = []
@@ -1658,7 +1705,7 @@ def run_stage5_audit(
     resolved_anom_keys, deferred_anom_keys, stale_gate_rows = set(), set(), []
     if gate_anom_res_present:
         resolved_anom_keys, deferred_anom_keys, stale_gate_rows = validate_gate_anomaly_resolutions(gate_anom_res_df, anom_df)
-    pd.DataFrame(stale_gate_rows).to_csv(out_dir / "layer1_gate_anomaly_stale_resolutions.csv", index=False)
+    _write_csv_output(pd.DataFrame(stale_gate_rows), out_dir / "layer1_gate_anomaly_stale_resolutions.csv", index=False)
     # Separate unresolved (no valid final or deferred resolution) vs deferred
     unresolved_anom_keys = observed_anom_keys - resolved_anom_keys - deferred_anom_keys
 
@@ -1680,11 +1727,11 @@ def run_stage5_audit(
                 "report_number": df_norm.at[idx, "REPORT_NUMBER"] if "REPORT_NUMBER" in df_norm.columns else "",
                 "incident_year": df_norm.at[idx, "IYEAR"] if "IYEAR" in df_norm.columns else "",
             })
-    pd.DataFrame(semantic_anomalies).to_csv(out_dir / "layer1_dag_semantic_rule_anomalies.csv", index=False)
+    _write_csv_output(pd.DataFrame(semantic_anomalies), out_dir / "layer1_dag_semantic_rule_anomalies.csv", index=False)
 
     # F-02 & F-04: Independent Part F numeric consistency validation + raw-evidence resolution matching
     numeric_anomalies = run_part_f_numeric_validation(df_raw_unmod, df_norm)
-    pd.DataFrame(numeric_anomalies).to_csv(out_dir / "layer1_numeric_validation_anomalies.csv", index=False)
+    _write_csv_output(pd.DataFrame(numeric_anomalies), out_dir / "layer1_numeric_validation_anomalies.csv", index=False)
 
     observed_num_keys_list = [
         (str(a["report_number"]).strip(), str(a["rule_group"]).strip(), str(a["anomaly_type"]).strip())
@@ -1711,7 +1758,7 @@ def run_stage5_audit(
         resolved_num_keys, deferred_num_keys, stale_num_rows = validate_numeric_anomaly_resolutions(
             numeric_anom_res_df, observed_num_map
         )
-    pd.DataFrame(stale_num_rows).to_csv(out_dir / "layer1_numeric_anomaly_stale_resolutions.csv", index=False)
+    _write_csv_output(pd.DataFrame(stale_num_rows), out_dir / "layer1_numeric_anomaly_stale_resolutions.csv", index=False)
     unresolved_num_keys = observed_num_keys - resolved_num_keys - deferred_num_keys
 
     # F-05: Methodological vs descriptive metadata diagnostics
@@ -1743,7 +1790,7 @@ def run_stage5_audit(
         axis=1,
     )
     unresolved = unified[unresolved_mask]
-    unresolved.to_csv(out_dir / "layer1_unresolved_items.csv", index=False)
+    _write_csv_output(unresolved, out_dir / "layer1_unresolved_items.csv", index=False)
 
     # Three-state lock readiness (F-01, F-03, F-04, F-05, F-06)
     technical_validation_passed = (
@@ -1835,7 +1882,7 @@ def run_stage5_audit(
         "human_review_complete": human_review_complete,
         "ready_for_layer1_lock": ready_for_layer1_lock,
     }
-    (out_dir / "layer1_merge_audit_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    _write_json_output(report, out_dir / "layer1_merge_audit_report.json")
     return report
 
 
@@ -1848,7 +1895,8 @@ def normalize_policy_era_shift_flag(policy_df: pd.DataFrame) -> pd.DataFrame:
 
 
 def main():
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    global OUT_DIR
+    OUT_DIR, _ = io_guard.create_output_directory(OUT_DIR, repository_root=Path(__file__).resolve().parents[1])
 
     # ==========================================================================
     # STAGE 1: Source Validation
@@ -1863,7 +1911,7 @@ def main():
     # STAGE 2: Strict Raw Structure Audit & Dual-Contract Schema Validation
     # ==========================================================================
     df_raw_unmod, df_norm, raw_header, named_cols, trailing_empty, row_len_anomalies, txt_sha256 = load_raw_dataframes_strict(RAW_SOURCE)
-    pd.DataFrame(row_len_anomalies).to_csv(OUT_DIR / "layer1_raw_row_length_anomalies.csv", index=False)
+    _write_csv_output(pd.DataFrame(row_len_anomalies), OUT_DIR / "layer1_raw_row_length_anomalies.csv", index=False)
 
     if row_len_anomalies:
         abort_report = {
@@ -1878,7 +1926,7 @@ def main():
             "human_review_complete": False,
             "ready_for_layer1_lock": False,
         }
-        (OUT_DIR / "layer1_merge_audit_report.json").write_text(json.dumps(abort_report, indent=2), encoding="utf-8")
+        _write_json_output(abort_report, OUT_DIR / "layer1_merge_abort_report.json")
         raise RuntimeError(f"RAW_STRUCTURE_INVALID: {len(row_len_anomalies)} row-length anomalies logged in {OUT_DIR}.")
 
     dup_raw = pd.Series(named_cols)[pd.Series(named_cols).duplicated()].tolist()
@@ -1969,8 +2017,8 @@ def main():
     audit_fields_set = set(all_audits["field"])
     audit_not_in_raw = sorted(audit_fields_set - raw_set)
     raw_not_in_audit = sorted(raw_set - audit_fields_set)
-    pd.DataFrame({"field": audit_not_in_raw}).to_csv(OUT_DIR / "layer1_audit_fields_not_in_raw.csv", index=False)
-    pd.DataFrame({"field": raw_not_in_audit}).to_csv(OUT_DIR / "layer1_raw_fields_not_in_audit.csv", index=False)
+    _write_csv_output(pd.DataFrame({"field": audit_not_in_raw}), OUT_DIR / "layer1_audit_fields_not_in_raw.csv", index=False)
+    _write_csv_output(pd.DataFrame({"field": raw_not_in_audit}), OUT_DIR / "layer1_raw_fields_not_in_audit.csv", index=False)
 
     # ==========================================================================
     # STAGE 3: Conflict Detection
@@ -2008,8 +2056,8 @@ def main():
                     "decision_status": r["decision_status"],
                 })
 
-    pd.DataFrame(conflict_rows).to_csv(OUT_DIR / "layer1_source_conflicts.csv", index=False)
-    pd.DataFrame(metadata_diff_rows).to_csv(OUT_DIR / "layer1_metadata_differences.csv", index=False)
+    _write_csv_output(pd.DataFrame(conflict_rows), OUT_DIR / "layer1_source_conflicts.csv", index=False)
+    _write_csv_output(pd.DataFrame(metadata_diff_rows), OUT_DIR / "layer1_metadata_differences.csv", index=False)
 
     # ==========================================================================
     # STAGE 4: Conflict Resolution Validation & Matrix Consolidation
@@ -2059,7 +2107,7 @@ def main():
         dag_gate_all=dag_gate_all,
         expected_col_count=621,
     )
-    unified.to_csv(OUT_DIR / "layer1_unified_feature_matrix_621.csv", index=False)
+    _write_csv_output(unified, OUT_DIR / "layer1_unified_feature_matrix_621.csv", index=False)
 
     # ==========================================================================
     # STAGE 5: DAG Validation, Active Gate Engine & Independent Numeric Layer
@@ -2118,7 +2166,7 @@ def main():
         "manifest_self_hash_note": "manifest.json is excluded from its own outputs map to avoid recursive self-hashing; hash it externally after completion.",
         "layer1_locked": False,
     }
-    (OUT_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    _write_json_output(manifest, OUT_DIR / "manifest.json")
     print(json.dumps(report, indent=2))
     if blocking_errors:
         raise RuntimeError(f"Blocking errors detected (reports saved to {OUT_DIR}): {blocking_errors}")
@@ -3085,10 +3133,11 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description="TP-Cause Layer 1 reconciliation v4.9")
     parser.add_argument("--self-test", action="store_true", help="Run all 134 unit & integration tests and exit")
-    parser.add_argument("--test-report", default="tp_cause_v4_9_unit_test_report.json")
+    parser.add_argument("--test-report", default=None, help="Optional absolute path outside the repository; default is an isolated report under TP_CAUSE_OUTPUT_ROOT")
     args = parser.parse_args()
     test_report = run_all_v4_9_unit_tests()
-    Path(args.test_report).write_text(json.dumps(test_report, indent=2), encoding="utf-8")
+    test_report_path = _publish_self_test_report(test_report, args.test_report, "tp_cause_v4_9_selftest")
+    print("SELF_TEST_REPORT:", test_report_path)
     print(json.dumps({k: v for k, v in test_report.items() if k != "results"}, indent=2))
     if test_report["failed"]:
         raise SystemExit(f"Validator unit tests failed: {test_report['failed']}")

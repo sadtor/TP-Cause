@@ -28,6 +28,7 @@ import csv
 import hashlib
 import io
 import json
+import os
 import platform
 import sys
 import zipfile
@@ -36,7 +37,30 @@ from pathlib import Path
 
 import pandas as pd
 
+# Load the shared protected I/O boundary when this legacy script is run directly.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from tp_cause import io_guard
+
+_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _write_csv_output(frame: pd.DataFrame, destination: Path, **kwargs) -> None:
+    """Serialize CSV in memory, then publish atomically without replacement."""
+    buffer = io.StringIO(newline="")
+    frame.to_csv(buffer, **kwargs)
+    io_guard.safe_write_output(destination, buffer.getvalue().encode("utf-8"),
+                               allowed_output_root=destination.parent,
+                               repository_root=_REPOSITORY_ROOT)
+
+
+def _write_json_output(payload: dict, destination: Path) -> None:
+    """Publish a complete JSON document atomically without replacement."""
+    io_guard.safe_write_output(destination, json.dumps(payload, indent=2).encode("utf-8"),
+                               allowed_output_root=destination.parent,
+                               repository_root=_REPOSITORY_ROOT)
+
 RAW_ZIP = Path("incident_gas_transmission_gathering_jan2010_present.zip")
+OUTPUT_ROOT = Path(os.environ.get("TP_CAUSE_OUTPUT_ROOT", str(Path.home() / "TP-Cause-Outputs"))).expanduser()
 EXPECTED_TXT_MEMBER = "incident_gas_transmission_gathering_jan2010_present.txt"
 EXPECTED_NAMED_COLS_N = 621
 
@@ -109,7 +133,7 @@ def load_raw_strict(zip_path: Path, expected_member: str = EXPECTED_TXT_MEMBER, 
 
 
 def audit_valve_gates(df_raw: pd.DataFrame, df_norm: pd.DataFrame, out_dir: Path, input_meta: dict) -> dict:
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir, _ = io_guard.create_output_directory(out_dir, repository_root=Path(__file__).resolve().parents[1])
     summary = {
         "n_records": len(df_norm),
         "valves": {},
@@ -137,7 +161,7 @@ def audit_valve_gates(df_raw: pd.DataFrame, df_norm: pd.DataFrame, out_dir: Path
             val_norm.replace("", "<BLANK>"),
             margins=True,
         )
-        ct.to_csv(out_dir / f"{side}_action_vs_valve_crosstab.csv")
+        _write_csv_output(ct, out_dir / f"{side}_action_vs_valve_crosstab.csv")
 
         # Out-of-gate record list (preserving raw & normalized values)
         for idx in df_norm.index[(~is_vc) & is_val_pop]:
@@ -202,10 +226,10 @@ def audit_valve_gates(df_raw: pd.DataFrame, df_norm: pd.DataFrame, out_dir: Path
             "out_of_gate_action_values": act_norm[(~is_vc) & is_val_pop].replace("", "<BLANK>").value_counts().to_dict(),
         }
 
-    pd.DataFrame(out_of_gate_rows).to_csv(out_dir / "valve_gate_out_of_gate_records.csv", index=False, quoting=csv.QUOTE_ALL)
-    pd.DataFrame(by_year_rows).sort_values(["side", "incident_year"]).to_csv(out_dir / "valve_gate_by_year.csv", index=False)
-    pd.DataFrame(by_rtype_rows).sort_values(["side", "report_type"]).to_csv(out_dir / "valve_gate_by_report_type.csv", index=False)
-    (out_dir / "valve_gate_audit_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    _write_csv_output(pd.DataFrame(out_of_gate_rows), out_dir / "valve_gate_out_of_gate_records.csv", index=False, quoting=csv.QUOTE_ALL)
+    _write_csv_output(pd.DataFrame(by_year_rows).sort_values(["side", "incident_year"]), out_dir / "valve_gate_by_year.csv", index=False)
+    _write_csv_output(pd.DataFrame(by_rtype_rows).sort_values(["side", "report_type"]), out_dir / "valve_gate_by_report_type.csv", index=False)
+    _write_json_output(summary, out_dir / "valve_gate_audit_summary.json")
 
     manifest = {
         "project": "TP-Cause",
@@ -219,13 +243,13 @@ def audit_valve_gates(df_raw: pd.DataFrame, df_norm: pd.DataFrame, out_dir: Path
         "input": input_meta,
         "outputs": sorted(p.name for p in out_dir.glob("*")),
     }
-    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    _write_json_output(manifest, out_dir / "manifest.json")
     return summary
 
 
 def main():
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    out_dir = Path(f"tp_cause_valve_gate_audit_{run_id}")
+    out_dir = OUTPUT_ROOT / f"tp_cause_valve_gate_audit_{run_id}"
     df_raw, df_norm, txt_sha256 = load_raw_strict(RAW_ZIP)
     input_meta = {
         "raw_zip": str(RAW_ZIP),

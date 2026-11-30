@@ -239,10 +239,33 @@ def write_zip_from_dict(zip_path: Path, files_dict: dict[str, bytes], raw_txt_sh
         "files": manifest_files,
     }
     files_dict["manifest.json"] = json.dumps(manifest, indent=2).encode("utf-8")
-    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for fname, content in sorted(files_dict.items()):
-            zf.writestr(fname, content)
-    print(f"[OK] Wrote {zip_path} ({len(files_dict)} files, sha256={sha256_file(zip_path)[:16]}...)")
+    import os
+    import tempfile
+
+    destination = zip_path.expanduser()
+    if not destination.is_absolute():
+        destination = destination.absolute()
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError(f"Refusing to overwrite existing ZIP output: {destination}")
+    if not destination.parent.is_dir():
+        raise FileNotFoundError(f"ZIP output parent directory does not exist: {destination.parent}")
+    fd, temporary_name = tempfile.mkstemp(prefix=".tp-cause-zip-", suffix=".tmp", dir=str(destination.parent))
+    os.close(fd)
+    temporary = Path(temporary_name)
+    try:
+        with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for fname, content in sorted(files_dict.items()):
+                zf.writestr(fname, content)
+        # Hard-link publication is atomic and refuses an existing destination.
+        os.link(temporary, destination)
+    except FileExistsError:
+        raise FileExistsError(f"Refusing to overwrite existing ZIP output: {destination}")
+    finally:
+        try:
+            temporary.unlink()
+        except FileNotFoundError:
+            pass
+    print(f"[OK] Wrote {destination} ({len(files_dict)} files, sha256={sha256_file(destination)[:16]}...)")
 
 
 def build_batch1(df: pd.DataFrame, named_cols: list[str], raw_txt_sha256: str):
