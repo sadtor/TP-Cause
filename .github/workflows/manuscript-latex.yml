@@ -150,10 +150,21 @@ jobs:
               if expected not in tables:
                   raise SystemExit(f"Table 1 prevalence-drift mismatch: {part}")
           raw = diag["raw_missingness_audit"]["raw_blank_totals_by_field"]
+          table2 = tables.split("## Table 2.", 1)[1].split("## Table 3.", 1)[0]
+          totals_line = next(line for line in table2.splitlines() if line.startswith("Field-level totals:"))
           for field, total in raw.items():
-              row = find_row(f"| {field} |")
-              if f"{total}" not in row:
-                  raise SystemExit(f"Table 2 raw-blank mismatch: {field}")
+              if f"`{field}` {total}" not in totals_line:
+                  raise SystemExit(f"Table 2 raw-blank total mismatch: {field}")
+              row = next(line for line in table2.splitlines() if line.startswith(f"| {field} |"))
+              for part in partitions:
+                  drift = diag["missingness_rate_drift"][part]
+                  token = f"{drift['raw_blank_counts'][field]} / {drift['raw_blank_rates'][field]*100:.1f}%"
+                  if token not in row:
+                      raise SystemExit(f"Table 2 count/rate mismatch: {part}/{field}")
+                  if part != "Train":
+                      delta = f"{drift['delta_vs_train'][field]*100:+.2f}"
+                      if delta not in row:
+                          raise SystemExit(f"Table 2 drift mismatch: {part}/{field}")
           model_labels = {
               "empirical_prior": "Empirical prior",
               "multinomial_logistic": "Unweighted multinomial logistic",
@@ -192,9 +203,13 @@ jobs:
                           ]
                           if any(token not in row for token in tokens):
                               raise SystemExit(f"Table 4 mismatch: {part}/{model}/{method}/{alpha}")
+          table5a = tables.split("### Table 5A.", 1)[1].split("### Table 5B.", 1)[0]
           for model, label in model_labels.items():
               temp = diag["models"][model]
-              row = find_row(f"| {label} |")
+              rows = [line for line in table5a.splitlines() if line.startswith(f"| {label} |")]
+              if len(rows) != 1:
+                  raise SystemExit(f"Table 5A row missing or duplicated: {model}")
+              row = rows[0]
               interval = temp["temperature_bootstrap_ci"]["bootstrap_95_ci"]
               if f"| {temp['temperature']:.2f} | [{interval[0]:.2f}, {interval[1]:.2f}] |" not in row:
                   raise SystemExit(f"Table 5A temperature mismatch: {model}")
