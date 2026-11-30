@@ -3277,12 +3277,15 @@ Layer 3 implementation commits, in order:
 9. `4d9f76a475582b0fab79efd72d7e88b31ad36a30` — output-destination protection test.
 10. `02edf571d13831b15b7763746d2df506f18c3a3e` — deterministic split tied to declared seed.
 11. `c089f091207fbca8ac7246ae5f162fa090f4bcfe` — canonical class-map identity enforcement.
+12. `0b4eef3a8f337f11ead873bddb08241e0a04b7f1` — initial Section 61 governance record.
+13. `53599edf59c402f9c109d024016cee238eec62f2` — Section 61 Markdown formatting correction.
+14. `5275e4be0e5756af065f92f4d003f8244af766b0` — class-map JSON type-check hardening.
 
 Final implementation blobs before this governance-index update:
 
 | File | Blob |
 |---|---|
-| `src/tp_cause/layer3_baseline.py` | `72aa33908f2e68feabea0ba4e57197ae4d407277` |
+| `src/tp_cause/layer3_baseline.py` | `d0755a1697ccd1770e513d9626a648e2f93079d7` |
 | `tests/test_layer3_baseline.py` | `3f0fb993e35202f06123df9a0ecee4bc9e7b15f8` |
 
 This Section 61 change is governance-only. It does not modify any Layer 2 source/test/configuration file or external MDM artifact. `main` remains `534177f7f52895523743399eea30b40f403ad426`; no merge is performed.
