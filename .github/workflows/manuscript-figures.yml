@@ -8,7 +8,7 @@ on:
       - ".github/workflows/manuscript-figures.yml"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   actions: read
 concurrency:
   group: tp-cause-manuscript-figures-${{ github.ref }}
@@ -69,3 +69,19 @@ jobs:
           path: docs/manuscript/figures/*.png
           if-no-files-found: error
           retention-days: 90
+
+      - name: Commit verified publication PNGs to the feature branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/manuscript/figures/*.png
+          if git diff --cached --quiet; then
+            echo "No figure changes to commit."
+          else
+            git commit -m "docs(manuscript): add verified 300-DPI publication figures"
+            git push "https://x-access-token:${GH_TOKEN}@github.com/sadtor/TP-Cause.git" "HEAD:${GITHUB_REF_NAME}"
+            echo "FIGURE_COMMIT_SHA=$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          fi
