@@ -35,7 +35,7 @@ Temporal stages used below:
 | CLASS_LOCATION_TYPE | Pre-event regulatory/asset classification (time-varying) | Pipeline class location is an operator compliance/engineering attribute that can exist before an event. | It can change with population/development and reassessment. Require the value effective on the incident date, not a later recalculation or current value. |
 | PRESSURE_RESTRICTION_IND | Pre-event operating/asset status; semantics and timing unverified | A restriction indicator may be held in operating-control records before notification. | The current evidence does not establish its exact operational definition, effective interval, or whether the PHMSA value is assigned after the event. Obtain source-field and system-history evidence before calling it available. |
 
-**Disposition:** the 13 fields remain the same approved experimental feature list. This audit does not certify that any field was actually present in the initial notification. The first seven rows with stable asset/location concepts are not automatically notification-available; the operational extraction proof remains an open evidence item.
+**Disposition:** the 13 fields remain the same approved experimental feature list. This audit does not certify that any field was actually present in the initial notification. Several fields have stable asset/location referents, but none is automatically notification-available; the operational extraction proof remains an open evidence item.
 
 ## 3. Missingness and categorical fallback behavior
 
