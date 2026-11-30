@@ -404,6 +404,82 @@ def read_verified_zip_member(path: str | os.PathLike[str], spec: ExpectedArtifac
     return data, record
 
 
+def create_output_directory(destination_path: str | os.PathLike[str], *,
+                            repository_root: str | os.PathLike[str]) -> tuple[Path, IOAuditRecord]:
+    """Create one new private output directory outside the repository.
+
+    Parent directories may be created, but every existing path component is
+    checked for symlinks. The final directory is created exclusively and is
+    never reused. This is intended for isolated script-run output folders.
+    """
+    try:
+        raw = Path(destination_path).expanduser()
+        repo_raw = Path(repository_root).expanduser()
+    except (TypeError, ValueError) as exc:
+        raise ConfigurationError("output or repository path is invalid") from exc
+    if not raw.is_absolute() or not repo_raw.is_absolute():
+        raise ConfigurationError("output and repository paths must be absolute")
+    try:
+        repo = repo_raw.resolve(strict=True)
+    except OSError as exc:
+        raise ConfigurationError("repository_root cannot be resolved") from exc
+    if not repo.is_dir():
+        raise ConfigurationError("repository_root must be a directory")
+    destination = Path(os.path.abspath(str(raw)))
+    if _inside(destination, repo):
+        raise ProtectedPathError("output directory must be outside the repository")
+    cursor = Path(destination.anchor)
+    for part in destination.parts[1:]:
+        cursor = cursor / part
+        try:
+            if stat.S_ISLNK(cursor.lstat().st_mode):
+                raise SymlinkPolicyError(f"symlink in output directory path: {cursor}")
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            raise PathResolutionError("cannot inspect output directory path") from exc
+    try:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        parent_resolved = destination.parent.resolve(strict=True)
+    except OSError as exc:
+        raise PathResolutionError("cannot create or resolve output parent directory") from exc
+    if not parent_resolved.is_dir():
+        raise PathResolutionError("output parent is not a directory")
+    if _inside(parent_resolved, repo):
+        raise ProtectedPathError("output parent resolves inside the repository")
+    # Re-check all components after parent creation, before exclusive mkdir.
+    cursor = Path(destination.anchor)
+    for part in destination.parts[1:-1]:
+        cursor = cursor / part
+        try:
+            if stat.S_ISLNK(cursor.lstat().st_mode):
+                raise SymlinkPolicyError(f"symlink in output directory path: {cursor}")
+        except FileNotFoundError:
+            raise PathResolutionError("output parent disappeared during creation")
+    try:
+        os.mkdir(destination, 0o700)
+    except FileExistsError as exc:
+        raise OutputExistsError("output directory already exists; reuse is prohibited") from exc
+    except OSError as exc:
+        raise PathResolutionError("exclusive output directory creation failed") from exc
+    try:
+        observed = destination.lstat()
+        if not stat.S_ISDIR(observed.st_mode) or stat.S_ISLNK(observed.st_mode):
+            raise FileTypeError("created output path is not a regular directory")
+        resolved = destination.resolve(strict=True)
+        if _inside(resolved, repo) or resolved != destination:
+            raise ProtectedPathError("created output directory resolves into a protected path")
+    except Exception:
+        try:
+            destination.rmdir()
+        except OSError:
+            pass
+        raise
+    record = _audit("create_output_directory", destination.name, destination, resolved,
+                    details={"permissions": "0700", "reuse": "prohibited"})
+    return resolved, record
+
+
 @_attach_failure_audit
 def safe_write_output(destination_path: str | os.PathLike[str], data: bytes, *,
                       allowed_output_root: str | os.PathLike[str],
