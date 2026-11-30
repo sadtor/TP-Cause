@@ -3304,3 +3304,126 @@ Final implementation blobs before this governance-index update:
 | `tests/test_layer3_baseline.py` | `85d23aa8abaef425ce436283864798d8de1726f9` |
 
 This Section 61 change is governance-only. It does not modify any Layer 2 source/test/configuration file or external MDM artifact. `main` remains `534177f7f52895523743399eea30b40f403ad426`; no merge is performed.
+
+
+## 62. Layer 3 Model Upgrade v1.1 — 13 READY Fields Only (2026-11-30)
+
+### 62.1 Owner authorization and preserved boundaries
+
+The Owner accepts the real-data Layer 3 Baseline v1.0 execution artifact layer3_baseline_v1.json and directly authorizes **Layer 3 Model Upgrade v1.1 (13 READY Fields Only)** on feat/layer2-mdm-builder-v1, with main unchanged at 534177f7f52895523743399eea30b40f403ad426 and no merge.
+
+The v1.0 baseline module, tests, and result artifact remain unchanged. Upgrade implementation is isolated in the new src/tp_cause/layer3_model_upgrade.py module and tests/test_layer3_model_upgrade.py. No Layer 2 module, validator, IO Guard, configuration, test, or materialized artifact is modified. The external $HOME/TP-Cause-MDM-Output/ tree remains read-only.
+
+### 62.2 Strict feature and temporal split lock
+
+The upgrade consumes the same approved Layer 2 artifacts and loader contract as Layer 3 Baseline v1.0. Predictors remain restricted to exactly these 13 READY fields and their explicit *_IS_BLANK indicators:
+
+- MOP_PSIG
+- PIR_RADIUS
+- OFF_WATER_DEPTH
+- WATER_DEPTH
+- ONSHORE_STATE_ABBREVIATION
+- OFFSHORE_STATE_ABBREVIATION
+- OFFSHORE_COUNTY_NAME
+- FEDERAL
+- LOCATION_TYPE
+- CROSSING
+- PIPE_FACILITY_TYPE
+- CLASS_LOCATION_TYPE
+- PRESSURE_RESTRICTION_IND
+
+Categorical values absent from the Train-fitted vocabulary use the existing __UNSEEN_OR_BLANK__ fallback; blankness remains represented by the explicit blank indicator. The WATER_DEPTH == "UNKNOWN" handling remains unchanged from v1.0: Train-median imputation, without an additional unknown indicator.
+
+No DESIGN_CANDIDATE, BLOCKED, CONDITIONAL, forbidden, post-event, validation-sidecar, audit, report/form metadata, or form-revision inference is admitted into predictors.
+
+The exact partition contract remains:
+
+| Partition | Rows | Role |
+|---|---:|---|
+| Train | 985 | Model fitting and all learned preprocessing |
+| Validation | 377 | Existing deterministic SHA-256 split |
+| Probability-calibration slice | 196 | Temperature scaling only |
+| Conformal-calibration slice | 181 | LAC and APS quantile estimation only |
+| Test_1 | 247 | Frozen evaluation only |
+| Test_2 | 374 | Frozen evaluation only |
+| Partial_2026 | 88 | Separate, unpooled evaluation only |
+
+The existing _validation_split() function and seed 42 are reused without changing the SHA-256 key or split rule. The upgrade fails closed unless the real-data allocation is exactly 196/181. Test_1, Test_2, and Partial_2026 are not used for fitting, model selection, temperature scaling, or conformal quantile estimation.
+
+### 62.3 Model arms
+
+Four model arms are evaluated:
+
+1. empirical_prior — unchanged v1.0 reference.
+2. multinomial_logistic — unchanged unweighted v1.0 SGD reference.
+3. class_balanced_multinomial_logistic — deterministic multinomial SGD using inverse Train class-frequency sample weights, normalized to mean weight one. The SGD objective, learning-rate schedule, L2 penalty, and 100 epochs otherwise follow the v1.0 logistic trainer. Its temperature is selected on the 196-row probability-calibration slice using the existing fixed-grid NLL procedure.
+4. nonlinear_tree_ensemble — deterministic pure-Python bagged CART ensemble. It uses 31 trees, maximum depth 5, minimum leaf size 12, square-root feature subsampling at each node, seeded bootstrap sampling (seed 42), inverse Train class-frequency weighting in split impurity and leaf probabilities, and no optional package dependency.
+
+The tree ensemble is implemented entirely with the Python standard library. No scikit-learn, NumPy, SciPy, or compiled wheel is required. Hyperparameters are fixed in this version; the 196-row probability-calibration slice selects temperature scaling, not an unrestricted hyperparameter search.
+
+The two original v1.0 arms remain reference arms and are not replaced or rewritten.
+
+### 62.4 LAC and APS conformal prediction
+
+Both conformal methods are calculated independently for every model:
+
+- **LAC:** nonconformity score 1 - p_true, preserving the v1.0 method.
+- **APS:** non-randomized cumulative sorted-probability nonconformity through the true class. Probabilities are sorted descending; exact ties are resolved by ascending locked class index. Prediction sets include the class that first reaches or crosses the calibrated cumulative-probability threshold.
+
+Both methods use the disjoint 181-row conformal-calibration slice and the finite-sample quantile ceil((n+1)*(1-alpha)) at alpha values 0.01, 0.05, and 0.10. Infinite quantiles are represented explicitly in the JSON summaries and yield full prediction sets.
+
+Each model/partition reports log loss, accuracy, balanced accuracy, macro-F1, per-class support/precision/recall/F1, confusion matrix, and for both LAC and APS: empirical coverage, mean set size, singleton rate, empty rate, and threshold metadata. Partial_2026 remains a separate evaluation partition. Temporal exchangeability limitations remain: later-period empirical coverage is not represented as a distribution-free guarantee under temporal shift.
+
+### 62.5 Output protection
+
+The upgrade CLI writes only to the new output:
+
+$HOME/TP-Cause-L3-Output/layer3_model_upgrade_v1.json
+
+write_upgrade_result() uses exclusive file creation and refuses to overwrite an existing destination. It also rejects any destination inside the immutable Layer 2 input directory. The v1.0 output layer3_baseline_v1.json is neither read as a modeling input nor overwritten.
+
+The combined Termux command below runs both Layer 3 test modules, executes the upgrade, and copies the new JSON to $HOME/storage/downloads/. It preserves unrelated untracked files by checking tracked changes only. It also refuses to overwrite an existing Downloads copy.
+
+**Single combined Termux command (run from the Termux shell):**
+
+################
+\`\`\`sh
+echo "###############" &&
+cd "$HOME/TP-Cause" &&
+test "$(git branch --show-current)" = "feat/layer2-mdm-builder-v1" &&
+git fetch origin &&
+{ git diff --quiet && git diff --cached --quiet || { printf 'STOP: tracked local changes detected; nothing merged\n' >&2; exit 1; }; } &&
+git merge --ff-only origin/feat/layer2-mdm-builder-v1 &&
+PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p 'test_layer3_*.py' -v &&
+PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 python3 -B -m tp_cause.layer3_model_upgrade \
+  --input-dir "$HOME/TP-Cause-MDM-Output/PHMSA_GTGG_2010_present_2071_v1" \
+  --output "$HOME/TP-Cause-L3-Output/layer3_model_upgrade_v1.json" &&
+mkdir -p "$HOME/storage/downloads" &&
+test ! -e "$HOME/storage/downloads/layer3_model_upgrade_v1.json" &&
+cp "$HOME/TP-Cause-L3-Output/layer3_model_upgrade_v1.json" \
+   "$HOME/storage/downloads/layer3_model_upgrade_v1.json" &&
+sha256sum "$HOME/TP-Cause-L3-Output/layer3_model_upgrade_v1.json" \
+          "$HOME/storage/downloads/layer3_model_upgrade_v1.json" >&2
+\`\`\`
+
+The command intentionally stops on any failed guard, test, model execution, existing Downloads destination, or copy operation. The echo marker is the first command. Existing untracked ZIP files are not staged, deleted, moved, or overwritten.
+
+### 62.6 Commit trail and final file identities
+
+Implementation and test commits:
+
+1. fccf4750fbe1244874527b09ef4a87b540e10066 — add the v1.1 upgrade module and initial targeted tests.
+2. cc38a87297c152ed2561c1b6d1683c82678a78d2 — strengthen APS and Validation split tests.
+3. f6efe52fa196201cbcfcb63b0c8d7bd34bad1ef2 — make synthetic Validation split test independent of real PHMSA report-number hash outcomes.
+4. 3c218ffd17a1c81dc2f0e59d31080b55eba268b0 — assert the categorical __UNSEEN_OR_BLANK__ fallback.
+
+Final implementation blobs:
+
+| File | Blob |
+|---|---|
+| src/tp_cause/layer3_model_upgrade.py | c211cd344a3e7e2858bba25703bd11fe0dcdeef8 |
+| tests/test_layer3_model_upgrade.py | c545b3d930a06839a603152bea6899a018f9580a |
+
+**Execution status:** GitHub source and commit state are recorded; Termux regression and real-data v1.1 execution remain **PENDING Owner execution**. No test PASS or v1.1 empirical performance result is claimed by this governance record.
+
+main remains 534177f7f52895523743399eea30b40f403ad426; no merge is performed. No Layer 2 file or external Layer 2 MDM artifact is changed.
