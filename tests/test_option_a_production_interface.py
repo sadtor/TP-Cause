@@ -15,7 +15,7 @@ from pathlib import Path
 from tp_cause import io_guard
 from tp_cause.mdm_builder import (
     MDMBuilderError, SchemaLockError, build_from_rows, build_from_archive,
-    build_option_a_from_rows, write_option_a_build, PRIMARY_SET_A,
+    build_option_a_from_rows, build_option_a_from_archive, write_option_a_build, PRIMARY_SET_A,
     PHMSA_SOURCE_PROFILE, EXPECTED_PARTITION_COUNTS, PARTITIONS,
     _parse_positional_source,
 )
@@ -39,6 +39,8 @@ def strict_identity():
         "member_name": PHMSA_SOURCE_PROFILE["member_name"],
         "member_size_bytes": PHMSA_SOURCE_PROFILE["member_size_bytes"],
         "member_sha256": PHMSA_SOURCE_PROFILE["member_sha256"],
+        "expected_kind": "zip",
+        "parsing_profile": {"delimiter": "\\t", "encoding": "cp1252", "quoting": "QUOTE_NONE"},
         "positional_header_contract": {
             "physical_header_positions": 623,
             "unique_nonblank_named_columns": 621,
@@ -110,6 +112,20 @@ class OptionABuildTests(unittest.TestCase):
         with self.assertRaises(SchemaLockError):
             build_option_a_from_rows(self.rows, source_columns=self.columns,
                 class_index_map=class_map(), source_identity=identity)
+
+    def test_locked_archive_limits_are_enforced_before_any_file_read(self):
+        spec = io_guard.ExpectedArtifactSpec(
+            artifact_name=PHMSA_SOURCE_PROFILE["artifact_name"],
+            expected_size_bytes=PHMSA_SOURCE_PROFILE["expected_size_bytes"],
+            expected_sha256=PHMSA_SOURCE_PROFILE["expected_sha256"],
+            expected_kind="zip", member_name=PHMSA_SOURCE_PROFILE["member_name"],
+            member_size_bytes=PHMSA_SOURCE_PROFILE["member_size_bytes"],
+            member_sha256=PHMSA_SOURCE_PROFILE["member_sha256"],
+            max_member_size_bytes=64 * 1024 * 1024, max_compression_ratio=26.0)
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaises(MDMBuilderError):
+                build_option_a_from_archive(str(Path(temp) / "must-not-be-opened.zip"),
+                    archive_spec=spec, repository_root=temp, class_index_map=class_map())
 
     def test_full_strict_synthetic_shape_and_eight_classes(self):
         result = self.build()
