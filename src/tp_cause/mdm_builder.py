@@ -10,6 +10,7 @@ import csv
 import hashlib
 import io
 import json
+from types import MappingProxyType
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable, Mapping, Sequence
@@ -692,6 +693,254 @@ def build_from_rows_with_validation_adapter(
         for row, context in zip(materialized_rows, row_contexts)
     )
     return MDMBuilderValidationIntegrationResult(base_result, adapter_results)
+
+
+def build_option_a_from_rows(
+    rows: Iterable[Mapping[str, object]], *, source_columns: Sequence[str],
+    class_index_map: Mapping[str, object], source_identity: Mapping[str, object],
+    strict_source_profile: bool = True,
+) -> MDMBuildResult:
+    """Dedicated strict 13-READY / 20-UNRESOLVED build; legacy APIs are untouched."""
+    from .primary_set_a_validators import (
+        OPTION_A_READY_FIELDS, OPTION_A_DESIGN_CANDIDATE_FIELDS,
+        OPTION_A_BLOCKED_FIELDS, export_option_a_ready_validators,
+    )
+    if strict_source_profile is not True:
+        raise MDMBuilderError("Option A requires strict_source_profile=True")
+    columns = tuple(source_columns)
+    if len(columns) != 621 or len(set(columns)) != 621:
+        raise SchemaLockError("Option A requires 621 unique named source columns")
+    _validate_feature_lock(columns)
+    if not (set(REQUIRED_METADATA) | set(PRIMARY_SET_A)).issubset(columns):
+        raise SchemaLockError("Option A source schema lacks required fields")
+    identity = dict(source_identity)
+    checks = {
+        "artifact_name": PHMSA_SOURCE_PROFILE["artifact_name"],
+        "archive_size_bytes": PHMSA_SOURCE_PROFILE["expected_size_bytes"],
+        "archive_sha256": PHMSA_SOURCE_PROFILE["expected_sha256"],
+        "member_name": PHMSA_SOURCE_PROFILE["member_name"],
+        "member_size_bytes": PHMSA_SOURCE_PROFILE["member_size_bytes"],
+        "member_sha256": PHMSA_SOURCE_PROFILE["member_sha256"],
+    }
+    for key, expected in checks.items():
+        if identity.get(key) != expected:
+            raise MDMBuilderError("Option A source identity mismatch: " + key)
+    header = identity.get("positional_header_contract")
+    if not isinstance(header, Mapping) or (
+        header.get("physical_header_positions") != 623
+        or header.get("unique_nonblank_named_columns") != 621
+        or header.get("unnamed_position_count") != 2
+        or header.get("unnamed_physical_indices") != [621, 622]
+        or header.get("row_width_physical_fields") != 623
+    ):
+        raise SchemaLockError("Option A requires exact 623/621/2 positional header contract")
+    validators = export_option_a_ready_validators()
+    if frozenset(validators) != OPTION_A_READY_FIELDS or len(validators) != 13:
+        raise MissingnessError("Option A validator export must contain exactly 13 READY fields")
+    class_lookup, class_bytes = validate_class_index_map(class_index_map)
+    if len(class_lookup) != 8:
+        raise TargetMappingError("Option A requires the exact eight-class canonical CAUSE map")
+    materialized = [dict(row) for row in rows]
+    if len(materialized) != 2071:
+        raise RowIntegrityError("Option A requires exactly 2,071 rows")
+    seen, partitions = set(), {name: 0 for name in PARTITIONS}
+    targets = {raw: 0 for raw in class_lookup}
+    miss = {field: {state: 0 for state in MISSINGNESS_STATES} for field in PRIMARY_SET_A}
+    primary, row_manifest, missing, sidecar = [], [], [], []
+    for number, row in enumerate(materialized, 1):
+        if set(row) != set(columns) or None in row or None in row.values():
+            raise RowIntegrityError("Option A row %d is ragged or differs from schema" % number)
+        key = row.get("REPORT_NUMBER")
+        if key is None or not str(key).strip() or str(key) in seen:
+            raise RowIntegrityError("Option A blank or duplicate REPORT_NUMBER at row %d" % number)
+        key = str(key)
+        seen.add(key)
+        year = row.get("IYEAR")
+        part = assign_partition(year)
+        partitions[part] += 1
+        target = row.get("CAUSE")
+        if not isinstance(target, str) or target not in class_lookup:
+            raise TargetMappingError("Option A blank or unmapped CAUSE at row %d" % number)
+        cid, cidx = class_lookup[target]
+        targets[target] += 1
+        raw_values = [row[field] for field in PRIMARY_SET_A]
+        for field in PRIMARY_SET_A:
+            value = row[field]
+            blank = value is None or (isinstance(value, str) and value.strip() == "")
+            if field in OPTION_A_READY_FIELDS:
+                state = classify_missingness(value, validator=validators[field])
+                miss[field][state] += 1
+                missing.append((key, field, "" if value is None else value, state))
+            elif blank:
+                miss[field]["ELIGIBLE_BUT_BLANK"] += 1
+                missing.append((key, field, "" if value is None else value, "ELIGIBLE_BUT_BLANK"))
+                sidecar.append((key, field, "" if value is None else value,
+                    "DESIGN_CANDIDATE" if field in OPTION_A_DESIGN_CANDIDATE_FIELDS else "BLOCKED",
+                    "", "MISSINGNESS_BOUNDARY", "OPTION_A_UNRESOLVED_V1",
+                    "READINESS_REGISTRY", "CONTEXT_NOT_INFERRED"))
+            elif field in OPTION_A_DESIGN_CANDIDATE_FIELDS:
+                sidecar.append((key, field, value, "DESIGN_CANDIDATE", "UNRESOLVED",
+                    "CANDIDATE_DOMAIN_OR_CONTEXT_UNRESOLVED", "OPTION_A_UNRESOLVED_V1",
+                    "VALIDATOR_REGISTRY_EVIDENCE", "CONTEXT_NOT_INFERRED"))
+            else:
+                sidecar.append((key, field, value, "BLOCKED", "UNRESOLVED", "FIELD_BLOCKED",
+                    "OPTION_A_UNRESOLVED_V1", "AUTHORITATIVE_SERIALIZATION_OR_MAPPING_REQUIRED",
+                    "CONTEXT_NOT_INFERRED"))
+        primary.append((key, year, part, target, cid, cidx, *raw_values))
+        row_manifest.append((key, year, part, target, cid, cidx, "PRIMARY_SET_A_RAW_AUDIT_ONLY"))
+    if partitions != EXPECTED_PARTITION_COUNTS:
+        raise RowIntegrityError("Option A partition counts differ from the locked five partitions")
+    if any(value == 0 for value in targets.values()) or len(targets) != 8:
+        raise TargetMappingError("Option A requires all eight canonical CAUSE classes")
+
+    target_headers = ["REPORT_NUMBER", "IYEAR", "PARTITION", "CAUSE_RAW", "CAUSE_ID", "CAUSE_INDEX"]
+    artifacts = {}
+    artifacts["mdm_primary_set_a.csv"] = _csv_bytes(target_headers + list(PRIMARY_SET_A), primary)
+    artifacts["mdm_row_manifest.csv"] = _csv_bytes(target_headers + ["FEATURE_VIEW"], row_manifest)
+    artifacts["mdm_missingness.csv"] = _csv_bytes(
+        ["REPORT_NUMBER", "SOURCE_FIELD", "RAW_VALUE", "MISSINGNESS_STATE"], missing)
+    artifacts["mdm_validation_sidecar.csv"] = _csv_bytes(
+        ["REPORT_NUMBER", "SOURCE_FIELD", "RAW_VALUE", "READINESS_STATE", "VALIDATION_OUTCOME",
+         "REASON_CODE", "RULE_ID_VERSION", "EVIDENCE_REFERENCE", "CONTEXT_REFERENCE"], sidecar)
+    readiness = {**{f: "READY_FOR_IMPLEMENTATION" for f in OPTION_A_READY_FIELDS},
+        **{f: "DESIGN_CANDIDATE" for f in OPTION_A_DESIGN_CANDIDATE_FIELDS},
+        **{f: "BLOCKED" for f in OPTION_A_BLOCKED_FIELDS}}
+    artifacts["mdm_feature_dictionary.csv"] = _csv_bytes(
+        ["feature", "feature_set", "temporal_class", "source_type", "gate_policy",
+         "missingness_states", "eligibility", "transformed_lineage"],
+        [(f, "Primary Set A v1.0", "PRE_EVENT", "SOURCE_TYPE_NOT_INFERRED",
+          "NO_PRIMARY_GATE_RULE_ASSUMED", "|".join(MISSINGNESS_STATES), readiness[f],
+          "identity_raw_value; audit-only; predictive use not authorized") for f in PRIMARY_SET_A])
+    exclusions = []
+    for field in columns:
+        if field in PRIMARY_SET_A: reason = "RAW_AUDIT_PRESERVED_NOT_AUTOMATICALLY_PREDICTIVE"
+        elif field in CONDITIONAL_SET_A: reason = "DEFERRED_CONDITIONAL_SET_A_E7_E8"
+        elif field == "CAUSE": reason = "TARGET_NOT_A_FEATURE"
+        elif field in ("REPORT_NUMBER", "IYEAR"): reason = "LINEAGE_OR_TEMPORAL_METADATA"
+        elif field.upper().startswith(("G", "J", "K", "I")): reason = "PREFIX_BASED_LEAKAGE_EXCLUSION"
+        else: reason = "NOT_SELECTED_BY_PRIMARY_SET_A"
+        exclusions.append((field, reason))
+    artifacts["mdm_exclusion_audit.csv"] = _csv_bytes(["source_field", "disposition"], exclusions)
+    gate = []
+    for field in CONDITIONAL_SET_A:
+        parent = "INTERNAL_INSPECTION_IND" if field in E7_CHILDREN else (
+            "OPERATION_COMPLICATIONS_IND" if field in E8_CHILDREN else "PARENT_FIELD")
+        gate.append((field, parent, "CONDITIONAL_SET_A", "NOT_EVALUATED_OPTION_A",
+                     "EXCLUDED_FROM_PRIMARY_BASELINE"))
+    artifacts["mdm_gate_audit.csv"] = _csv_bytes(
+        ["field", "candidate_parent", "set", "gate_status", "primary_disposition"], gate)
+    quality = {
+        "build_mode": "option_a_strict_13_ready_20_unresolved", "row_count": 2071,
+        "source_named_column_count": 621, "row_key": "REPORT_NUMBER", "row_key_unique": True,
+        "target_field": "CAUSE", "target_mapping_counts": targets, "partition_counts": partitions,
+        "missingness_counts": miss,
+        "option_a_readiness_counts": {"READY_FOR_IMPLEMENTATION": 13,
+            "DESIGN_CANDIDATE": 16, "BLOCKED": 4, "EXCLUDED": 0},
+        "validation_sidecar_rows": len(sidecar),
+        "validation_policy": "candidate nonblank UNRESOLVED; blocked nonblank UNRESOLVED/FIELD_BLOCKED; blanks ELIGIBLE_BUT_BLANK",
+        "form_revision": "NOT_INFERRED", "preprocessing_fit_performed": False,
+        "model_fit_performed": False,
+    }
+    artifacts["mdm_quality_report.json"] = _canonical_json(quality)
+    lineage = {f: {"source_fields": [f], "transform": "identity_raw_value",
+        "readiness": readiness[f], "predictive_eligibility": "NOT_AUTHORIZED"} for f in PRIMARY_SET_A}
+    artifacts["mdm_feature_lineage.json"] = _canonical_json(lineage)
+    hashes = {name: _sha256(data) for name, data in sorted(artifacts.items())}
+    manifest = {
+        "manifest_version": "1.1", "builder": "tp_cause.mdm_builder",
+        "build_scope": "OPTION_A_STRICT_INTERFACE; ROWS_API_DOES_NOT_VERIFY_ARCHIVE_BYTES",
+        "source_identity": identity,
+        "source_schema": {"named_column_count": 621, "ordered_columns_sha256": _sha256(_canonical_json(list(columns)))},
+        "locked_source_parsing_profile": dict(SOURCE_PARSE_PROFILE),
+        "phmsa_source_profile": {**PHMSA_SOURCE_PROFILE, "status": "CALLER_IDENTITY_ASSERTION; ARCHIVE_API_VERIFIES_BYTES"},
+        "positional_header_contract": dict(header),
+        "feature_sets": {"Primary_Set_A_raw_audit": list(PRIMARY_SET_A),
+            "Option_A_READY": sorted(OPTION_A_READY_FIELDS),
+            "DESIGN_CANDIDATE_unresolved": sorted(OPTION_A_DESIGN_CANDIDATE_FIELDS),
+            "BLOCKED_unresolved": sorted(OPTION_A_BLOCKED_FIELDS)},
+        "target": {"field": "CAUSE", "mapping_version": class_index_map["mapping_version"],
+            "class_index_map_sha256": _sha256(class_bytes)},
+        "temporal_partitions": {k: {"start_year": v[0], "end_year": v[1]} for k, v in PARTITIONS.items()},
+        "missingness_states": list(MISSINGNESS_STATES), "artifact_sha256": hashes,
+        "io_policy": "IO Guard v1.1; external output; no overwrite; manifest last",
+        "limitations": ["All 33 fields are raw audit data, not an authorized predictive projection.",
+            "No form revision inference, preprocessing, model fitting, CV, calibration, conformal, SHAP, or training."]
+    }
+    artifacts["mdm_schema_manifest.json"] = _canonical_json(manifest)
+    final_hashes = {name: _sha256(data) for name, data in sorted(artifacts.items())}
+    return MDMBuildResult(MappingProxyType(artifacts), 2071, 621,
+        MappingProxyType(dict(partitions)), MappingProxyType(final_hashes), MappingProxyType(identity))
+
+
+def build_option_a_from_archive(archive_path: str, *, archive_spec: io_guard.ExpectedArtifactSpec,
+    repository_root: str, class_index_map: Mapping[str, object]) -> MDMBuildResult:
+    """Verify exact PHMSA ZIP/member via IO Guard v1.1 and invoke strict Option A."""
+    expected = PHMSA_SOURCE_PROFILE
+    observed = (archive_spec.artifact_name, archive_spec.expected_size_bytes, archive_spec.expected_sha256,
+        archive_spec.member_name, archive_spec.member_size_bytes, archive_spec.member_sha256)
+    locked = (expected["artifact_name"], expected["expected_size_bytes"], expected["expected_sha256"],
+        expected["member_name"], expected["member_size_bytes"], expected["member_sha256"])
+    if observed != locked or archive_spec.expected_kind != "zip":
+        raise MDMBuilderError("Option A archive spec differs from PHMSA_SOURCE_PROFILE")
+    member, audit = io_guard.read_verified_zip_member(
+        archive_path, archive_spec, repository_root=repository_root)
+    try: text = member.decode(SOURCE_PARSE_PROFILE["encoding"])
+    except UnicodeDecodeError as exc: raise SchemaLockError("Option A member is not cp1252-decodable") from exc
+    columns, rows, header = _parse_positional_source(text)
+    identity = {
+        "artifact_name": archive_spec.artifact_name, "archive_size_bytes": archive_spec.expected_size_bytes,
+        "archive_sha256": archive_spec.expected_sha256, "member_name": archive_spec.member_name,
+        "member_size_bytes": archive_spec.member_size_bytes, "member_sha256": archive_spec.member_sha256,
+        "positional_header_contract": header, "parsing_profile": dict(SOURCE_PARSE_PROFILE),
+        "verification": "IO Guard v1.1 read_verified_zip_member",
+        "verification_audit": {"operation": audit.operation, "status": audit.status,
+            "observed_member_size_bytes": audit.observed_size_bytes,
+            "observed_member_sha256": audit.observed_sha256, "timestamp_utc": audit.timestamp_utc,
+            "details": dict(audit.details)}}
+    return build_option_a_from_rows(rows, source_columns=columns, class_index_map=class_index_map,
+        source_identity=identity, strict_source_profile=True)
+
+
+def write_option_a_build(result: MDMBuildResult, *, output_root: str,
+    repository_root: str) -> Mapping[str, io_guard.IOAuditRecord]:
+    """IO Guard-only publication; manifest is the final completion marker."""
+    from pathlib import Path
+    root_raw = Path(output_root).expanduser()
+    if not root_raw.is_absolute() or root_raw.is_symlink():
+        raise OutputError("Option A output root must be absolute and non-symlinked")
+    try:
+        root = root_raw.resolve(strict=True)
+        repo = Path(repository_root).expanduser().resolve(strict=True)
+    except OSError as exc: raise OutputError("Option A roots cannot be resolved") from exc
+    if not root.is_dir() or root == repo or repo in root.parents or root in repo.parents:
+        raise OutputError("Option A output root must be external to repository")
+    if any(root.iterdir()): raise OutputError("Option A output root must be empty and never reused")
+    artifacts = dict(result.artifacts)
+    manifest_name = "mdm_schema_manifest.json"
+    if manifest_name not in artifacts: raise OutputError("Option A manifest is missing")
+    records = {}
+    for name, payload in artifacts.items():
+        if name != manifest_name:
+            records[name] = io_guard.safe_write_output(str(root / name), payload,
+                allowed_output_root=str(root), repository_root=str(repo))
+    audit_bytes = _canonical_json({"audit_version": "1.0",
+        "note": "Records prior artifact writes; self-publication is not self-recorded.",
+        "records": {name: {"operation": rec.operation, "status": rec.status,
+            "observed_size_bytes": rec.observed_size_bytes, "observed_sha256": rec.observed_sha256,
+            "timestamp_utc": rec.timestamp_utc, "details": dict(rec.details)}
+            for name, rec in records.items()}})
+    records["mdm_io_audit.json"] = io_guard.safe_write_output(str(root / "mdm_io_audit.json"),
+        audit_bytes, allowed_output_root=str(root), repository_root=str(repo))
+    manifest = json.loads(artifacts[manifest_name].decode("utf-8"))
+    manifest["artifact_sha256"] = {name: _sha256(data) for name, data in artifacts.items()
+        if name != manifest_name}
+    manifest["artifact_sha256"]["mdm_io_audit.json"] = _sha256(audit_bytes)
+    manifest["publication_order"] = list(records) + [manifest_name]
+    manifest["manifest_last_completion_marker"] = True
+    records[manifest_name] = io_guard.safe_write_output(str(root / manifest_name),
+        _canonical_json(manifest), allowed_output_root=str(root), repository_root=str(repo))
+    return MappingProxyType(dict(records))
+
 
 def build_from_archive(
     archive_path: str,
