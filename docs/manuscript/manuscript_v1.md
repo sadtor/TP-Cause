@@ -18,15 +18,17 @@
 
 ## 1. Introduction
 
-Natural-gas transmission and gathering incidents arise from heterogeneous failure mechanisms and operating contexts. Reliable categorization of incident cause is relevant to safety analysis, integrity management, and retrospective learning. Yet a predictive model evaluated on randomly partitioned historical records can overstate likely performance when the data-generating process changes over time. Changes in cause prevalence, reporting practices, field completeness, and the operational availability of predictors can undermine temporal transportability.
+Natural-gas transmission and gathering pipelines are safety-critical lifeline assets. Incident-cause information is used retrospectively to understand threats, support pipeline integrity management (PIM), prioritize threat assessment and inspection, and inform regulatory safety oversight. PHMSA incident studies have examined causal factors, consequences, failure likelihood, and machine-learning classification using historical pipeline records [@manan2021failure; @xiao2023factors; @xiao2024dynamic; @xiao2024corroded; @xiao2025predictive]. Recent work includes supervised cause classification from PHMSA records and ensemble prediction of transmission-pipeline failure causes, while other studies focus on time-varying risk estimation and risk-informed integrity planning. These studies establish the engineering relevance of incident data, but their estimands and evaluation designs differ: cause classification, failure-risk estimation, and consequence analysis are not interchangeable tasks.
 
-A second difficulty is the tension between aggregate classification performance and minority-class recognition. In an imbalanced multi-class problem, a model can achieve apparently reasonable accuracy while performing poorly on less frequent classes. Class weighting may improve balanced accuracy or macro-averaged F1 while worsening probability quality and overall accuracy. Subsequent prior correction can partially restore aggregate accuracy, but it does not necessarily restore minority-class discrimination or improve log-loss. These effects should be evaluated jointly rather than reduced to a single preferred metric.
+For PHMSA-based machine learning, a reported holdout accuracy is not by itself evidence of temporal transportability. For example, a prior natural-gas pipeline classification study used PHMSA incidents and a holdout evaluation, while subsequent transmission-pipeline studies have applied ensemble learning, interpolation, and other predictive approaches [@manan2021failure; @xiao2025predictive]. The published descriptions of these studies do not establish the same locked chronological train/validation/test protocol used here, nor do they jointly report leakage-boundary auditing, calibration uncertainty, and conformal set efficiency on later time periods. This is a limitation of the evidence documented in those studies, not a claim that their implementations necessarily contain leakage. Temporal dependence and concept drift are well-established concerns in non-stationary learning, and dataset shift can arise through changes in covariates, class priors, or the conditional relationship between predictors and outcomes [@gama2014drift; @webb2016drift; @moreno2012shift]. Label-shift methods, including black-box shift estimation, rely on assumptions that must be distinguished from simple reweighting of a class-balanced classifier [@lipton2018labelshift].
 
-A third difficulty concerns the distinction between calibrated probabilities and prediction sets. Temperature scaling can alter probability calibration, but its fitted value may be unstable when estimated from a finite calibration subset. Conformal prediction provides a framework for constructing sets with a target marginal coverage under exchangeability assumptions. Temporal evaluation may violate those assumptions. Moreover, high empirical coverage is not sufficient evidence of practical utility when prediction sets contain most or all possible classes.
+A second methodological issue is the interaction between class imbalance and probability quality. Inverse-frequency weighting can change the decision boundary and improve minority-sensitive metrics, but the resulting scores need not retain the natural training prevalence as their implicit prior. Prior-probability adjustment is a separate operation, and its direction and assumptions matter [@he2009imbalance; @buda2018imbalance; @cui2019classbalanced; @saerens2002prior; @menon2021logit]. A defensible reliability audit therefore compares accuracy with balanced accuracy, macro-F1, proper probability scores, and calibration diagnostics rather than selecting a model from accuracy alone. Log-loss and the Brier score are proper scoring rules, but neither should be mistaken for a pure calibration statistic; reliability, discrimination/resolution, and sharpness are related but distinct properties [@gneiting2007proper; @gneiting2007sharpness; @brocker2009decomposition]. Temperature scaling is a widely used post-hoc method, while calibration evaluation itself depends on the calibration notion, sample size, and binning design [@guo2017calibration; @silvafilho2023calibration; @huang2020calibration].
 
-Finally, retrospective incident reports are not equivalent to a timestamped initial-notification data feed. A field may describe a pre-existing asset or geographic attribute but still be populated, revised, or validated only after an incident. A model intended to assist at initial notification must use information demonstrably available at that time. This distinction is essential to avoid a temporal availability form of information leakage.
+A third issue is whether uncertainty sets are both statistically defensible and useful to engineers. Split conformal prediction provides finite-sample marginal coverage under exchangeability, but marginal coverage does not guarantee class-conditional protection, and exact distribution-free conditional coverage is generally impossible without additional structure [@shafer2008conformal; @sadinle2019leastambiguous; @barber2021conditional; @fontana2023conformal; @angelopoulos2023conformal]. Adaptive prediction sets and class-conditional approaches address aspects of efficiency or subgroup protection, while non-exchangeability and temporal shift require separate analysis rather than automatic transfer of the standard guarantee [@vovk2019predictive; @ding2023classconditional; @gibbs2025conditional]. In a pipeline safety context, a set containing six to eight of the eight PHMSA cause categories may be statistically inclusive but offer little practical discrimination for incident screening or threat-specific follow-up.
 
-This study takes a deliberately limited position. It is an empirical audit of temporal generalization, class-imbalance/prior-correction trade-offs, calibration uncertainty, missingness drift, and conformal prediction-set limits in PHMSA GTGG incident data. It does not claim that the resulting model is ready for operational use. The contribution is the joint, temporally ordered examination of these failure modes using a locked feature view and a reproducible diagnostics artifact.
+Missingness is another temporal signal, not merely a preprocessing nuisance. A changing pattern of blank asset, location, or operating fields can reflect changes in reporting completeness, extraction, or the composition of incidents; it may also alter the information available to a model even when the nominal feature list is unchanged. The distinction between covariate drift, prior shift, concept drift, and missingness shift is therefore important when interpreting a temporal audit [@moreno2012shift; @gama2014drift; @webb2016drift; @zhou2023missingness]. In addition, later report completeness must not be conflated with the information available to an operator at initial notification.
+
+This study addresses these issues through a retrospective, temporally ordered audit of eight-category PHMSA Gas Transmission & Gathering (GTGG) CAUSE classification. Its contribution is not a new operational classifier or a claim of superior failure prediction. It is the joint empirical evaluation of (i) class-prevalence and raw-field-missingness drift, (ii) the trade-off between unweighted and class-balanced learning and the exact prior correction implemented in the locked code, (iii) finite-sample temperature and calibration uncertainty, and (iv) LAC/APS conformal coverage together with class-conditional coverage and set size. The analysis uses a frozen feature view, strict temporal partitions, and immutable computational provenance. It does not certify any feature as available at initial notification and does not authorize deployment.
 
 The study addresses four questions:
 
@@ -34,7 +36,6 @@ The study addresses four questions:
 2. How do unweighted, class-balanced, and prior-corrected model arms trade aggregate accuracy against minority-class discrimination and probability loss?
 3. How sensitive are fitted temperatures and conformal outcomes to finite Validation calibration samples and alternative deterministic splits?
 4. Do LAC and APS achieve useful coverage–efficiency behavior on later temporal partitions, including a preliminary 2026 slice?
-
 ## 2. Data, Provenance, and Operational Availability Boundary
 
 ### 2.1 PHMSA GTGG incident records
@@ -101,6 +102,17 @@ Five model arms are evaluated under a common Train-only feature representation:
 
 The purpose is not to identify a universal winner. The arms represent competing approaches to class imbalance and probability estimation. They are compared on accuracy, balanced accuracy, macro-F1, log-loss, multiclass Brier score, and top-label expected calibration error (ECE). Results and 500-replicate bootstrap 95% confidence intervals are given in Table 3 and Figure 2.
 
+In the class-balanced logistic arm, the training loss uses the inverse-frequency sample weight \(w_c=n_{\mathrm{Train}}/(8n_c)=1/(8\pi_c)\), where \(n_c\) is the Train count for class \(c\), \(n_{\mathrm{Train}}=985\), and \(\pi_c=n_c/n_{\mathrm{Train}}\). The subsequent code-level prior correction is applied to the balanced model's probability vector \(\mathbf{p}^{\mathrm{bal}}(x)\) before temperature scaling:
+\[
+p^{\mathrm{pc}}_c(x)
+=\frac{p^{\mathrm{bal}}_c(x)/w_c}
+{\sum_{j=1}^{8}p^{\mathrm{bal}}_j(x)/w_j}
+=\frac{p^{\mathrm{bal}}_c(x)\,\pi_c}
+{\sum_{j=1}^{8}p^{\mathrm{bal}}_j(x)\,\pi_j}
+=\operatorname{softmax}_c\!\left(\log p^{\mathrm{bal}}(x)+\log\boldsymbol{\pi}\right).
+\]
+This is the exact implementation in _prior_correct, with normalization after division by the class weights. It multiplies by the empirical Train class prevalence; it does **not** estimate a new test-period prior, use unlabeled target data, or implement the iterative EM correction of Saerens et al. or black-box shift estimation of Lipton et al. [@saerens2002prior; @lipton2018labelshift]. The term “prior-corrected” in this manuscript refers only to this locked computational arm.
+
 ### 3.2 Probability calibration
 
 Temperature scaling is fitted using only the 196-record probability-calibration portion of Validation. The deterministic candidate grid is:
@@ -109,9 +121,57 @@ Temperature scaling is fitted using only the 196-record probability-calibration 
 
 The fitted temperature and percentile bootstrap 95% interval are reported for each model arm. The interval quantifies row-resampling instability on the fixed finite candidate grid; it is not a continuous-parameter confidence interval. Boundary-hit diagnostics are retained. Reliability diagrams use ten top-label confidence bins, displaying bin counts, mean confidence, and empirical accuracy. ECE is reported as a point estimate only: the Owner-accepted computational diagnostics artifact contains no bootstrap ECE confidence interval, and none is imputed. Table 5 and Figure 3 summarize calibration.
 
+For each probability vector \(\mathbf{p}_i\), the implementation first forms \(z_{ic}=\log(\max(10^{-15},p_{ic}))\), then applies \(p_{ic}(T)=\operatorname{softmax}_c(z_i/T)\). The selected temperature is the grid minimizer of negative log-likelihood on the disjoint probability-calibration subset:
+\[
+\widehat T
+=\underset{T\in\mathcal{T}}{\arg\min}\;
+\left[-\frac{1}{196}\sum_{i=1}^{196}
+\log p_{i,y_i}(T)\right],
+\]
+where \(\mathcal{T}\) is the exact 22-value grid listed above, from 0.10 to 4.00. This is a finite-grid search, not continuous optimization; ties are resolved by the first grid value encountered under the implementation's strict improvement tolerance.
+
+For \(n\) evaluation records and eight classes, the reported multiclass Brier score is
+\[
+\operatorname{BS}=\frac{1}{n}\sum_{i=1}^{n}\sum_{c=1}^{8}
+\left(p_{ic}-\mathbb{1}\{y_i=c\}\right)^2.
+\]
+The top-label ECE uses \(B=10\) equal-width confidence bins. Let \(\hat c_i=\arg\max_c p_{ic}\), \(s_i=p_{i\hat c_i}\), and \(a_i=\mathbb{1}\{\hat c_i=y_i\}\); assign each record to \(b_i=\min(9,\lfloor 10s_i\rfloor)\). For bin \(b\), let \(I_b=\{i:b_i=b\}\), \(\bar s_b=|I_b|^{-1}\sum_{i\in I_b}s_i\), and \(\bar a_b=|I_b|^{-1}\sum_{i\in I_b}a_i\). Then
+\[
+\operatorname{ECE}_{\mathrm{top}}=
+\sum_{b:|I_b|>0}\frac{|I_b|}{n}
+\left|\bar a_b-\bar s_b\right|.
+\]
+This is a top-label, fixed-bin estimate, not a classwise or full-vector calibration metric. ECE remains a point estimate only: no ECE bootstrap interval is present in the diagnostics artifact.
+
 ### 3.3 Conformal prediction
 
 Conformal quantiles are estimated from the disjoint 181-record conformal-calibration subset. The two evaluated nonconformity constructions are least ambiguous class (LAC) and adaptive prediction set (APS), at nominal miscoverage levels α=0.01, 0.05, and 0.10. Test summaries include empirical marginal coverage, mean and median set size, singleton and empty-set rates, and class-conditional coverage by CAUSE category. Table 4 reports detailed results; Figure 4 displays coverage–efficiency.
+
+Let \(\tilde p_{ic}\) denote the temperature-scaled probability for calibration record \(i\). The LAC nonconformity score is
+\[
+s_i^{\mathrm{LAC}}=1-\tilde p_{i,y_i},
+\qquad
+\Gamma_{\mathrm{LAC}}(x)=
+\{c:1-\tilde p_c(x)\leq\widehat q_{1-\alpha}\}.
+\]
+For APS, classes are ordered by descending probability, with exact ties resolved by ascending locked class index. If \(r_i(y_i)\) is the position of the true class in this order, the deterministic APS score is the cumulative probability through the true class:
+\[
+s_i^{\mathrm{APS}}=
+\sum_{j=1}^{r_i(y_i)}\tilde p_{i,(j)}.
+\]
+The APS prediction set includes the highest-ranked classes up to and including the class that first makes the cumulative sum reach the threshold \(\widehat q_{1-\alpha}\); it is non-randomized.
+
+For either score, with sorted conformal-calibration scores \(s_{(1)}\leq\cdots\leq s_{(181)}\), the implementation uses
+\[
+k=\left\lceil(n_{\mathrm{cal}}+1)(1-\alpha)\right\rceil,
+\qquad
+\widehat q_{1-\alpha}=
+\begin{cases}
+s_{(k)},& k\leq n_{\mathrm{cal}},\\
++\infty,& k>n_{\mathrm{cal}}.
+\end{cases}
+\]
+Here \(n_{\mathrm{cal}}=181\). In particular, at \(\alpha=0.01\), \(k=\lceil182\times0.99\rceil=\lceil180.18\rceil=181\), so the threshold is the maximum of all 181 calibration scores. At \(\alpha=0.05\), \(k=173\); at \(\alpha=0.10\), \(k=164\). The finite-sample marginal coverage statement is conditional on exchangeability of calibration and future examples. The temporally separated test partitions are not assumed exchangeable with Validation, so these nominal levels are not asserted as temporal guarantees.
 
 At α=0.01, the finite-sample quantile is based on order statistic k=181 of 181 calibration scores, the maximum observed calibration score. Its nominal tail resolution is 1/(181+1), approximately 0.00549. The quantile is finite but sensitive to individual calibration observations. The standard conformal coverage interpretation relies on exchangeability; it is not a guarantee under the temporal distribution changes observed here.
 
@@ -126,6 +186,17 @@ Top-label ECE confidence intervals are unavailable in the Owner-accepted computa
 ### 4.1 Temporal prevalence and missingness drift
 
 CAUSE prevalence is not stationary across the temporal partitions. Relative to Train, Test_1 has total-variation distance 0.1679 and Jensen–Shannon divergence 0.0246 bits; Test_2 has 0.0794 and 0.0073 bits; Partial_2026 has 0.1767 and 0.0510 bits. Validation has 0.1166 and 0.0142 bits. The largest observed distance among evaluation slices is in Partial_2026, but this slice is preliminary and unpooled. Class-level composition is provided in Table 1.
+
+For two eight-class empirical prevalence vectors, \(\mathbf{p}^{(\mathrm{Train})}\) and \(\mathbf{p}^{(t)}\), the diagnostics calculate total-variation distance and base-2 Jensen–Shannon divergence as
+\[
+\operatorname{TVD}(\mathbf{p},\mathbf{q})=\frac{1}{2}\sum_{c=1}^{8}|p_c-q_c|,
+\qquad
+\operatorname{JSD}_2(\mathbf{p},\mathbf{q})
+=\frac{1}{2}D_{\mathrm{KL},2}(\mathbf{p}\|\mathbf{m})
++\frac{1}{2}D_{\mathrm{KL},2}(\mathbf{q}\|\mathbf{m}),
+\]
+where \(\mathbf{m}=(\mathbf{p}+\mathbf{q})/2\) and
+\(D_{\mathrm{KL},2}(\mathbf{p}\|\mathbf{m})=\sum_{c:p_c>0}p_c\log_2(p_c/m_c)\), with zero-probability terms defined as zero. Thus JSD is expressed in bits. For each READY field \(j\), the raw missingness drift is the partition-specific blank-rate difference \(\Delta_j^{(t)}=r_j^{(t)}-r_j^{(\mathrm{Train})}\); the reported maximum absolute drift is \(\max_j|\Delta_j^{(t)}|\).
 
 Raw feature missingness also changes. Across the 13 READY fields, nine have non-zero raw blanks and together account for 8,885 field-level blank cells. Maximum absolute missingness-rate drift versus Train is 10.21 percentage points in Validation, 7.44 in Test_1, 8.82 in Test_2, and 13.77 in Partial_2026. These field-level patterns describe the retrospective MDM extract; they are not a notification-time availability assessment. Field-specific rates and signed changes are in Table 2; Figure 1 presents both forms of drift.
 
@@ -157,11 +228,15 @@ The 20-salt analysis demonstrates that calibration and conformal summaries shoul
 
 ## 5. Discussion, Operational Limitations, and Future Work
 
-### 5.1 Interpretation
+### 5.1 Interpretation for pipeline reliability and safety engineering
 
-Three findings are central. First, reported cause prevalence changes across temporal partitions. The magnitude is not uniform: Test_2 is closer to Train than Test_1, while the preliminary 2026 slice has the largest observed prevalence distance. Second, class imbalance creates an objective trade-off. Class balancing improves balanced accuracy and macro-F1 in the temporal tests but can reduce accuracy and worsen probability loss. Prior correction can recover aggregate accuracy without restoring minority-class gains or matching the unweighted model's log-loss. Third, conformal coverage does not automatically produce useful selective predictions. Large prediction sets, class-specific coverage failures, finite calibration samples, and Partial_2026 under-coverage all limit operational interpretation.
+Three findings matter for pipeline reliability engineering. First, cause prevalence and raw READY-field missingness are not temporally stable in the analyzed extract. A PIM organization that uses incident histories for threat prioritization should therefore monitor both the cause mix and the completeness profile of the underlying records; a static class prior or an apparently stable feature schema can conceal a changing evidence base. The observed shifts are descriptive indicators, not proof of a particular physical degradation mechanism or of a causal change in pipeline risk.
 
-The study therefore does not select a universally superior model, assert guaranteed future coverage, or claim that high marginal coverage establishes utility. Accuracy, minority-class discrimination, proper probability scores, calibration, class-conditional coverage, and set size answer different questions and must be considered together.
+Second, class balancing improves minority-sensitive metrics in this retrospective experiment but reduces aggregate accuracy and worsens log-loss; the implemented Train-prior adjustment restores aggregate accuracy without restoring the minority-class gains. The class-conditional results are especially consequential: C08, **OTHER INCIDENT CAUSE**, has zero empirical coverage in several Test_1/Test_2 model–method–alpha combinations, even where marginal coverage appears high. This is a direct warning against treating aggregate coverage or accuracy as adequate evidence for every physical cause category. Similar concerns apply to less frequent but engineering-significant classes such as C03, **MATERIAL FAILURE OF PIPE OR WELD**, whose low frequency does not make the consequences of missed recognition negligible.
+
+Third, conformal sets often contain six to eight of the eight PHMSA cause categories, and class-balanced APS returns all eight classes for every Test_1 case at α=0.05 and α=0.10. Such a set can communicate uncertainty but does not provide fine-grained threat discrimination for regulatory incident screening, PIM prioritization, or cause-specific safety governance. A broad set should not be converted into a confident maintenance, inspection, or enforcement action without independent engineering evidence and a separately validated decision protocol.
+
+These findings are consistent with the distinction in pipeline engineering between incident learning, failure-likelihood estimation, consequence analysis, and risk-informed integrity decisions [@xiao2023factors; @xiao2024dynamic; @xiao2024corroded; @xiao2025predictive; @liu2026interpretable]. This study contributes an audit of whether an eight-class statistical cause classifier can retain useful temporal discrimination and uncertainty information—not a validated PIM risk model.
 
 ### 5.2 Initial-notification availability and temporal leakage
 
@@ -171,9 +246,11 @@ Until those records are collected, the current feature view is a retrospective p
 
 ### 5.3 Conformal limitations under temporal change
 
-The conformal procedures are evaluated on later periods, but exchangeability is not established across the temporal boundary. Observed prevalence and missingness drift, together with Partial_2026 under-coverage, argue against presenting nominal levels as guaranteed future coverage. The n=181 calibration sample also makes α=0.01 depend on the maximum calibration order statistic. Larger, temporally representative calibration cohorts and prospective monitoring would be needed before any coverage claim could be considered operationally meaningful.
+The split-conformal construction uses a disjoint 181-record calibration sample and the standard finite-sample order statistic. Its conventional marginal-coverage interpretation depends on exchangeability. The observed temporal prevalence and missingness changes, and the empirical under-coverage in Partial_2026, do not support treating the nominal α values as guaranteed future coverage. Recent work studies non-exchangeable conformal inference, covariate shift, and conditional coverage, but those methods require their own assumptions and procedures; they do not retroactively validate the present unweighted split-conformal thresholds [@vovk2019predictive; @barber2021conditional; @gibbs2025conditional].
 
-Even where marginal coverage is near nominal, set sizes often approach the full eight-class label space. This reduces the value of the prediction set as a triage aid. The current evidence does not support a claim of useful selective classification.
+Class-conditional coverage is a separate safety concern. A high marginal coverage can coexist with poor or zero coverage for a particular failure-cause class, as seen for C08 (**OTHER INCIDENT CAUSE**) in several test combinations. Label-conditional or class-conditional conformal approaches are relevant research directions, but finite per-class sample sizes can make their thresholds unstable or their sets inefficient [@sadinle2019leastambiguous; @ding2023classconditional]. The present results should therefore be read as a diagnostic of coverage disparities and set efficiency, not as evidence that the system protects every failure mechanism.
+
+Even where marginal coverage is near nominal, sets often approach the full eight-class label space. This limits their value as a selective-classification or incident-triage aid. In pipeline integrity and regulatory settings, an inclusive but non-discriminating set may support a request for further investigation, but it cannot independently justify threat-specific inspection, repair, or enforcement. The present feature view also lacks verified initial-notification availability; no operational workflow should be inferred from these retrospective results.
 
 ### 5.4 Calibration and uncertainty
 
