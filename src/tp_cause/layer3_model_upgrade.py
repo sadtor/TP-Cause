@@ -407,22 +407,29 @@ def run_upgrade(input_dir: str | Path, class_map_path: str | Path | None = None)
 
 def write_upgrade_result(result: Mapping[str, Any], output_path: str | Path,
                          *, layer2_input_dir: str | Path) -> None:
-    """Create a new result only; refuse overwrite and protect the Layer 2 tree."""
-    root = Path(layer2_input_dir).resolve()
-    path = Path(output_path).resolve()
+    """Publish a new result through IO Guard; refuse overwrite and protect Layer 2."""
+    from . import io_guard
+
+    root = Path(layer2_input_dir).resolve(strict=True)
+    path = Path(output_path).expanduser()
+    if not path.is_absolute():
+        path = path.absolute()
     try:
         path.relative_to(root)
     except ValueError:
         pass
     else:
         raise Layer3Error("upgrade result must be outside the immutable Layer 2 input directory")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    payload = json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n"
     try:
-        with path.open("x", encoding="utf-8") as stream:
-            stream.write(payload)
-    except FileExistsError as exc:
-        raise Layer3Error(f"refusing to overwrite existing upgrade output: {path}") from exc
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload = (json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2,
+                              allow_nan=False) + "\n").encode("utf-8")
+        io_guard.safe_write_output(
+            path, payload, allowed_output_root=path.parent,
+            repository_root=Path(__file__).resolve().parents[2],
+        )
+    except (OSError, ValueError, io_guard.IOGuardError) as exc:
+        raise Layer3Error(f"could not safely publish upgrade result: {exc}") from exc
 
 
 def main(argv: Sequence[str] | None = None) -> int:
