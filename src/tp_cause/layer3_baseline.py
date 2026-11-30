@@ -53,6 +53,7 @@ LOGISTIC_LEARNING_RATE = 0.035
 LOGISTIC_L2 = 0.001
 LOGISTIC_MODEL_ID = "multinomial_logistic_sgd_v1"
 PRIOR_MODEL_ID = "empirical_class_prior_v1"
+CLASS_MAP_CANONICAL_SHA256 = "ddd96267b8f6b61189650ea79bca6355bc0d5721736dcee624a0e071ed1f7411"
 
 
 class Layer3Error(ValueError):
@@ -99,6 +100,11 @@ def _load_class_map(path: Path) -> tuple[dict[str, int], dict[int, str]]:
         raise InputContractError(f"cannot read class map {path}: {exc}") from exc
     if obj.get("mapping_version") != "1.0" or obj.get("target_field") != "CAUSE":
         raise InputContractError("unsupported class_index_map version or target")
+    if not isinstance(obj, dict):
+        raise InputContractError("class_index_map must be a JSON object")
+    canonical = (json.dumps(obj, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
+    if hashlib.sha256(canonical).hexdigest() != CLASS_MAP_CANONICAL_SHA256:
+        raise InputContractError("class_index_map does not match the canonical version-controlled artifact")
     items = obj.get("classes")
     if not isinstance(items, list) or len(items) != 8:
         raise InputContractError("class_index_map must define exactly eight classes")
