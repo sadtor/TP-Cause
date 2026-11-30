@@ -1,0 +1,45 @@
+\documentclass[preprint,12pt]{elsarticle}
+\journal{Reliability Engineering \& System Safety}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,longtable,array,tabularx}
+\usepackage{adjustbox}
+\usepackage{pdflscape}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{natbib}
+\usepackage{caption}
+\usepackage{float}
+\setlength{\LTleft}{0pt}
+\setlength{\LTright}{0pt}
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.08}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\pandocbounded}[1]{#1}
+\graphicspath{{../figures/}}
+
+\begin{document}
+\begin{frontmatter}
+\title{Temporal Generalization, Prior-Correction Trade-offs, and Conformal Prediction Limits in PHMSA Gas Transmission and Gathering Incident Cause Classification: A Retrospective Empirical Audit}
+\author[1]{Sadegh Torfi\corref{cor1}}
+\ead{storfi@gmail.com}
+\cortext[cor1]{Corresponding author}
+\affiliation[1]{organization={National Iranian Gas Company}}
+\begin{abstract}
+\input{abstract.tex}
+\end{abstract}
+\begin{keyword}
+gas transmission pipelines \sep incident cause classification \sep temporal distribution shift \sep class imbalance \sep probability calibration \sep conformal prediction \sep pipeline integrity management
+\end{keyword}
+\end{frontmatter}
+
+\input{manuscript_body.tex}
+
+\bibliographystyle{elsarticle-num}
+\bibliography{../references}
+\end{document}
