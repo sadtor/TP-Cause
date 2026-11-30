@@ -89,13 +89,13 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
           TP_CAUSE_SOURCE_ZIP: /tmp/phmsa_source.zip
           TP_CAUSE_MDM_DIR: /tmp/tp-cause-mdm-v1
-          TP_CAUSE_OUTPUT: artifacts/prior_correction_comparison.json
+          TP_CAUSE_OUTPUT: /tmp/tp-cause-prior-correction-output/prior_correction_comparison.json
         run: python -B scripts/evaluate_prior_correction.py
 
       - name: Upload reproducible evaluation result
         uses: actions/upload-artifact@v4
         with:
           name: tp-cause-prior-correction-comparison
-          path: artifacts/prior_correction_comparison.json
+          path: /tmp/tp-cause-prior-correction-output/prior_correction_comparison.json
           if-no-files-found: error
           retention-days: 90
