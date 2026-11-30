@@ -42,6 +42,9 @@ jobs:
           PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 python -B -m unittest discover -s tests -p 'test_layer3*.py' -v
           PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 python -B -m unittest discover -s tests -p 'test_mdm_builder*.py' -v
 
+      - name: Runtime-test legacy ZIP publication safety
+        run: python -B -m unittest tests/test_operational_output_safety.py -v
+
       - name: Syntax-check operational scripts
         run: |
           python - <<'PY'
