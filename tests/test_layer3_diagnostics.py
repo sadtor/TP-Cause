@@ -5,7 +5,9 @@ from pathlib import Path
 
 from tp_cause.layer3_diagnostics import (
     _classification, _bootstrap_ci, _conformal_detail, _distribution_drift,
-    _ece_reliability, _temperature_ci, _salt_split, write_revision_diagnostics,
+    _ece_reliability, _temperature_ci, _salt_split, _raw_blank_rate,
+    EXPECTED_RAW_BLANK_TOTALS, TEMPERATURE_GRID, _fit_temperature_expanded,
+    write_revision_diagnostics,
 )
 
 
@@ -55,10 +57,26 @@ class Layer3RevisionDiagnosticTests(unittest.TestCase):
         self.assertEqual(set(entry["class_conditional_coverage"]), {f"C{i:02d}" for i in range(1, 9)})
         self.assertEqual(entry["marginal_coverage"], 1.0)
 
-    def test_temperature_bootstrap_reports_grid_boundary_and_interval(self):
+    def test_raw_blank_rate_counts_empty_and_whitespace_only_cells(self):
+        values = ["", "   ", "\\t", "observed"]
+        rate = _raw_blank_rate(values)
+        self.assertEqual(rate, 0.75)
+        self.assertNotEqual(rate, 0.0)
+
+    def test_locked_raw_blank_totals_cover_all_thirteen_ready_fields(self):
+        self.assertEqual(len(EXPECTED_RAW_BLANK_TOTALS), 13)
+        self.assertEqual(EXPECTED_RAW_BLANK_TOTALS["PIR_RADIUS"], 21)
+        self.assertEqual(EXPECTED_RAW_BLANK_TOTALS["OFF_WATER_DEPTH"], 1842)
+        self.assertEqual(EXPECTED_RAW_BLANK_TOTALS["WATER_DEPTH"], 2012)
+        self.assertEqual(EXPECTED_RAW_BLANK_TOTALS["OFFSHORE_STATE_ABBREVIATION"], 2042)
+        self.assertEqual(EXPECTED_RAW_BLANK_TOTALS["OFFSHORE_COUNTY_NAME"], 2044)
+        self.assertEqual(sum(v > 0 for v in EXPECTED_RAW_BLANK_TOTALS.values()), 9)
+
+    def test_temperature_bootstrap_reports_expanded_grid_boundary_and_interval(self):
         result = _temperature_ci(self.y, self.probs, 42)
         self.assertEqual(result["bootstrap_replicates"], 500)
-        self.assertEqual(result["candidate_grid"][0], 0.5)
+        self.assertEqual(result["candidate_grid"][0], 0.10)
+        self.assertIn(0.50, result["candidate_grid"])
         self.assertEqual(result["candidate_grid"][-1], 4.0)
         self.assertIn("lower_grid_boundary_hit", result)
         self.assertEqual(len(result["bootstrap_95_ci"]), 2)
