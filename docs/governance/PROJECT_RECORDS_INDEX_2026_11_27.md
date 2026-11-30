@@ -3529,6 +3529,8 @@ The final refinements after Section 63 were:
 | `329b64987053ee17b8c485af5f093e6573ceb5c5` | Clarify that stable asset/location meaning does not prove notification-time availability |
 | `37f1717ad5244e6ea99c9a7c06bc290b2cbf60cd` | Include Train itself in the class-prevalence drift table (identity distance = 0) |
 | `5b5f009b286e72f5dc2bcf3b8338c67efd7ec58e` | Add tests for temperature bootstrap CI metadata and deterministic disjoint SHA-256 split behavior |
+| `97b50e87f1b16541b52ee3876e7eaca621294daf` | Initial Section 63 governance reconciliation and MC7 descope record |
+| `c226ee971339d377b63df2f02b348f07be4b2693` | Section 64 GitHub real-data verification closure (superseded by this index-only follow-up) |
 
 The full implementation history remains recorded in Section 63.5. Final identities after these refinements:
 
