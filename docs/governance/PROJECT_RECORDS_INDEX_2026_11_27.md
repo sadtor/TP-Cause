@@ -3290,7 +3290,9 @@ Layer 3 implementation commits, in order:
 12. `0b4eef3a8f337f11ead873bddb08241e0a04b7f1` — initial Section 61 governance record.
 13. `53599edf59c402f9c109d024016cee238eec62f2` — Section 61 Markdown formatting correction.
 14. `5275e4be0e5756af065f92f4d003f8244af766b0` — class-map JSON type-check hardening.
-15. `215781c0c80ea80696030155cc2076b8664dc050` — guarded command-line baseline runner.
+15. `d4227b8217bcaa12957cb2cea712daf49a036be3` — refresh Section 61 implementation identities after hardening.
+16. `215781c0c80ea80696030155cc2076b8664dc050` — guarded command-line baseline runner.
+17. `5d935745cdf57141564321c3378ace967f1c1d76` — record CLI execution and conformal coverage limitations.
 
 Final implementation blobs before this governance-index update:
 
