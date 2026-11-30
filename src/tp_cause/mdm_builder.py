@@ -725,6 +725,18 @@ def build_option_a_from_rows(
     for key, expected in checks.items():
         if identity.get(key) != expected:
             raise MDMBuilderError("Option A source identity mismatch: " + key)
+    if identity.get("expected_kind") != "zip":
+        raise MDMBuilderError("Option A source identity must declare expected_kind='zip'")
+    parse_profile = identity.get("parsing_profile")
+    if not isinstance(parse_profile, Mapping) or any(
+        parse_profile.get(key) != value
+        for key, value in {
+            "delimiter": SOURCE_PARSE_PROFILE["delimiter"],
+            "encoding": SOURCE_PARSE_PROFILE["encoding"],
+            "quoting": SOURCE_PARSE_PROFILE["quoting"],
+        }.items()
+    ):
+        raise MDMBuilderError("Option A requires the exact locked delimiter/encoding/QUOTE_NONE profile")
     header = identity.get("positional_header_contract")
     if not isinstance(header, Mapping) or (
         header.get("physical_header_positions") != 623
@@ -880,18 +892,25 @@ def build_option_a_from_archive(archive_path: str, *, archive_spec: io_guard.Exp
         archive_spec.member_name, archive_spec.member_size_bytes, archive_spec.member_sha256)
     locked = (expected["artifact_name"], expected["expected_size_bytes"], expected["expected_sha256"],
         expected["member_name"], expected["member_size_bytes"], expected["member_sha256"])
-    if observed != locked or archive_spec.expected_kind != "zip":
-        raise MDMBuilderError("Option A archive spec differs from PHMSA_SOURCE_PROFILE")
+    if (observed != locked or archive_spec.expected_kind != "zip"
+        or archive_spec.max_member_size_bytes != 64 * 1024 * 1024
+        or archive_spec.max_compression_ratio != 25.0):
+        raise MDMBuilderError("Option A archive spec differs from PHMSA_SOURCE_PROFILE / IO Guard v1.1 limits")
     member, audit = io_guard.read_verified_zip_member(
         archive_path, archive_spec, repository_root=repository_root)
     try: text = member.decode(SOURCE_PARSE_PROFILE["encoding"])
     except UnicodeDecodeError as exc: raise SchemaLockError("Option A member is not cp1252-decodable") from exc
     columns, rows, header = _parse_positional_source(text)
     identity = {
-        "artifact_name": archive_spec.artifact_name, "archive_size_bytes": archive_spec.expected_size_bytes,
+        "artifact_name": archive_spec.artifact_name, "expected_kind": archive_spec.expected_kind,
+        "archive_size_bytes": archive_spec.expected_size_bytes,
         "archive_sha256": archive_spec.expected_sha256, "member_name": archive_spec.member_name,
         "member_size_bytes": archive_spec.member_size_bytes, "member_sha256": archive_spec.member_sha256,
-        "positional_header_contract": header, "parsing_profile": dict(SOURCE_PARSE_PROFILE),
+        "positional_header_contract": header, "parsing_profile": {
+            "delimiter": SOURCE_PARSE_PROFILE["delimiter"],
+            "encoding": SOURCE_PARSE_PROFILE["encoding"],
+            "quoting": SOURCE_PARSE_PROFILE["quoting"],
+        },
         "verification": "IO Guard v1.1 read_verified_zip_member",
         "verification_audit": {"operation": audit.operation, "status": audit.status,
             "observed_member_size_bytes": audit.observed_size_bytes,
