@@ -1,0 +1,77 @@
+name: Layer 3 Prior-Correction Evaluation
+
+on:
+  push:
+    branches:
+      - feat/layer2-mdm-builder-v1
+    paths:
+      - ".github/workflows/layer3-prior-correction.yml"
+      - "scripts/evaluate_prior_correction.py"
+      - "src/tp_cause/**"
+      - "config/class_index_map.json"
+      - "tests/test_layer3*.py"
+      - "tests/test_mdm_builder*.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tp-cause-layer3-prior-correction-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout authorized feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Verify Layer 3 and MDM tests
+        run: |
+          PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 python -B -m unittest discover -s tests -p 'test_layer3*.py' -v
+          PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 python -B -m unittest discover -s tests -p 'test_mdm_builder*.py' -v
+
+      - name: Download locked PHMSA source archive
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://www.phmsa.dot.gov/sites/phmsa.dot.gov/files/data_statistics/pipeline/incident_gas_transmission_gathering_jan2010_present.zip" \
+            --output /tmp/phmsa_source.zip
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          p = Path("/tmp/phmsa_source.zip")
+          digest = hashlib.sha256(p.read_bytes()).hexdigest()
+          print("SOURCE_SIZE_BYTES:", p.stat().st_size)
+          print("SOURCE_SHA256:", digest)
+          expected_size = 2304737
+          expected_sha256 = "68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782"
+          if p.stat().st_size != expected_size or digest != expected_sha256:
+              raise SystemExit("PHMSA source identity mismatch; refusing evaluation")
+          PY
+
+      - name: Run real-data probability correction comparison
+        env:
+          PYTHONPATH: src
+          PYTHONDONTWRITEBYTECODE: "1"
+          TP_CAUSE_SOURCE_ZIP: /tmp/phmsa_source.zip
+          TP_CAUSE_MDM_DIR: /tmp/tp-cause-mdm-v1
+          TP_CAUSE_OUTPUT: artifacts/prior_correction_comparison.json
+        run: python -B scripts/evaluate_prior_correction.py
+
+      - name: Upload reproducible evaluation result
+        uses: actions/upload-artifact@v4
+        with:
+          name: tp-cause-prior-correction-comparison
+          path: artifacts/prior_correction_comparison.json
+          if-no-files-found: error
+          retention-days: 90
