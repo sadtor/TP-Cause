@@ -3427,3 +3427,86 @@ Final implementation blobs:
 **Execution status:** GitHub source and commit state are recorded; Termux regression and real-data v1.1 execution remain **PENDING Owner execution**. No test PASS or v1.1 empirical performance result is claimed by this governance record.
 
 main remains 534177f7f52895523743399eea30b40f403ad426; no merge is performed. No Layer 2 file or external Layer 2 MDM artifact is changed.
+
+
+## 63. Layer 3 Reviewer Major-Revision Pass — MC1–MC6 Implemented; MC7 Descoped (2026-11-30)
+
+**Direct Owner authorization:** The Owner authorized one consolidated Layer 3 revision pass on `feat/layer2-mdm-builder-v1`, with `main` unchanged at `534177f7f52895523743399eea30b40f403ad426`, no merge, and no changes to Layer 2 modules. This Section records that narrow authorization and supersedes only the earlier blanket Layer 3 execution hold for the explicitly described Layer 3 revision/diagnostic run. It does not authorize Layer 2 source changes, Layer 1 changes, changes to `main`, merging, SHAP, or broader model-development activity.
+
+### 63.1 Governance reconciliation — historical “training stopped” statements
+
+Earlier Sections correctly recorded that the Layer 1/Layer 2 design and governance gates did not themselves authorize empirical training. Those historical statements remain accurate for the scope and date at which they were made. Subsequent direct Owner instructions separately authorized the existing Layer 3 baseline/model-upgrade and prior-correction empirical work. The present Owner instruction now authorizes the MC1–MC6 revision pass and its controlled GitHub Actions execution on the feature branch.
+
+Accordingly, the current status is:
+
+- Layer 1 v4.9 remains locked and unchanged.
+- Layer 2 specifications, builder, IO Guard, and MDM modules remain unchanged by this revision.
+- The already-approved Layer 2 materialization contract is used only through the existing, locked builder workflow to supply the read-only Layer 3 input; no Layer 2 implementation is amended here.
+- Layer 3 empirical model fitting/calibration/evaluation is **OWNER-AUTHORIZED WITHIN THE EXISTING LOCKED 13-READY-FIELD / TRAIN-ONLY / DISJOINT-VALIDATION / FROZEN-TEST BOUNDARIES** for this revision.
+- This is not a blanket authorization for new feature engineering, CV redesign, hyperparameter search, SHAP, or deployment. Test_1 and Test_2 remain evaluation-only; Partial_2026 remains a separate preliminary slice.
+- The phrase “training remains stopped” in earlier records must not be read as prohibiting the later, explicitly authorized Layer 3 runs. Conversely, this Section does not retroactively rewrite the historical records or declare G01/G04 passed.
+
+### 63.2 MC1–MC5 — diagnostics implementation
+
+The revision adds `src/tp_cause/layer3_diagnostics.py` and a CLI runner. The module reuses the exact `READY_FIELDS` constant and existing Train-fitted encoder/model implementations. It does not alter the feature list or the Layer 2 input.
+
+The diagnostic contract includes:
+
+1. All eight class counts and proportions for Train, Validation, Test_1, Test_2, and Partial_2026.
+2. Deterministic 500-replicate, fixed-seed, class-stratified percentile bootstrap 95% intervals for accuracy, balanced accuracy, macro-F1, log-loss, and multiclass Brier score on each evaluation partition and model arm; per-class precision/recall/F1 and 8×8 confusion matrices are retained.
+3. Class-prevalence drift against Train using total-variation distance and Jensen–Shannon divergence; per-READY-field blank-rate deltas and maximum/mean absolute missingness drift.
+4. Side-by-side empirical-prior, unweighted multinomial logistic, class-balanced logistic, balanced-logistic prior-corrected, and nonlinear tree-ensemble arms. The prior-corrected arm is a sensitivity analysis, not a selected universal winner.
+5. LAC and APS at alpha 0.01/0.05/0.10, with marginal and class-conditional empirical coverage, set-size histograms for 0–8, mean/median size, singleton and empty rates. The alpha=0.01 quantile uses the maximum order statistic for n=181 and is explicitly flagged as tail-resolution-sensitive.
+6. Multiclass Brier score, top-label ECE with ten reliability bins, 500-resample bootstrap intervals for each fitted temperature on the 196-row probability-calibration slice, and twenty fixed SHA-256 Validation split salts. Split sensitivity reports temperature, conformal-quantile, Test_1/Test_2 coverage, and mean-set-size distributions.
+
+The primary allocation remains exactly Train=985; Validation=377 split into probability calibration=196 and conformal calibration=181; Test_1=247; Test_2=374; Partial_2026=88. The 2026 slice is unpooled and tagged `PRELIMINARY_REPORTING_SLICE`. No test row is used to fit a model, temperature, or conformal quantile.
+
+### 63.3 MC6 — operational feature availability and leakage audit
+
+Created `docs/layer3_feature_availability_audit.md`. The operational prediction time is defined as **initial incident notification, before investigation**. The audit maps all 13 READY fields, blank indicators, and `__UNSEEN_OR_BLANK__` handling, and records the known caveats.
+
+Crucial limitation: the semantic fact that a field describes a pre-existing asset/location does not prove that the value was accessible at initial notification. No timestamped operator-system extract or original-notification snapshot is currently evidenced. Therefore the 13-feature analysis remains a retrospective proxy study under pre-event availability assumptions; it is not represented as a validated live-notification model. The candidate-only (16), blocked (4), and conditional (10) groups, plus target-derived, Set B, Set C/post-event, identifier/administrative, narrative/free-text, era-shift, unresolved-temporal, and prefix-based leakage exclusions remain excluded. The known E7/E8 eight-child/two-parent conditional group is explicitly listed and not promoted.
+
+### 63.4 MC7 — SHAP/explanation-stability descoped from v1
+
+**MC7 is explicitly DESCOPED from TP-Cause manuscript v1.** No SHAP values, feature-attribution plots, SHAP stability scores, or explanation-stability claims are part of this revision. All such claims are removed from the v1 manuscript scope and are recorded as **future work only**, requiring a separately authorized and independently reviewed study. No SHAP computation is authorized by this Section.
+
+### 63.5 Files, commits, and blob identities
+
+All changes below were committed on `feat/layer2-mdm-builder-v1` only. The commits form one sequential revision pass; no commit targets `main`.
+
+| Commit | Scope |
+|---|---|
+| `78d75ce869f3c62b88a687698101df1bb1d5f1dd` | Initial MC1–MC5 diagnostics module |
+| `d4ce6219d75c50efaa3d4744767e967168e1da73` | GitHub Actions diagnostics runner |
+| `a04cebdf910216d172295f263d9d966bed24538e` | Targeted diagnostics unit tests |
+| `325a874f0ad784a1edd1c56d8c82a8e5fcb81ce0` | Workflow integration and diagnostics artifact upload |
+| `fc4f9f461f1d0cd3a801eee2aa472163816e2b61` | MC6 feature-availability/leakage audit |
+| `4d4b0bdba8287054b4c1346b3691782a8a5e6839` | Bootstrap stratification, explicit Partial_2026 role tag, and diagnostics refinement |
+
+Final file identities after the last source refinement:
+
+| File | Final Git blob SHA |
+|---|---|
+| `src/tp_cause/layer3_diagnostics.py` | `6f0999450e575e18036b4a6a4dedf94dd1c602d1` |
+| `scripts/run_layer3_revision_diagnostics.py` | `48dc9aa1ac5572005212f70adc05154713c972bb` |
+| `tests/test_layer3_diagnostics.py` | `e8380e59788e14778af092ce9b58f0d6bbf0e698` |
+| `docs/layer3_feature_availability_audit.md` | `40e288f9d3e633932fac57fcdaef32e0ed0948c8` |
+| `.github/workflows/layer3-prior-correction.yml` | `a3257bc445344a48c31c04d6e64cc16771571df1` |
+
+Targeted test updates are isolated in `tests/test_layer3_diagnostics.py`: metric/per-class/confusion output, deterministic bootstrap intervals, zero-drift identity, ten-bin reliability summaries, conformal class-conditional coverage and 0–8 histograms, and no-overwrite publication. The existing `tests/test_layer3_baseline.py` and the Layer 3 baseline implementation were not changed in this revision.
+
+### 63.6 GitHub verification and remaining evidence boundary
+
+The existing feature-branch GitHub Actions workflow was extended to run the Layer 3 diagnostics after the locked PHMSA source identity check and the existing MDM build/prior-correction step. It runs the full `test_layer3*.py` discovery pattern and uploads `layer3_revision_diagnostics_v1.json` as a separate artifact. The output path is external to the Layer 2 directory and uses the IO Guard no-overwrite publication contract.
+
+**Verification status at the time this governance section was authored:** source files and workflow were committed and fetched back from the target branch with the blob identities above. The real-data JSON and final CI result are not yet certified by this Section; they must be recorded only after the GitHub Actions run, job logs, and artifact are fetched and inspected. A green synthetic unit-test result must not be substituted for a completed real-data diagnostics run.
+
+### 63.7 Protected boundaries
+
+- `main` remains `534177f7f52895523743399eea30b40f403ad426`; no merge or PR merge was performed.
+- No Layer 2 source module was changed.
+- No Layer 1 source, lock, raw source archive, or Layer 1 artifact was modified.
+- No feature outside the exact 13 READY fields and their blank indicators entered the model.
+- No test partition was used for fitting, calibration, or conformal quantiles.
+- MC7/SHAP remains descoped; no explanation-stability claims may appear in v1.
