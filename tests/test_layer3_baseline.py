@@ -12,8 +12,8 @@ from pathlib import Path
 
 from tp_cause.layer3_baseline import (
     READY_FIELDS, PRIMARY_SET_A_ALL, PARTITION_YEARS,
-    FeatureIsolationError, PartitionIntegrityError, _validation_split,
-    _conformal_quantile, load_dataset, run_baseline,
+    FeatureIsolationError, Layer3Error, PartitionIntegrityError, _validation_split,
+    _conformal_quantile, load_dataset, run_baseline, write_result,
 )
 
 CLASS_ROWS = [
@@ -183,6 +183,16 @@ class Layer3DeterminismAndLeakageTests(unittest.TestCase):
                 self.assertIn("macro_f1", result)
                 self.assertIn("log_loss", result)
                 self.assertEqual(set(result["conformal"]), {"0.01", "0.05", "0.1"})
+
+    def test_result_writer_rejects_layer2_output_directory(self):
+        result = {"synthetic": True}
+        with self.assertRaises(Layer3Error):
+            write_result(result, self.root / "must_not_be_written.json",
+                         layer2_input_dir=self.root)
+        external = Path(self.temp.name) / "layer3-results" / "baseline.json"
+        write_result(result, external, layer2_input_dir=self.root)
+        self.assertTrue(external.is_file())
+        self.assertFalse((self.root / "must_not_be_written.json").exists())
 
     def test_calibration_design_excludes_evaluation_partitions(self):
         result = run_baseline(self.root, self.class_map_path, enforce_locked_counts=False)
