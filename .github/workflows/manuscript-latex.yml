@@ -172,6 +172,7 @@ jobs:
               "balanced_logistic_prior_corrected": "Balanced logistic + prior correction",
               "nonlinear_tree_ensemble": "Nonlinear tree ensemble",
           }
+          table3 = tables.split("## Table 3.", 1)[1].split("## Table 4.", 1)[0]
           metric_keys = [
               ("accuracy", "accuracy"), ("balanced_accuracy", "balanced_accuracy"),
               ("macro_f1", "macro_f1"), ("log_loss", "log_loss"),
@@ -180,7 +181,7 @@ jobs:
           for part in ["Test_1", "Test_2", "Partial_2026"]:
               for model, label in model_labels.items():
                   result = diag["evaluation"][part][model]
-                  row = find_row(f"| {part} | {label} |")
+                  row = next(line for line in table3.splitlines() if line.startswith(f"| {part} | {label} |"))
                   for column, metric in metric_keys:
                       ci = result["bootstrap_95_ci"][metric]
                       token = f"{result[column]:.3f} [{ci['lower_95']:.3f}, {ci['upper_95']:.3f}]"
