@@ -5,8 +5,10 @@ without importing their data-processing dependencies or running the analytical p
 """
 import ast
 import hashlib
+import json
 import tempfile
 import unittest
+import zipfile
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -31,6 +33,8 @@ def load_writer(script_path, raw_zip):
     namespace = {
         "Path": Path,
         "pd": SimpleNamespace(__version__="test-fixture"),
+        "json": json,
+        "zipfile": zipfile,
         "datetime": datetime,
         "timezone": timezone,
         "RAW_ZIP": raw_zip,
