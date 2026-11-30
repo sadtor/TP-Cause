@@ -2679,3 +2679,48 @@ The following posture is unchanged:
 - The three untracked root ZIPs remain untouched per Owner-reported evidence.
 
 **Closure boundary:** Section 55 is a governance record of evidence and proposed dispositions. It is not G01 closure, not G01-D remediation, not Reviewer #2 approval, and not authorization for any excluded action.
+
+## 56. Owner-Adopted G01-D Option 1 — Legacy Script Quarantine and Authorized Read/Build Boundary (2026-11-30)
+
+**Owner disposition: OPTION 1 ADOPTED.** The Owner accepts Section 55 and formally classifies all ten legacy operational scripts under `05_Scripts/` as `QUARANTINE_OR_RETIRE_LEGACY`: frozen archival artifacts, prohibited from operational execution. Zero legacy-script remediation is planned. This is a governance prohibition; no files are moved, renamed, deleted, permission-modified, or otherwise changed by this section.
+
+### 56.1 Ten frozen archival scripts
+
+The following ten tracked scripts are frozen and non-operational:
+
+1. `05_Scripts/audit_valve_type_gates_2071.py`
+2. `05_Scripts/other_audit_scripts/reconcile_layer1_unified_v4_3.py`
+3. `05_Scripts/other_audit_scripts/reconcile_layer1_unified_v4_4.py`
+4. `05_Scripts/other_audit_scripts/regenerate_tp_cause_layer1_batches_v2_2.py`
+5. `05_Scripts/other_audit_scripts/regenerate_tp_cause_layer1_batches_v2_3.py`
+6. `05_Scripts/other_audit_scripts/regenerate_tp_cause_layer1_batches_v2_4.py`
+7. `05_Scripts/reconcile_layer1_unified_v4_5.py`
+8. `05_Scripts/reconcile_layer1_unified_v4_6.py`
+9. `05_Scripts/reconcile_layer1_unified_v4_7.py`
+10. `05_Scripts/reconcile_layer1_unified_v4_9.py`
+
+**Execution rule:** No person, workflow, automation, test harness, or agent may invoke these scripts as operational tools. They are retained only as historical/archival source artifacts. No remediation, revival, or operational exception is authorized under this disposition. Any future change to this policy requires a new, explicit Owner decision.
+
+### 56.2 Sole authorized operational read/build boundary — not yet executable
+
+For any future real-data read/build workflow, the sole designated operational pathway is:
+
+- `src/tp_cause/io_guard.py` — controlled input/read boundary.
+- `src/tp_cause/mdm_builder.py` — MDM build boundary.
+
+These two modules supersede the ten legacy scripts as the only designated operational read/build pathway. This designation is architectural and prospective; it is **not** permission to execute either module now. Execution, real-data access, and real-data MDM materialization remain prohibited until G01 and G04 are formally closed and the Owner grants separate, explicit authorization for the specific action and scope. Existing fail-closed behavior, evidence gates, and all other restrictions remain in force.
+
+### 56.3 Preserved project posture and governance constraints
+
+The Owner's Option 1 decision does not change the following:
+
+- **13 READY_FOR_IMPLEMENTATION / 16 DESIGN_CANDIDATE / 4 BLOCKED / 0 EXCLUDED**.
+- **Option A remains active.**
+- `export_production_validators()` remains fail-closed.
+- **G01 Overall = UNRESOLVED; G04 Overall = UNRESOLVED.**
+- No production field promotion is implied.
+- No operational script execution, module execution, raw archive inspection, real-data MDM materialization, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training is authorized.
+- No merge to `main`; `main` remains at `534177f7f52895523743399eea30b40f403ad426`.
+- No script, Python module, test, placeholder, directory, or archive is modified by this governance-only disposition.
+
+**Closure boundary:** Option 1 is the Owner's adopted G01-D disposition for the ten legacy scripts. It does not by itself close G01 or G04, prove raw archive identity, satisfy the PHMSA source-profile reconciliation, or authorize the designated read/build modules to run.
