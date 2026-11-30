@@ -194,6 +194,17 @@ class Layer3DeterminismAndLeakageTests(unittest.TestCase):
         external = Path(self.temp.name) / "layer3-results" / "baseline.json"
         write_result(result, external, layer2_input_dir=self.root)
         self.assertTrue(external.is_file())
+        original = external.read_bytes()
+        with self.assertRaises(Layer3Error):
+            write_result({"synthetic": "replacement"}, external, layer2_input_dir=self.root)
+        self.assertEqual(external.read_bytes(), original)
+        target = Path(self.temp.name) / "layer3-results" / "target.json"
+        target.write_text("protected", encoding="utf-8")
+        link = target.parent / "linked.json"
+        link.symlink_to(target)
+        with self.assertRaises(Layer3Error):
+            write_result(result, link, layer2_input_dir=self.root)
+        self.assertEqual(target.read_text(encoding="utf-8"), "protected")
         self.assertFalse((self.root / "must_not_be_written.json").exists())
 
     def test_calibration_design_excludes_evaluation_partitions(self):
