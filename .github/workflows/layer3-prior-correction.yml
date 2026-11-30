@@ -13,6 +13,7 @@ on:
       - "tests/test_layer3*.py"
       - "tests/test_mdm_builder*.py"
       - "tests/test_operational_output_safety.py"
+      - "tests/test_io_guard.py"
       - "05_Scripts/**"
   workflow_dispatch:
 
@@ -55,10 +56,6 @@ jobs:
           from pathlib import Path
           paths = [
               Path("05_Scripts/audit_valve_type_gates_2071.py"),
-              Path("05_Scripts/reconcile_layer1_unified_v4_5.py"),
-              Path("05_Scripts/reconcile_layer1_unified_v4_6.py"),
-              Path("05_Scripts/reconcile_layer1_unified_v4_7.py"),
-              Path("05_Scripts/reconcile_layer1_unified_v4_9.py"),
               Path("05_Scripts/reconcile_layer1_unified_v4_5.py"),
               Path("05_Scripts/reconcile_layer1_unified_v4_6.py"),
               Path("05_Scripts/reconcile_layer1_unified_v4_7.py"),
