@@ -50,7 +50,8 @@ def _fixture(root, per_partition=32):
     primary, manifest, missing = [], [], []
     row_counter = 0
     for partition, (start, end) in PARTITION_YEARS.items():
-        for i in range(per_partition):
+        partition_n = per_partition[partition] if isinstance(per_partition, dict) else per_partition
+        for i in range(partition_n):
             row_counter += 1
             raw, class_id, class_index = CLASS_ROWS[i % 8]
             year = start + (i % (end - start + 1))
@@ -111,6 +112,15 @@ class Layer3ArtifactContractTests(unittest.TestCase):
                 name for name, (lo, hi) in PARTITION_YEARS.items()
                 if lo <= row["year"] <= hi
             ))
+
+    def test_locked_real_partition_counts_are_enforced(self):
+        counts = {"Train": 985, "Validation": 377, "Test_1": 247,
+                  "Test_2": 374, "Partial_2026": 88}
+        exact_root = Path(self.temp.name) / "exact_mdm"
+        exact_map, _, _ = _fixture(exact_root, per_partition=counts)
+        data = load_dataset(exact_root, exact_map, enforce_locked_counts=True)
+        self.assertEqual(data["partition_counts"], counts)
+        self.assertEqual(data["input_row_count"], 2071)
 
     def test_primary_artifact_schema_is_exact_and_features_are_13_ready_only(self):
         data = load_dataset(self.root, self.class_map_path, enforce_locked_counts=False)
@@ -182,6 +192,12 @@ class Layer3DeterminismAndLeakageTests(unittest.TestCase):
         self.assertFalse(design["partial_2026_pooled"])
         self.assertGreater(design["validation_probability_calibration_n"], 0)
         self.assertGreater(design["validation_conformal_calibration_n"], 0)
+        probability_keys = set(design["probability_calibration_report_numbers"])
+        conformal_keys = set(design["conformal_calibration_report_numbers"])
+        self.assertFalse(probability_keys & conformal_keys)
+        self.assertEqual(len(probability_keys), design["validation_probability_calibration_n"])
+        self.assertEqual(len(conformal_keys), design["validation_conformal_calibration_n"])
+        self.assertTrue(all(k.startswith("SYN-Validation-") for k in probability_keys | conformal_keys))
 
 
 if __name__ == "__main__":
