@@ -445,5 +445,39 @@ class TestIOGuardAcceptance(unittest.TestCase):
                     g.safe_write_output(allowed / "missing-excl.bin", b"x", allowed_output_root=allowed, repository_root=self.repo)
 
 
+    def test_T31_output_directory_created_exclusively_outside_repository(self):
+        target = self.external / "new-run" / "nested-output"
+        created, record = g.create_output_directory(target, repository_root=self.repo)
+        self.assertEqual(created, target)
+        self.assertTrue(created.is_dir())
+        self.assertEqual(record.operation, "create_output_directory")
+        if os.name == "posix":
+            self.assertEqual(created.stat().st_mode & 0o777, 0o700)
+        with self.assertRaises(g.OutputExistsError):
+            g.create_output_directory(target, repository_root=self.repo)
+
+    def test_T32_output_directory_rejects_repository_paths(self):
+        with self.assertRaises(g.ProtectedPathError):
+            g.create_output_directory(self.repo / "generated-output", repository_root=self.repo)
+
+    def test_T33_output_directory_rejects_symlink_components(self):
+        real_parent = self.external / "real-parent"
+        real_parent.mkdir()
+        link_parent = self.external / "linked-parent"
+        link_parent.symlink_to(real_parent, target_is_directory=True)
+        with self.assertRaises(g.SymlinkPolicyError):
+            g.create_output_directory(link_parent / "run-output", repository_root=self.repo)
+        self.assertFalse((real_parent / "run-output").exists())
+
+    def test_T34_output_directory_rejects_symlink_final_destination(self):
+        real = self.external / "real-output"
+        real.mkdir()
+        link = self.external / "linked-output"
+        link.symlink_to(real, target_is_directory=True)
+        with self.assertRaises(g.SymlinkPolicyError):
+            g.create_output_directory(link, repository_root=self.repo)
+        self.assertTrue(real.is_dir())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
