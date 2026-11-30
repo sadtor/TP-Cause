@@ -8,6 +8,7 @@ conformal-calibration subsets. Test_1/Test_2 are evaluation-only.
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import json
@@ -593,3 +594,25 @@ def write_result(result: Mapping[str, Any], output_path: str | Path,
                                    indent=2, allow_nan=False) + "\n", encoding="utf-8")
     except (OSError, ValueError) as exc:
         raise Layer3Error(f"could not write Layer 3 result: {exc}") from exc
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """CLI entry point; the JSON destination must be outside the Layer 2 input root."""
+    parser = argparse.ArgumentParser(description="Run the TP-Cause Layer 3 baseline")
+    parser.add_argument("--input-dir", required=True, help="read-only Layer 2 Option A artifact directory")
+    parser.add_argument("--output", required=True, help="Layer 3 JSON output path outside --input-dir")
+    parser.add_argument("--class-map", default=None, help="optional path to the canonical class_index_map.json")
+    args = parser.parse_args(argv)
+    result = run_baseline(args.input_dir, args.class_map)
+    write_result(result, args.output, layer2_input_dir=args.input_dir)
+    print(json.dumps({
+        "output": str(Path(args.output).resolve()),
+        "partition_counts": result["partition_counts"],
+        "evaluation_partitions": list(result["evaluation"]),
+        "status": "COMPLETED",
+    }, ensure_ascii=False, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
