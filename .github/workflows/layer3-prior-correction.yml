@@ -50,7 +50,10 @@ jobs:
           downloaded=0
           for url in "${urls[@]}"; do
             echo "Trying source endpoint: $url"
-            if curl --fail --location --retry 1 --retry-delay 1 "$url" --output /tmp/phmsa_source.zip; then
+            if curl --fail --location --retry 1 --retry-delay 1 \
+              --user-agent "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" \
+              --header "Referer: https://www.phmsa.dot.gov/data-and-statistics/pipeline/distribution-transmission-gathering-lng-and-liquid-accident-and-incident-data" \
+              "$url" --output /tmp/phmsa_source.zip; then
               downloaded=1
               break
             fi
