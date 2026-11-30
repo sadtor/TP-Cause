@@ -37,6 +37,7 @@ import csv
 import hashlib
 import io
 import json
+import os
 import platform
 import re
 import sys
@@ -47,6 +48,10 @@ from pathlib import Path
 from typing import Callable, Union
 
 import pandas as pd
+
+# Load the shared protected I/O boundary when this legacy script is run directly.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from tp_cause import io_guard
 
 # ==============================================================================
 # CONFIG & SCHEMA CONTRACTS
@@ -150,7 +155,8 @@ CONFLICT_RESOLUTIONS_CSV = Path("layer1_conflict_resolutions.csv")
 GATE_ANOMALY_RESOLUTIONS_CSV = Path("layer1_gate_anomaly_resolutions.csv")
 NUMERIC_ANOMALY_RESOLUTIONS_CSV = Path("layer1_numeric_anomaly_resolutions.csv")
 RUN_ID = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-OUT_DIR = Path(f"tp_cause_layer1_unified_v4_7_{RUN_ID}")
+OUTPUT_ROOT = Path(os.environ.get("TP_CAUSE_OUTPUT_ROOT", str(Path.home() / "TP-Cause-Outputs"))).expanduser()
+OUT_DIR = OUTPUT_ROOT / f"tp_cause_layer1_unified_v4_7_{RUN_ID}"
 
 # ==============================================================================
 # CONTROLLED VOCABULARIES & COMPATIBILITY MATRICES
@@ -1188,7 +1194,7 @@ def classify_ancestor_risk(anc_set: str, anc_temp: str) -> str:
 
 
 def main():
-    OUT_DIR.mkdir(parents=True, exist_ok=False)
+    OUT_DIR, _ = io_guard.create_output_directory(OUT_DIR, repository_root=Path(__file__).resolve().parents[1])
 
     # ==========================================================================
     # STAGE 1: Source Validation
