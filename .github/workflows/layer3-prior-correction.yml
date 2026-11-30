@@ -43,9 +43,22 @@ jobs:
       - name: Download locked PHMSA source archive
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 --retry-delay 2 \
-            "https://www.phmsa.dot.gov/sites/phmsa.dot.gov/files/data_statistics/pipeline/incident_gas_transmission_gathering_jan2010_present.zip" \
-            --output /tmp/phmsa_source.zip
+          urls=(
+            "https://www.phmsa.dot.gov/sites/phmsa.dot.gov/files/data_statistics/pipeline/incident_gas_transmission_gathering_jan2010_present.zip"
+            "https://phmsa.dot.gov/staticfiles/PHMSA/DownloadableFiles/Pipeline2data/incident_gas_transmission_gathering_jan2010_present.zip"
+          )
+          downloaded=0
+          for url in "${urls[@]}"; do
+            echo "Trying source endpoint: $url"
+            if curl --fail --location --retry 1 --retry-delay 1 "$url" --output /tmp/phmsa_source.zip; then
+              downloaded=1
+              break
+            fi
+          done
+          if [ "$downloaded" -ne 1 ]; then
+            echo "All PHMSA endpoints rejected the runner request."
+            exit 22
+          fi
           python - <<'PY'
           import hashlib
           from pathlib import Path
