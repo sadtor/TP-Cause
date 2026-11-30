@@ -2589,3 +2589,93 @@ This closure applies only to the Stage 6D-4 synthetic builder integration and ha
 
 No real PHMSA archive, incident TXT, Layer 1 data output, or untracked ZIP was accessed for this documentation closure. No real-data MDM was materialized. No field promotion, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training was performed. No merge to `main` occurred; `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`.
 
+## 55. G01 Path/Manifest Evidence Checkpoint and Ten-Script G01-D Static Review (2026-11-30)
+
+**Disposition: EVIDENCE-COLLECTION CHECKPOINT ONLY — G01 REMAINS UNRESOLVED.** This section records the bounded metadata-only path/manifest evidence collection and Reviewer #1's read-only static source review. It does not close G01, pass G01-D, authorize operational-script execution, authorize archive inspection, or authorize real-data MDM materialization.
+
+### 55.1 Scope, revision, and evidence boundary
+
+- Repository: `sadtor/TP-Cause`.
+- Reviewed branch and base: `feat/layer2-mdm-builder-v1`, exact base commit `0bd44dfadfffe57572bbf12b3cfa7e5a47d59626`.
+- The feature branch was independently compared with the specified base before this update and was identical (zero commits ahead/behind; zero changed files).
+- `main` remains locked at `534177f7f52895523743399eea30b40f403ad426`; this update does not merge or modify `main`.
+- Path/manifest evidence is Owner-reported Termux metadata-only output. Reviewer #1 did not access the local Termux filesystem.
+- Static source evidence is Reviewer #1's read-only inspection of the ten committed Python source files at the exact base revision listed above. No script was imported or executed; no test, operational entrypoint, or generator was run.
+- No ZIP archive was opened, hashed, extracted, read, or modified during this checkpoint. The three untracked root ZIPs are recorded as Owner-reported untouched and remain outside the scope of this commit.
+
+### 55.2 Reconciled path and manifest findings
+
+**Source inventory — PASS (committed/working-copy byte-integrity and declared-state reconciliation only).** The Owner-reported check established that `SOURCE_INVENTORY.csv` working bytes match its committed blob (`a974c2e16af8f01ffee88b1f5f14e06cbbb64272`; SHA-256 `522fa2915fb83bd453c013c562cffe5eee2e0fe2efcc2a2904a17fca5b1f6818`). The inventory declares the raw PHMSA ZIP as `NOT_INCLUDED_ON_SERVER` and the two batch ZIPs as `REGENERATE_FROM_RAW`. This PASS does not mean those archives are present at their expected repository paths or that their contents were verified.
+
+**Baseline import manifest — PASS (committed/working-copy byte-integrity and tracked-baseline reconciliation only).** The Owner-reported check established that `BASELINE_IMPORT_MANIFEST.csv` working bytes match its committed blob (`8682d5095ffc98b1958553d59daf7c8d3fe8d927`; SHA-256 `7f12bd402bb51a9f227164d3cf6cfeb4c7bd6cf7560601bc96e4e5f8072df93c`). Its declared byte counts and hashes are consistent with the overlapping source-inventory entries. This PASS does not validate any external archive.
+
+**Tracked placeholders — confirmed by Owner-reported directory-entry and Git-index inspection.**
+- `01_Raw_Data/PLACEHOLDER_RAW_DATA.txt` is the only entry in `01_Raw_Data`; tracked blob `87cf457b02c602031f9e3a51fcd6de25b176f370`.
+- `02_Batch_Inputs/PLACEHOLDER_BATCH_INPUTS.txt` is the only entry in `02_Batch_Inputs`; tracked blob `ae880c4d238eb4569840e906876dc92004a447ea`.
+
+**Expected archive paths — absent.**
+- `data/` and `data/raw/` are absent; therefore the configured `data/raw/incident_gas_transmission_gathering_jan2010_present.zip` path is absent.
+- The root `incident_gas_transmission_gathering_jan2010_present.zip` entry is a symbolic link to `01_Raw_Data/incident_gas_transmission_gathering_jan2010_present.zip`; the target is unavailable (broken symlink).
+- The expected `02_Batch_Inputs/tp_cause_audit_batch1.zip` and `02_Batch_Inputs/tp_cause_audit_batch2_ABC_v2.zip` paths are absent. The expected directories contain only their tracked placeholders.
+
+**Untracked root ZIPs — identity unresolved and preserved.** The Owner-reported metadata audit found regular files `tp_cause_audit_batch1.zip` (7,480 bytes) and `tp_cause_audit_batch2_ABC_v2.zip` (7,466 bytes) at repository root, not in `02_Batch_Inputs`. Their hashes, members, provenance, and equivalence to expected batch inputs remain unverified. The raw ZIP broken symlink, root batch ZIPs, and other untracked ZIP archives were not opened or modified. Their presence does not satisfy the missing expected-path entries.
+
+**G01-D remains FAIL / NOT DEMONSTRATED for the inspected operational scripts.** The ten-script review below independently confirms material path, source-integrity, symlink, output-safety, and self-test/entrypoint deficiencies. The manifest PASS results do not mitigate these script deficiencies.
+
+### 55.3 Ten-script static source review — G01-D safeguard matrix
+
+Legend: **FAIL** = safeguard absent or contradicted by inspected source; **PARTIAL** = a limited mechanism exists but does not satisfy the full safeguard; **N/A** = no dedicated no-write self-test exists. All source line references below refer to the exact base commit `0bd44dfadfffe57572bbf12b3cfa7e5a47d59626`. The review is static only.
+
+| Script (Git blob) | C1 CWD-independent paths | C2 pinned SHA before parse | C3 symlink/canonical-path guards | C4 collision/overwrite protection | C5 no-write self-test | C6 static/help separation | Proposed disposition |
+|---|---|---|---|---|---|---|---|
+| `audit_valve_type_gates_2071.py` (`363ec2137856bea5deea9957a48573a3756a25ce`) | FAIL | FAIL | FAIL | FAIL | N/A | FAIL | **REMEDIATION_REQUIRED** |
+| `other_audit_scripts/reconcile_layer1_unified_v4_3.py` (`830148ce5721526d79b89d27c18cf66d13575e01`) | FAIL | FAIL | FAIL | FAIL | N/A | FAIL | **REMEDIATION_REQUIRED** |
+| `other_audit_scripts/reconcile_layer1_unified_v4_4.py` (`fdfb64b9c40cb7cdccd658644077a14b938b9d8f`) | FAIL | FAIL | FAIL | FAIL | N/A | FAIL | **REMEDIATION_REQUIRED** |
+| `other_audit_scripts/regenerate_tp_cause_layer1_batches_v2_2.py` (`7aff43c9b22dc0d0e1f284c43c7f2fdfe15bcb82`) | FAIL | FAIL | FAIL | FAIL — direct ZIP overwrite | N/A | FAIL | **QUARANTINE_OR_RETIRE_LEGACY** |
+| `other_audit_scripts/regenerate_tp_cause_layer1_batches_v2_3.py` (`f7b4a015e65df0dfaa5107bf914d451f399119b4`) | FAIL | FAIL | FAIL | FAIL — direct ZIP overwrite | N/A | FAIL | **QUARANTINE_OR_RETIRE_LEGACY** |
+| `other_audit_scripts/regenerate_tp_cause_layer1_batches_v2_4.py` (`9ee78f52f75214d51f85f2d4daf61c9c38a487a9`) | FAIL | FAIL | FAIL | FAIL — direct ZIP overwrite | N/A | FAIL | **QUARANTINE_OR_RETIRE_LEGACY** |
+| `reconcile_layer1_unified_v4_5.py` (`8c68a4e19422a53f59fdfe7796991a8a43c859a8`) | FAIL | FAIL | FAIL | FAIL | N/A | FAIL | **REMEDIATION_REQUIRED** |
+| `reconcile_layer1_unified_v4_6.py` (`2ca73aaef8705c1aa57eb498c00a79a1b89d75b4`) | FAIL | FAIL | FAIL | FAIL | FAIL — self-test writes report | PARTIAL | **REMEDIATION_REQUIRED** |
+| `reconcile_layer1_unified_v4_7.py` (`684987e1f1d871c4040803556a6cb94c82a4303d`) | FAIL | FAIL | FAIL | FAIL | FAIL — self-test writes report | PARTIAL | **REMEDIATION_REQUIRED** |
+| `reconcile_layer1_unified_v4_9.py` (`ce09d8c841539f4a2860d6e43e2aa2e654eb8af2`) | FAIL | FAIL | FAIL | FAIL | FAIL — self-test writes report | PARTIAL | **REMEDIATION_REQUIRED** |
+
+#### 55.3.1 Cross-script findings and source anchors
+
+1. **C1 — CWD-independent path resolution: FAIL in all ten.** The raw archive, audit inputs, resolution files, and/or outputs are configured as relative `Path("...")` values or relative output names, rather than being resolved from a stable project/configuration root. Examples: valve audit `RAW_ZIP` at line 39; v4.3/v4.4/v4.5/v4.6/v4.7/v4.9 `RAW_SOURCE`, `AUDIT_SOURCES`, `DAG_SOURCES`, and `OUT_DIR` around lines 54–153 (v4.9 begins at line 55); batch generators' `RAW_ZIP` at line 34 and fixed output paths at lines 341/594 (v2.4: 350/603).
+
+2. **C2 — pinned source SHA-256 verification before parsing: FAIL in all ten.** The scripts contain SHA-256 helpers, but the inspected uses compute and record observed input/member hashes; no independently pinned expected source digest and fail-closed equality check was found before source parsing. In v4.3, for example, `validate_source_exists()` records `container_sha256`/`member_sha256` at lines 456–480, while parsing occurs in `read_csv_source()` and `load_raw_dataframes_strict()` at lines 483–499. The other reconciliation versions follow the same observed-hash/manifest pattern. The valve audit computes the member digest after reading it (lines 73–82) and records the ZIP digest later (line 232); this is provenance recording, not pre-parse pinned verification. The batch generators likewise expose hash helpers but no pinned digest comparison.
+
+3. **C3 — symlink and canonical-path handling: FAIL in all ten.** Source existence checks use `.exists()`; no explicit `lstat`/`is_symlink`, canonical allowed-root check, or symlink-target policy is implemented in the inspected source. Calls to `.resolve()` in error messages do not establish safe input resolution. In v4.6/v4.7/v4.9, `Path(__file__).resolve()` is used for script identity/manifest metadata, not to anchor or validate input paths.
+
+4. **C4 — output collision/overwrite protection: FAIL in all ten.** The valve audit creates a timestamp-named directory with `mkdir(..., exist_ok=True)` (line 112; naming at 227–229), allowing reuse on collision. Reconciliation versions similarly create timestamp-named output directories with `exist_ok=True` and write fixed filenames into them (e.g. v4.3 lines 821–822 and output writes through 1267; v4.5 lines 911–912; v4.6 line 1075; v4.7 line 1191; v4.9 line 1851). The v4.6/v4.7/v4.9 self-test report path is also user-selectable/default-relative and written without an exclusive-create guard. Most critically, all three legacy batch generators open ZIP output with `zipfile.ZipFile(zip_path, "w", ...)` at line 242 and write directly to the fixed root paths `tp_cause_audit_batch1.zip` and `tp_cause_audit_batch2_ABC_v2.zip` (v2.2/v2.3 lines 341/594; v2.4 lines 350/603). This can truncate/replace existing ZIPs, including untracked root files; these generators must remain unexecuted and quarantined pending a separately approved replacement or retirement decision.
+
+5. **C5 — no-write self-test behavior: FAIL or N/A in all ten.** The valve audit, v4.3–v4.5 reconciliation scripts, and v2.2–v2.4 generators have no dedicated no-write self-test entrypoint; their executable `__main__` paths call data-processing/generation functions. v4.6/v4.7/v4.9 provide `--self-test`, but the CLI unconditionally writes the test report to `Path(args.test_report)` before deciding whether to call `main()` (v4.6 lines 1747–1759; v4.7 lines 1975–1988; v4.9 lines 3083–3096). Thus their self-test modes avoid the main data-processing path but are not no-write.
+
+6. **C6 — separation of static/help operations from data-processing entrypoints: FAIL in seven; PARTIAL in v4.6/v4.7/v4.9.** The valve audit, v4.3/v4.4/v4.5, and all three batch generators have no dedicated CLI help/static-only/self-test mode; direct execution invokes the operational `main()`. The three later reconciliation scripts use `argparse`, expose `--self-test`, and skip `main()` when that flag is set; standard `--help` is therefore available. However, the self-test still writes a report and does not provide a no-write static preflight. This is partial separation, not compliance.
+
+#### 55.3.2 Per-script notes
+
+- **Valve gate audit:** Relative raw ZIP path at line 39; ZIP/member is opened and read in `load_raw_strict()` (lines 73–82); output directory uses timestamp naming and `exist_ok=True` (lines 112, 226–229); multiple CSV/JSON outputs are written (lines 205–222); direct `__main__` calls `main()` (241–242).
+- **v4.3/v4.4/v4.5 reconciliation:** Relative raw/audit/DAG/resolution paths and timestamped output directory are configured near the top (v4.3 lines 54–142; v4.4 lines 54–149; v4.5 lines 54–153). The source validation records observed hashes without pinned comparison; operational `main()` creates output directories and writes audit artifacts/manifests. No dedicated CLI self-test or static-only mode is present.
+- **v2.2/v2.3/v2.4 batch generators:** Relative raw source path at line 34; `ZipFile(..., "w")` at line 242; direct writes to the two root ZIP filenames (v2.2/v2.3 lines 341/594; v2.4 lines 350/603); direct executable `main()` at the file end. Proposed quarantine/retirement is a safety disposition, not an instruction to delete or modify these files.
+- **v4.6/v4.7/v4.9 reconciliation:** Relative source and output configuration persists; output creation uses `exist_ok=True`; self-test CLI writes its report before the `if not args.self_test: main()` branch. `Path(__file__).resolve()` is only used to identify the script in the manifest.
+
+### 55.4 Proposed dispositions — Reviewer #2 and Owner decision required
+
+- **REMEDIATION_REQUIRED:** `audit_valve_type_gates_2071.py`, reconciliation v4.3, v4.4, v4.5, v4.6, v4.7, and v4.9. A future remediation proposal should specify a stable project-root/configuration contract, pinned source identities verified before parsing, explicit symlink/canonical-root policy, exclusive/collision-safe output handling, no-write self-test/preflight, and a clean separation between help/static checks and operational processing.
+- **QUARANTINE_OR_RETIRE_LEGACY:** batch regeneration v2.2, v2.3, and v2.4. Their direct `ZipFile(..., "w")` writes to fixed root ZIP names are a concrete overwrite hazard. Do not execute them. Any replacement should be a separately versioned and separately authorized implementation with immutable input checks and collision-safe outputs.
+- These are proposed technical dispositions only. No script was changed, renamed, moved, deleted, or executed. Reviewer #2 review and Owner acceptance are pending.
+
+### 55.5 Preserved project posture and explicit non-authorization
+
+The following posture is unchanged:
+- **13 READY_FOR_IMPLEMENTATION / 16 DESIGN_CANDIDATE / 4 BLOCKED / 0 EXCLUDED**.
+- **Option A remains active.**
+- `export_production_validators()` remains fail-closed.
+- **G01 Overall = UNRESOLVED; G04 Overall = UNRESOLVED.**
+- No production field promotion is made by this review.
+- No real-data MDM materialization, operational script execution, archive inspection, preprocessing, CV, calibration, conformal fitting, SHAP, model fitting, or training is authorized.
+- No merge to `main`; `main` remains at `534177f7f52895523743399eea30b40f403ad426`.
+- The three untracked root ZIPs remain untouched per Owner-reported evidence.
+
+**Closure boundary:** Section 55 is a governance record of evidence and proposed dispositions. It is not G01 closure, not G01-D remediation, not Reviewer #2 approval, and not authorization for any excluded action.
