@@ -909,7 +909,7 @@ def classify_ancestor_risk(anc_set: str, anc_temp: str) -> str:
 
 
 def main():
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    OUT_DIR.mkdir(parents=True, exist_ok=False)
 
     # ==========================================================================
     # STAGE 1: Source Validation
