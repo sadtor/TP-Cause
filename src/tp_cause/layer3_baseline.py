@@ -483,6 +483,8 @@ def run_baseline(input_dir: str | Path, class_map_path: str | Path | None = None
     validation = [r for r in rows if r["partition"] == "Validation"]
     if len(train) < 8:
         raise InputContractError("Train partition is too small for eight-class baseline")
+    if {r["y"] for r in train} != set(range(8)):
+        raise InputContractError("Train must contain all eight locked CAUSE classes")
     probability_cal, conformal_cal = _validation_split(validation)
 
     encoder, feature_names = _fit_encoder(train)
@@ -567,10 +569,19 @@ def run_baseline(input_dir: str | Path, class_map_path: str | Path | None = None
     }
 
 
-def write_result(result: Mapping[str, Any], output_path: str | Path) -> None:
-    """Write a standalone JSON result; caller must choose a destination outside Layer 2."""
-    path = Path(output_path)
+def write_result(result: Mapping[str, Any], output_path: str | Path,
+                 *, layer2_input_dir: str | Path) -> None:
+    """Write JSON outside the immutable Layer 2 input directory (and its descendants)."""
+    root = Path(layer2_input_dir).resolve()
+    path = Path(output_path).resolve()
     try:
+        path.relative_to(root)
+    except ValueError:
+        pass
+    else:
+        raise Layer3Error("Layer 3 result destination must be outside the read-only Layer 2 input directory")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(result, ensure_ascii=False, sort_keys=True,
                                    indent=2, allow_nan=False) + "\n", encoding="utf-8")
     except (OSError, ValueError) as exc:
