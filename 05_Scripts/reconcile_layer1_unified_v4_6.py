@@ -1072,7 +1072,7 @@ def classify_ancestor_risk(anc_set: str, anc_temp: str) -> str:
 
 
 def main():
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    OUT_DIR.mkdir(parents=True, exist_ok=False)
 
     # ==========================================================================
     # STAGE 1: Source Validation
@@ -1752,7 +1752,7 @@ if __name__ == "__main__":
     parser.add_argument("--test-report", default="tp_cause_v4_6_unit_test_report.json")
     args = parser.parse_args()
     test_report = run_validator_unit_tests()
-    Path(args.test_report).write_text(json.dumps(test_report, indent=2), encoding="utf-8")
+    with Path(args.test_report).open("x", encoding="utf-8") as report_stream:\n        report_stream.write(json.dumps(test_report, indent=2))
     print(json.dumps({k: v for k, v in test_report.items() if k != "results"}, indent=2))
     if test_report["failed"]:
         raise SystemExit(f"Validator unit tests failed: {test_report['failed']}")
