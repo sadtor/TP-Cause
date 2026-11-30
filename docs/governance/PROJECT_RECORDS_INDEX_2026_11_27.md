@@ -3243,16 +3243,26 @@ No optional scientific package is required or assumed. No hyperparameter search,
 The model and all preprocessing state are fitted on Train only. Validation is deterministically divided into disjoint roles using SHA-256 of `TP-Cause-L3-v1-seed-42|REPORT_NUMBER`, with digest byte 0 below 128 assigned to probability calibration and byte 0 at least 128 assigned to conformal calibration. The split is independent of the target labels.
 
 - Probability calibration: fixed-grid temperature scaling, selected by negative log loss using only the probability-calibration Validation subset.
-- Conformal calibration: global split-conformal prediction sets using nonconformity score `1 - p_true` and the finite-sample `ceil((n+1)(1-alpha))` quantile, estimated only on the disjoint conformal-calibration Validation subset.
+- Conformal calibration: global marginal split-conformal prediction sets using nonconformity score `1 - p_true` and the finite-sample `ceil((n+1)(1-alpha))` quantile, estimated only on the disjoint conformal-calibration Validation subset. Mondrian/class-conditional and RAPS variants are not part of this baseline implementation.
 - Alpha levels: 0.01, 0.05, and 0.10.
 - Test_1 and Test_2: evaluation only, after model, preprocessing, temperature scalers, and conformal thresholds are frozen. They are never used for fitting, calibration, or threshold estimation.
 - Partial_2026: evaluated and reported separately; never pooled into Train, Validation, Test_1, Test_2, or either calibration subset.
+
+**Coverage limitation:** the finite-sample split-conformal marginal coverage statement relies on exchangeability between the conformal-calibration observations and the future observations being covered. Temporal distribution shift between 2018–2020 and Test_1/Test_2/Partial_2026 can violate that assumption. Reported coverage on those later partitions is empirical evaluation, not a distribution-free guarantee under arbitrary temporal drift. This baseline does not claim class-conditional coverage.
 
 The result includes calibration membership identifiers, sample counts, frozen partition metrics (accuracy, macro-F1, balanced accuracy, log loss, per-class precision/recall/F1, confusion matrix), and conformal coverage/set-size summaries. A result writer rejects destinations inside the Layer 2 input directory.
 
 ### 61.4 Synthetic regression coverage and execution status
 
 `tests/test_layer3_baseline.py` adds nine synthetic-only tests covering the five temporal partitions and exact locked counts, strict 13-READY feature isolation despite non-READY columns being present in the raw Layer 2 artifact, primary/manifest temporal mismatch rejection, deterministic and disjoint Validation roles, finite-sample conformal quantiles, deterministic metric/conformal output, and protection of the immutable Layer 2 output directory.
+
+**Real-data execution command (repository root; output must be outside the Layer 2 input directory):**
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 -B -m tp_cause.layer3_baseline \
+  --input-dir "$HOME/TP-Cause-MDM-Output/PHMSA_GTGG_2010_present_2071_v1" \
+  --output "$HOME/TP-Cause-L3-Output/layer3_baseline_v1.json"
+```
 
 **Exact full Termux regression command (repository root):**
 
@@ -3280,12 +3290,13 @@ Layer 3 implementation commits, in order:
 12. `0b4eef3a8f337f11ead873bddb08241e0a04b7f1` — initial Section 61 governance record.
 13. `53599edf59c402f9c109d024016cee238eec62f2` — Section 61 Markdown formatting correction.
 14. `5275e4be0e5756af065f92f4d003f8244af766b0` — class-map JSON type-check hardening.
+15. `215781c0c80ea80696030155cc2076b8664dc050` — guarded command-line baseline runner.
 
 Final implementation blobs before this governance-index update:
 
 | File | Blob |
 |---|---|
-| `src/tp_cause/layer3_baseline.py` | `d0755a1697ccd1770e513d9626a648e2f93079d7` |
+| `src/tp_cause/layer3_baseline.py` | `40534e1c67c955b58e48de441c2410001b7ddb1d` |
 | `tests/test_layer3_baseline.py` | `3f0fb993e35202f06123df9a0ecee4bc9e7b15f8` |
 
 This Section 61 change is governance-only. It does not modify any Layer 2 source/test/configuration file or external MDM artifact. `main` remains `534177f7f52895523743399eea30b40f403ad426`; no merge is performed.
