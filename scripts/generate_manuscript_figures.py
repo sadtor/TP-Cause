@@ -18,7 +18,7 @@ def load_verified(path):
     d=json.loads(raw)
     required={"class_counts_and_proportions","temporal_class_prevalence_drift_vs_train","missingness_rate_drift","raw_missingness_audit","models","evaluation","validation_split_sensitivity","conformal_finite_sample_quantile_ceiling"}
     if not required.issubset(d): raise ValueError("missing diagnostics sections")
-    if list(d["class_counts_and_proportions"])!=PARTS or set(d["evaluation"])!=set(EVALS) or set(d["models"])!=set(ARMS): raise ValueError("partition/model schema mismatch")
+    if set(d["class_counts_and_proportions"])!=set(PARTS) or set(d["evaluation"])!=set(EVALS) or set(d["models"])!=set(ARMS): raise ValueError("partition/model schema mismatch")
     if d["bootstrap_replicates"]!=500 or d["validation_roles"]["probability_calibration_n"]!=196 or d["validation_roles"]["conformal_calibration_n"]!=181: raise ValueError("locked calibration/bootstrap design mismatch")
     if d["raw_missingness_audit"]["nonzero_field_count"]!=9 or sum(d["raw_missingness_audit"]["raw_blank_totals_by_field"].values())!=8885: raise ValueError("raw missingness lock mismatch")
     return d
