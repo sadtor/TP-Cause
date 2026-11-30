@@ -6,16 +6,16 @@
 
 Counts are followed by within-partition proportions. TVD is total-variation distance; JSD is Jensen–Shannon divergence in bits. Drift is measured against Train. `Partial_2026` is a preliminary, unpooled reporting slice (n=88), not a full-year equivalent.
 
-| CAUSE | Train (n=985) | Validation (n=377) | Test_1 (n=247) | Test_2 (n=374) | Partial_2026 (n=88) |
+| CAUSE class (canonical raw label) | Train (n=985) | Validation (n=377) | Test_1 (n=247) | Test_2 (n=374) | Partial_2026 (n=88) |
 |---|---:|---:|---:|---:|---:|
-| C01 | 291 (29.5%) | 151 (40.1%) | 109 (44.1%) | 130 (34.8%) | 26 (29.5%) |
-| C02 | 214 (21.7%) | 56 (14.9%) | 43 (17.4%) | 86 (23.0%) | 11 (12.5%) |
-| C03 | 114 (11.6%) | 44 (11.7%) | 17 (6.9%) | 41 (11.0%) | 10 (11.4%) |
-| C04 | 125 (12.7%) | 38 (10.1%) | 21 (8.5%) | 33 (8.8%) | 9 (10.2%) |
-| C05 | 72 (7.3%) | 31 (8.2%) | 17 (6.9%) | 25 (6.7%) | 10 (11.4%) |
-| C06 | 62 (6.3%) | 24 (6.4%) | 21 (8.5%) | 29 (7.8%) | 3 (3.4%) |
-| C07 | 62 (6.3%) | 24 (6.4%) | 14 (5.7%) | 14 (3.7%) | 3 (3.4%) |
-| C08 | 45 (4.6%) | 9 (2.4%) | 5 (2.0%) | 16 (4.3%) | 16 (18.2%) |
+| C01 — EQUIPMENT FAILURE | 291 (29.5%) | 151 (40.1%) | 109 (44.1%) | 130 (34.8%) | 26 (29.5%) |
+| C02 — CORROSION FAILURE | 214 (21.7%) | 56 (14.9%) | 43 (17.4%) | 86 (23.0%) | 11 (12.5%) |
+| C03 — MATERIAL FAILURE OF PIPE OR WELD | 114 (11.6%) | 44 (11.7%) | 17 (6.9%) | 41 (11.0%) | 10 (11.4%) |
+| C04 — EXCAVATION DAMAGE | 125 (12.7%) | 38 (10.1%) | 21 (8.5%) | 33 (8.8%) | 9 (10.2%) |
+| C05 — NATURAL FORCE DAMAGE | 72 (7.3%) | 31 (8.2%) | 17 (6.9%) | 25 (6.7%) | 10 (11.4%) |
+| C06 — INCORRECT OPERATION | 62 (6.3%) | 24 (6.4%) | 21 (8.5%) | 29 (7.8%) | 3 (3.4%) |
+| C07 — OTHER OUTSIDE FORCE DAMAGE | 62 (6.3%) | 24 (6.4%) | 14 (5.7%) | 14 (3.7%) | 3 (3.4%) |
+| C08 — OTHER INCIDENT CAUSE | 45 (4.6%) | 9 (2.4%) | 5 (2.0%) | 16 (4.3%) | 16 (18.2%) |
 
 | Partition | n | TVD vs Train | JSD vs Train (bits) |
 |---|---:|---:|---:|
@@ -61,21 +61,21 @@ Values are point estimates with stratified percentile bootstrap 95% CIs from 500
 
 | Partition | Model arm | Accuracy [95% CI] | Balanced accuracy [95% CI] | Macro-F1 [95% CI] | Log-loss [95% CI] | Multiclass Brier [95% CI] | Top-label ECE (95% CI) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Test_1 | Empirical prior | 0.441 [[0.441, 0.441]] | 0.125 [[0.125, 0.125]] | 0.077 [[0.077, 0.077]] | 1.743 [[1.743, 1.743]] | 0.760 [[0.760, 0.760]] | 0.062 (NR) |
-| Test_1 | Unweighted multinomial logistic | 0.498 [[0.472, 0.526]] | 0.169 [[0.152, 0.188]] | 0.142 [[0.121, 0.162]] | 1.544 [[1.498, 1.588]] | 0.657 [[0.632, 0.682]] | 0.113 (NR) |
-| Test_1 | Class-balanced multinomial logistic | 0.368 [[0.312, 0.417]] | 0.300 [[0.249, 0.344]] | 0.237 [[0.193, 0.270]] | 1.802 [[1.701, 1.913]] | 0.779 [[0.745, 0.819]] | 0.103 (NR) |
-| Test_1 | Balanced logistic + prior correction | 0.498 [[0.470, 0.524]] | 0.169 [[0.151, 0.187]] | 0.142 [[0.120, 0.159]] | 1.594 [[1.560, 1.627]] | 0.682 [[0.664, 0.702]] | 0.165 (NR) |
-| Test_1 | Nonlinear tree ensemble | 0.150 [[0.117, 0.186]] | 0.197 [[0.145, 0.259]] | 0.121 [[0.092, 0.149]] | 2.059 [[2.033, 2.082]] | 0.869 [[0.862, 0.876]] | 0.026 (NR) |
-| Test_2 | Empirical prior | 0.348 [[0.348, 0.348]] | 0.125 [[0.125, 0.125]] | 0.064 [[0.064, 0.064]] | 1.822 [[1.822, 1.822]] | 0.797 [[0.797, 0.797]] | 0.032 (NR) |
-| Test_2 | Unweighted multinomial logistic | 0.401 [[0.382, 0.422]] | 0.155 [[0.144, 0.166]] | 0.114 [[0.100, 0.128]] | 1.642 [[1.610, 1.678]] | 0.705 [[0.686, 0.724]] | 0.177 (NR) |
-| Test_2 | Class-balanced multinomial logistic | 0.364 [[0.324, 0.404]] | 0.312 [[0.271, 0.349]] | 0.251 [[0.221, 0.280]] | 1.819 [[1.744, 1.890]] | 0.784 [[0.757, 0.809]] | 0.119 (NR) |
-| Test_2 | Balanced logistic + prior correction | 0.401 [[0.380, 0.420]] | 0.155 [[0.143, 0.165]] | 0.114 [[0.098, 0.127]] | 1.695 [[1.670, 1.724]] | 0.731 [[0.717, 0.747]] | 0.240 (NR) |
-| Test_2 | Nonlinear tree ensemble | 0.142 [[0.112, 0.168]] | 0.176 [[0.138, 0.217]] | 0.104 [[0.078, 0.134]] | 2.043 [[2.027, 2.062]] | 0.865 [[0.861, 0.871]] | 0.045 (NR) |
-| Partial_2026 | Empirical prior | 0.295 [[0.295, 0.295]] | 0.125 [[0.125, 0.125]] | 0.057 [[0.057, 0.057]] | 2.158 [[2.158, 2.158]] | 0.875 [[0.875, 0.875]] | 0.084 (NR) |
-| Partial_2026 | Unweighted multinomial logistic | 0.307 [[0.295, 0.330]] | 0.136 [[0.125, 0.159]] | 0.077 [[0.057, 0.109]] | 2.053 [[2.000, 2.099]] | 0.831 [[0.803, 0.855]] | 0.189 (NR) |
-| Partial_2026 | Class-balanced multinomial logistic | 0.307 [[0.227, 0.386]] | 0.246 [[0.183, 0.304]] | 0.199 [[0.146, 0.255]] | 1.923 [[1.799, 2.041]] | 0.823 [[0.780, 0.863]] | 0.071 (NR) |
-| Partial_2026 | Balanced logistic + prior correction | 0.307 [[0.295, 0.330]] | 0.136 [[0.125, 0.159]] | 0.077 [[0.057, 0.112]] | 2.127 [[2.088, 2.167]] | 0.848 [[0.830, 0.864]] | 0.218 (NR) |
-| Partial_2026 | Nonlinear tree ensemble | 0.136 [[0.085, 0.193]] | 0.195 [[0.115, 0.274]] | 0.118 [[0.066, 0.177]] | 2.054 [[2.023, 2.084]] | 0.869 [[0.861, 0.878]] | 0.032 (NR) |
+| Test_1 | Empirical prior | 0.441 [0.441, 0.441] | 0.125 [0.125, 0.125] | 0.077 [0.077, 0.077] | 1.743 [1.743, 1.743] | 0.760 [0.760, 0.760] | 0.062 (NR) |
+| Test_1 | Unweighted multinomial logistic | 0.498 [0.472, 0.526] | 0.169 [0.152, 0.188] | 0.142 [0.121, 0.162] | 1.544 [1.498, 1.588] | 0.657 [0.632, 0.682] | 0.113 (NR) |
+| Test_1 | Class-balanced multinomial logistic | 0.368 [0.312, 0.417] | 0.300 [0.249, 0.344] | 0.237 [0.193, 0.270] | 1.802 [1.701, 1.913] | 0.779 [0.745, 0.819] | 0.103 (NR) |
+| Test_1 | Balanced logistic + prior correction | 0.498 [0.470, 0.524] | 0.169 [0.151, 0.187] | 0.142 [0.120, 0.159] | 1.594 [1.560, 1.627] | 0.682 [0.664, 0.702] | 0.165 (NR) |
+| Test_1 | Nonlinear tree ensemble | 0.150 [0.117, 0.186] | 0.197 [0.145, 0.259] | 0.121 [0.092, 0.149] | 2.059 [2.033, 2.082] | 0.869 [0.862, 0.876] | 0.026 (NR) |
+| Test_2 | Empirical prior | 0.348 [0.348, 0.348] | 0.125 [0.125, 0.125] | 0.064 [0.064, 0.064] | 1.822 [1.822, 1.822] | 0.797 [0.797, 0.797] | 0.032 (NR) |
+| Test_2 | Unweighted multinomial logistic | 0.401 [0.382, 0.422] | 0.155 [0.144, 0.166] | 0.114 [0.100, 0.128] | 1.642 [1.610, 1.678] | 0.705 [0.686, 0.724] | 0.177 (NR) |
+| Test_2 | Class-balanced multinomial logistic | 0.364 [0.324, 0.404] | 0.312 [0.271, 0.349] | 0.251 [0.221, 0.280] | 1.819 [1.744, 1.890] | 0.784 [0.757, 0.809] | 0.119 (NR) |
+| Test_2 | Balanced logistic + prior correction | 0.401 [0.380, 0.420] | 0.155 [0.143, 0.165] | 0.114 [0.098, 0.127] | 1.695 [1.670, 1.724] | 0.731 [0.717, 0.747] | 0.240 (NR) |
+| Test_2 | Nonlinear tree ensemble | 0.142 [0.112, 0.168] | 0.176 [0.138, 0.217] | 0.104 [0.078, 0.134] | 2.043 [2.027, 2.062] | 0.865 [0.861, 0.871] | 0.045 (NR) |
+| Partial_2026 | Empirical prior | 0.295 [0.295, 0.295] | 0.125 [0.125, 0.125] | 0.057 [0.057, 0.057] | 2.158 [2.158, 2.158] | 0.875 [0.875, 0.875] | 0.084 (NR) |
+| Partial_2026 | Unweighted multinomial logistic | 0.307 [0.295, 0.330] | 0.136 [0.125, 0.159] | 0.077 [0.057, 0.109] | 2.053 [2.000, 2.099] | 0.831 [0.803, 0.855] | 0.189 (NR) |
+| Partial_2026 | Class-balanced multinomial logistic | 0.307 [0.227, 0.386] | 0.246 [0.183, 0.304] | 0.199 [0.146, 0.255] | 1.923 [1.799, 2.041] | 0.823 [0.780, 0.863] | 0.071 (NR) |
+| Partial_2026 | Balanced logistic + prior correction | 0.307 [0.295, 0.330] | 0.136 [0.125, 0.159] | 0.077 [0.057, 0.112] | 2.127 [2.088, 2.167] | 0.848 [0.830, 0.864] | 0.218 (NR) |
+| Partial_2026 | Nonlinear tree ensemble | 0.136 [0.085, 0.193] | 0.195 [0.115, 0.274] | 0.118 [0.066, 0.177] | 2.054 [2.023, 2.084] | 0.869 [0.861, 0.878] | 0.032 (NR) |
 
 ## Table 4. LAC and APS conformal prediction-set performance
 
@@ -83,96 +83,96 @@ The table reports each of the five model arms separately on Test_1 and Test_2 fo
 
 | Partition | Model | Method | α | Marginal coverage | Mean size | Median size | Singleton rate | Empty rate | Class-conditional range (min–max; support) |
 |---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Test_1 | Empirical prior | LAC | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=109) – C01 100.0% (n=109) |
+| Test_1 | Empirical prior | LAC | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Test_1 | Empirical prior | LAC | 0.05 | 98.0% | 7.000 | 7 | 0.0% | 0.0% | C08 0.0% (n=5) – C01 100.0% (n=109) |
 | Test_1 | Empirical prior | LAC | 0.1 | 98.0% | 7.000 | 7 | 0.0% | 0.0% | C08 0.0% (n=5) – C01 100.0% (n=109) |
-| Test_1 | Empirical prior | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=109) – C01 100.0% (n=109) |
+| Test_1 | Empirical prior | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Test_1 | Empirical prior | APS | 0.05 | 98.0% | 7.000 | 7 | 0.0% | 0.0% | C08 0.0% (n=5) – C01 100.0% (n=109) |
 | Test_1 | Empirical prior | APS | 0.1 | 92.3% | 6.000 | 6 | 0.0% | 0.0% | C07 0.0% (n=14) – C01 100.0% (n=109) |
-| Test_1 | Unweighted multinomial logistic | LAC | 0.01 | 100.0% | 7.789 | 8 | 0.0% | 0.0% | C01 100.0% (n=109) – C01 100.0% (n=109) |
+| Test_1 | Unweighted multinomial logistic | LAC | 0.01 | 100.0% | 7.789 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Test_1 | Unweighted multinomial logistic | LAC | 0.05 | 96.0% | 6.421 | 7 | 0.0% | 0.0% | C08 40.0% (n=5) – C01 100.0% (n=109) |
 | Test_1 | Unweighted multinomial logistic | LAC | 0.1 | 91.5% | 5.648 | 6 | 0.0% | 0.0% | C08 0.0% (n=5) – C01 100.0% (n=109) |
-| Test_1 | Unweighted multinomial logistic | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=109) – C01 100.0% (n=109) |
+| Test_1 | Unweighted multinomial logistic | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Test_1 | Unweighted multinomial logistic | APS | 0.05 | 98.8% | 7.291 | 7 | 0.0% | 0.0% | C08 40.0% (n=5) – C01 100.0% (n=109) |
 | Test_1 | Unweighted multinomial logistic | APS | 0.1 | 97.6% | 6.680 | 7 | 0.0% | 0.0% | C08 0.0% (n=5) – C01 100.0% (n=109) |
-| Test_1 | Class-balanced multinomial logistic | LAC | 0.01 | 100.0% | 7.968 | 8 | 0.0% | 0.0% | C01 100.0% (n=109) – C01 100.0% (n=109) |
+| Test_1 | Class-balanced multinomial logistic | LAC | 0.01 | 100.0% | 7.968 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Test_1 | Class-balanced multinomial logistic | LAC | 0.05 | 97.2% | 7.279 | 8 | 4.9% | 0.0% | C02 90.7% (n=43) – C03 100.0% (n=17) |
 | Test_1 | Class-balanced multinomial logistic | LAC | 0.1 | 93.1% | 6.680 | 7 | 7.7% | 0.0% | C02 76.7% (n=43) – C04 100.0% (n=21) |
-| Test_1 | Class-balanced multinomial logistic | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=109) – C01 100.0% (n=109) |
-| Test_1 | Class-balanced multinomial logistic | APS | 0.05 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=109) – C01 100.0% (n=109) |
-| Test_1 | Class-balanced multinomial logistic | APS | 0.1 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=109) – C01 100.0% (n=109) |
+| Test_1 | Class-balanced multinomial logistic | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
+| Test_1 | Class-balanced multinomial logistic | APS | 0.05 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
+| Test_1 | Class-balanced multinomial logistic | APS | 0.1 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Test_1 | Balanced logistic + prior correction | LAC | 0.01 | 99.6% | 7.623 | 8 | 0.0% | 0.0% | C08 80.0% (n=5) – C01 100.0% (n=109) |
 | Test_1 | Balanced logistic + prior correction | LAC | 0.05 | 97.2% | 6.437 | 7 | 0.0% | 0.0% | C08 0.0% (n=5) – C01 100.0% (n=109) |
 | Test_1 | Balanced logistic + prior correction | LAC | 0.1 | 88.3% | 5.121 | 5 | 0.0% | 0.0% | C08 0.0% (n=5) – C01 100.0% (n=109) |
-| Test_1 | Balanced logistic + prior correction | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=109) – C01 100.0% (n=109) |
+| Test_1 | Balanced logistic + prior correction | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Test_1 | Balanced logistic + prior correction | APS | 0.05 | 98.4% | 7.138 | 7 | 0.0% | 0.0% | C08 20.0% (n=5) – C01 100.0% (n=109) |
 | Test_1 | Balanced logistic + prior correction | APS | 0.1 | 98.0% | 6.656 | 7 | 0.0% | 0.0% | C08 0.0% (n=5) – C01 100.0% (n=109) |
-| Test_1 | Nonlinear tree ensemble | LAC | 0.01 | 100.0% | 7.996 | 8 | 0.0% | 0.0% | C01 100.0% (n=109) – C01 100.0% (n=109) |
+| Test_1 | Nonlinear tree ensemble | LAC | 0.01 | 100.0% | 7.996 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Test_1 | Nonlinear tree ensemble | LAC | 0.05 | 96.4% | 7.559 | 8 | 0.0% | 0.0% | C03 76.5% (n=17) – C01 100.0% (n=109) |
 | Test_1 | Nonlinear tree ensemble | LAC | 0.1 | 93.5% | 7.020 | 8 | 0.0% | 0.0% | C03 70.6% (n=17) – C01 100.0% (n=109) |
-| Test_1 | Nonlinear tree ensemble | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=109) – C01 100.0% (n=109) |
-| Test_1 | Nonlinear tree ensemble | APS | 0.05 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=109) – C01 100.0% (n=109) |
-| Test_1 | Nonlinear tree ensemble | APS | 0.1 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=109) – C01 100.0% (n=109) |
-| Test_2 | Empirical prior | LAC | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=130) – C01 100.0% (n=130) |
+| Test_1 | Nonlinear tree ensemble | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
+| Test_1 | Nonlinear tree ensemble | APS | 0.05 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
+| Test_1 | Nonlinear tree ensemble | APS | 0.1 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
+| Test_2 | Empirical prior | LAC | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Test_2 | Empirical prior | LAC | 0.05 | 95.7% | 7.000 | 7 | 0.0% | 0.0% | C08 0.0% (n=16) – C01 100.0% (n=130) |
 | Test_2 | Empirical prior | LAC | 0.1 | 95.7% | 7.000 | 7 | 0.0% | 0.0% | C08 0.0% (n=16) – C01 100.0% (n=130) |
-| Test_2 | Empirical prior | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=130) – C01 100.0% (n=130) |
+| Test_2 | Empirical prior | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Test_2 | Empirical prior | APS | 0.05 | 95.7% | 7.000 | 7 | 0.0% | 0.0% | C08 0.0% (n=16) – C01 100.0% (n=130) |
 | Test_2 | Empirical prior | APS | 0.1 | 92.0% | 6.000 | 6 | 0.0% | 0.0% | C07 0.0% (n=14) – C01 100.0% (n=130) |
 | Test_2 | Unweighted multinomial logistic | LAC | 0.01 | 98.9% | 7.786 | 8 | 0.0% | 0.0% | C08 75.0% (n=16) – C01 100.0% (n=130) |
 | Test_2 | Unweighted multinomial logistic | LAC | 0.05 | 96.5% | 6.527 | 7 | 0.0% | 0.0% | C08 31.2% (n=16) – C01 100.0% (n=130) |
 | Test_2 | Unweighted multinomial logistic | LAC | 0.1 | 93.3% | 5.767 | 6 | 0.0% | 0.0% | C08 12.5% (n=16) – C01 100.0% (n=130) |
-| Test_2 | Unweighted multinomial logistic | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=130) – C01 100.0% (n=130) |
+| Test_2 | Unweighted multinomial logistic | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Test_2 | Unweighted multinomial logistic | APS | 0.05 | 97.3% | 7.332 | 7 | 0.0% | 0.0% | C08 37.5% (n=16) – C01 100.0% (n=130) |
 | Test_2 | Unweighted multinomial logistic | APS | 0.1 | 95.7% | 6.706 | 7 | 0.0% | 0.0% | C08 0.0% (n=16) – C01 100.0% (n=130) |
-| Test_2 | Class-balanced multinomial logistic | LAC | 0.01 | 100.0% | 7.981 | 8 | 0.0% | 0.0% | C01 100.0% (n=130) – C01 100.0% (n=130) |
+| Test_2 | Class-balanced multinomial logistic | LAC | 0.01 | 100.0% | 7.981 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Test_2 | Class-balanced multinomial logistic | LAC | 0.05 | 97.3% | 7.340 | 8 | 7.0% | 0.0% | C08 75.0% (n=16) – C04 100.0% (n=33) |
 | Test_2 | Class-balanced multinomial logistic | LAC | 0.1 | 94.9% | 6.925 | 7 | 7.2% | 0.0% | C08 75.0% (n=16) – C04 100.0% (n=33) |
-| Test_2 | Class-balanced multinomial logistic | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=130) – C01 100.0% (n=130) |
-| Test_2 | Class-balanced multinomial logistic | APS | 0.05 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=130) – C01 100.0% (n=130) |
-| Test_2 | Class-balanced multinomial logistic | APS | 0.1 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=130) – C01 100.0% (n=130) |
+| Test_2 | Class-balanced multinomial logistic | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
+| Test_2 | Class-balanced multinomial logistic | APS | 0.05 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
+| Test_2 | Class-balanced multinomial logistic | APS | 0.1 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Test_2 | Balanced logistic + prior correction | LAC | 0.01 | 98.4% | 7.714 | 8 | 0.0% | 0.0% | C08 62.5% (n=16) – C01 100.0% (n=130) |
 | Test_2 | Balanced logistic + prior correction | LAC | 0.05 | 95.2% | 6.447 | 7 | 0.0% | 0.0% | C08 0.0% (n=16) – C01 100.0% (n=130) |
 | Test_2 | Balanced logistic + prior correction | LAC | 0.1 | 90.1% | 5.075 | 5 | 0.0% | 0.0% | C08 0.0% (n=16) – C01 100.0% (n=130) |
-| Test_2 | Balanced logistic + prior correction | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=130) – C01 100.0% (n=130) |
+| Test_2 | Balanced logistic + prior correction | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Test_2 | Balanced logistic + prior correction | APS | 0.05 | 96.5% | 7.254 | 7 | 0.0% | 0.0% | C08 18.8% (n=16) – C01 100.0% (n=130) |
 | Test_2 | Balanced logistic + prior correction | APS | 0.1 | 95.7% | 6.650 | 7 | 0.0% | 0.0% | C08 0.0% (n=16) – C01 100.0% (n=130) |
-| Test_2 | Nonlinear tree ensemble | LAC | 0.01 | 100.0% | 7.989 | 8 | 0.0% | 0.0% | C01 100.0% (n=130) – C01 100.0% (n=130) |
+| Test_2 | Nonlinear tree ensemble | LAC | 0.01 | 100.0% | 7.989 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Test_2 | Nonlinear tree ensemble | LAC | 0.05 | 99.7% | 7.773 | 8 | 0.0% | 0.0% | C02 98.8% (n=86) – C01 100.0% (n=130) |
 | Test_2 | Nonlinear tree ensemble | LAC | 0.1 | 95.7% | 7.131 | 8 | 0.0% | 0.0% | C02 90.7% (n=86) – C05 100.0% (n=25) |
-| Test_2 | Nonlinear tree ensemble | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=130) – C01 100.0% (n=130) |
-| Test_2 | Nonlinear tree ensemble | APS | 0.05 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=130) – C01 100.0% (n=130) |
-| Test_2 | Nonlinear tree ensemble | APS | 0.1 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=130) – C01 100.0% (n=130) |
-| Partial_2026 | Empirical prior | LAC | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=26) – C01 100.0% (n=26) |
+| Test_2 | Nonlinear tree ensemble | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
+| Test_2 | Nonlinear tree ensemble | APS | 0.05 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
+| Test_2 | Nonlinear tree ensemble | APS | 0.1 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
+| Partial_2026 | Empirical prior | LAC | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Partial_2026 | Empirical prior | LAC | 0.05 | 81.8% | 7.000 | 7 | 0.0% | 0.0% | C08 0.0% (n=16) – C01 100.0% (n=26) |
 | Partial_2026 | Empirical prior | LAC | 0.1 | 81.8% | 7.000 | 7 | 0.0% | 0.0% | C08 0.0% (n=16) – C01 100.0% (n=26) |
-| Partial_2026 | Empirical prior | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=26) – C01 100.0% (n=26) |
+| Partial_2026 | Empirical prior | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Partial_2026 | Empirical prior | APS | 0.05 | 81.8% | 7.000 | 7 | 0.0% | 0.0% | C08 0.0% (n=16) – C01 100.0% (n=26) |
 | Partial_2026 | Empirical prior | APS | 0.1 | 78.4% | 6.000 | 6 | 0.0% | 0.0% | C07 0.0% (n=3) – C01 100.0% (n=26) |
 | Partial_2026 | Unweighted multinomial logistic | LAC | 0.01 | 98.9% | 7.977 | 8 | 0.0% | 0.0% | C08 93.8% (n=16) – C01 100.0% (n=26) |
 | Partial_2026 | Unweighted multinomial logistic | LAC | 0.05 | 87.5% | 6.773 | 7 | 0.0% | 0.0% | C08 31.2% (n=16) – C01 100.0% (n=26) |
 | Partial_2026 | Unweighted multinomial logistic | LAC | 0.1 | 76.1% | 5.977 | 6 | 0.0% | 0.0% | C06 0.0% (n=3) – C01 100.0% (n=26) |
-| Partial_2026 | Unweighted multinomial logistic | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=26) – C01 100.0% (n=26) |
+| Partial_2026 | Unweighted multinomial logistic | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Partial_2026 | Unweighted multinomial logistic | APS | 0.05 | 90.9% | 7.352 | 7 | 0.0% | 0.0% | C08 50.0% (n=16) – C01 100.0% (n=26) |
 | Partial_2026 | Unweighted multinomial logistic | APS | 0.1 | 81.8% | 6.864 | 7 | 0.0% | 0.0% | C08 0.0% (n=16) – C01 100.0% (n=26) |
-| Partial_2026 | Class-balanced multinomial logistic | LAC | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=26) – C01 100.0% (n=26) |
+| Partial_2026 | Class-balanced multinomial logistic | LAC | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Partial_2026 | Class-balanced multinomial logistic | LAC | 0.05 | 97.7% | 7.750 | 8 | 2.3% | 0.0% | C02 90.9% (n=11) – C01 100.0% (n=26) |
 | Partial_2026 | Class-balanced multinomial logistic | LAC | 0.1 | 94.3% | 7.352 | 8 | 2.3% | 0.0% | C02 63.6% (n=11) – C01 100.0% (n=26) |
-| Partial_2026 | Class-balanced multinomial logistic | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=26) – C01 100.0% (n=26) |
-| Partial_2026 | Class-balanced multinomial logistic | APS | 0.05 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=26) – C01 100.0% (n=26) |
-| Partial_2026 | Class-balanced multinomial logistic | APS | 0.1 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=26) – C01 100.0% (n=26) |
+| Partial_2026 | Class-balanced multinomial logistic | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
+| Partial_2026 | Class-balanced multinomial logistic | APS | 0.05 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
+| Partial_2026 | Class-balanced multinomial logistic | APS | 0.1 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Partial_2026 | Balanced logistic + prior correction | LAC | 0.01 | 96.6% | 7.795 | 8 | 0.0% | 0.0% | C08 81.2% (n=16) – C01 100.0% (n=26) |
 | Partial_2026 | Balanced logistic + prior correction | LAC | 0.05 | 83.0% | 6.693 | 7 | 0.0% | 0.0% | C08 6.2% (n=16) – C01 100.0% (n=26) |
 | Partial_2026 | Balanced logistic + prior correction | LAC | 0.1 | 76.1% | 5.239 | 5 | 0.0% | 0.0% | C06 0.0% (n=3) – C01 100.0% (n=26) |
-| Partial_2026 | Balanced logistic + prior correction | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=26) – C01 100.0% (n=26) |
+| Partial_2026 | Balanced logistic + prior correction | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Partial_2026 | Balanced logistic + prior correction | APS | 0.05 | 88.6% | 7.227 | 7 | 0.0% | 0.0% | C08 37.5% (n=16) – C01 100.0% (n=26) |
 | Partial_2026 | Balanced logistic + prior correction | APS | 0.1 | 84.1% | 6.807 | 7 | 0.0% | 0.0% | C08 12.5% (n=16) – C01 100.0% (n=26) |
-| Partial_2026 | Nonlinear tree ensemble | LAC | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=26) – C01 100.0% (n=26) |
+| Partial_2026 | Nonlinear tree ensemble | LAC | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 | Partial_2026 | Nonlinear tree ensemble | LAC | 0.05 | 97.7% | 7.591 | 8 | 0.0% | 0.0% | C03 90.0% (n=10) – C01 100.0% (n=26) |
 | Partial_2026 | Nonlinear tree ensemble | LAC | 0.1 | 95.5% | 7.068 | 8 | 0.0% | 0.0% | C02 72.7% (n=11) – C01 100.0% (n=26) |
-| Partial_2026 | Nonlinear tree ensemble | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=26) – C01 100.0% (n=26) |
-| Partial_2026 | Nonlinear tree ensemble | APS | 0.05 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=26) – C01 100.0% (n=26) |
-| Partial_2026 | Nonlinear tree ensemble | APS | 0.1 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | C01 100.0% (n=26) – C01 100.0% (n=26) |
+| Partial_2026 | Nonlinear tree ensemble | APS | 0.01 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
+| Partial_2026 | Nonlinear tree ensemble | APS | 0.05 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
+| Partial_2026 | Nonlinear tree ensemble | APS | 0.1 | 100.0% | 8.000 | 8 | 0.0% | 0.0% | 100.0% (all 8 classes) |
 
 **Interpretation note.** Near-100% coverage is not evidence of useful selective prediction when the prediction sets contain nearly all eight classes. APS frequently returns all eight labels; singleton rates are often zero. `Partial_2026` results should be treated as preliminary and are not pooled with either test partition. Empirical under-coverage is visible at nominal α=.05 and α=.10 for several arms (for example, balanced-logistic prior-corrected LAC coverage is 82.95% and 76.14%, respectively; corresponding APS coverage is 88.64% and 84.09%). These are descriptive estimates from n=88, not stable guarantees.
 

@@ -8,7 +8,7 @@
 
 **Data and methods.** The analysis used 2,071 PHMSA GTGG incident records from 2010 through the available portion of 2026. Locked partitions were Train (2010–2017; n=985), Validation (2018–2020; n=377), Test_1 (2021–2022; n=247), Test_2 (2023–2025; n=374), and preliminary unpooled Partial_2026 (n=88). Five model arms were compared: empirical prior, unweighted multinomial logistic regression, class-balanced multinomial logistic regression, balanced logistic regression with prior correction, and a nonlinear tree ensemble. Fitting and feature encoding were restricted to Train. Validation was divided into disjoint probability-calibration (n=196) and conformal-calibration (n=181) subsets. Temperature scaling used a fixed expanded candidate grid from 0.10 to 4.00. LAC and APS conformal sets were evaluated at α=0.01, 0.05, and 0.10. Metric uncertainty used 500-replicate percentile bootstrap intervals; Validation-split sensitivity used 20 deterministic SHA-256 salts.
 
-**Results.** CAUSE prevalence changed over time: total-variation distance from Train was 0.1679 on Test_1, 0.0794 on Test_2, and 0.1767 on Partial_2026; corresponding Jensen–Shannon divergences were 0.0246, 0.0073, and 0.0510 bits. Nine of 13 READY fields had non-zero raw blanks, totaling 8,885 field-level blank cells. On Test_1, unweighted logistic regression achieved accuracy 0.498 (95% CI 0.472–0.526), while class-balanced logistic regression had lower accuracy (0.368; 0.312–0.417) but higher balanced accuracy (0.300; 0.249–0.344) and macro-F1 (0.237; 0.193–0.270). Prior correction recovered accuracy to 0.498 but did not recover minority-class discrimination and had higher log-loss than the unweighted arm. The same broad trade-off persisted on Test_2. Top-label ECE is reported as a point estimate; the accepted diagnostics artifact does not contain bootstrap ECE intervals. Conformal sets were often large: class-balanced logistic APS returned all eight classes at α=0.05 and α=0.10 on Test_1; LAC mean set size was 7.279 at α=0.05. At α=0.01, the conformal quantile used the maximum order statistic among 181 calibration scores. Partial_2026 showed empirical under-coverage, including 82.95% for balanced-logistic prior-corrected LAC at α=0.05.
+**Results.** CAUSE prevalence changed over time: total-variation distance from Train was 0.1679 on Test_1, 0.0794 on Test_2, and 0.1767 on Partial_2026; corresponding Jensen–Shannon divergences were 0.0246, 0.0073, and 0.0510 bits. Nine of 13 READY fields had non-zero raw blanks, totaling 8,885 field-level blank cells. On Test_1, unweighted logistic regression achieved accuracy 0.498 (95% CI 0.472–0.526), while class-balanced logistic regression had lower accuracy (0.368; 0.312–0.417) but higher balanced accuracy (0.300; 0.249–0.344) and macro-F1 (0.237; 0.193–0.270). Prior correction recovered accuracy to 0.498 but did not recover minority-class discrimination and had higher log-loss than the unweighted arm. The same broad trade-off persisted on Test_2. Top-label ECE is reported as a point estimate; the Owner-accepted computational diagnostics artifact does not contain bootstrap ECE intervals. Conformal sets were often large: class-balanced logistic APS returned all eight classes at α=0.05 and α=0.10 on Test_1; LAC mean set size was 7.279 at α=0.05. At α=0.01, the conformal quantile used the maximum order statistic among 181 calibration scores. Partial_2026 showed empirical under-coverage, including 82.95% for balanced-logistic prior-corrected LAC at α=0.05.
 
 **Conclusions.** The evidence supports an empirical audit of temporal shift, prior-correction trade-offs, calibration uncertainty, and conformal set-efficiency limits under temporal change. It does not establish operational readiness. None of the 13 READY fields is empirically certified as available in the initial notification, and prediction sets are frequently too large to support useful selective classification.
 
@@ -41,10 +41,24 @@ The study addresses four questions:
 
 The source is the PHMSA Gas Transmission & Gathering incident archive, covering available records from 2010 through the partial 2026 reporting period. The locked source archive has SHA-256:
 
-\`68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782\`
+`68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782`
 
-The accepted Layer 3 diagnostics comprise 2,071 incident records and eight CAUSE categories (C01–C08). CAUSE is the target. The five temporal partitions are retained as locked; Partial_2026 is not treated as a complete annual cohort and is not pooled with either test partition.
+This archive identity is recorded in the locked Layer 1 v4.9 source record, Layer 2 source-profile/I/O Guard records, ENV-01 evidence, G04 temporal descriptive re-audit, and the Governance Records Index. The Layer 3 diagnostics JSON does not contain this archive SHA as an internal field; the source identity is linked through those separate provenance records and the pinned-source workflow check.
 
+The Owner-accepted computational Layer 3 diagnostics artifact (Artifact `15394815837`; internal status `DIAGNOSTICS_PENDING_SCIENTIFIC_REVIEW`) comprises 2,071 incident records and eight CAUSE categories. The canonical fixed mapping, taken directly from `config/class_index_map.json` and Governance Methodology Decisions Section 2.1 at the frozen repository revision, is:
+
+| Internal class | Exact raw PHMSA `CAUSE` value |
+|---|---|
+| C01 | EQUIPMENT FAILURE |
+| C02 | CORROSION FAILURE |
+| C03 | MATERIAL FAILURE OF PIPE OR WELD |
+| C04 | EXCAVATION DAMAGE |
+| C05 | NATURAL FORCE DAMAGE |
+| C06 | INCORRECT OPERATION |
+| C07 | OTHER OUTSIDE FORCE DAMAGE |
+| C08 | OTHER INCIDENT CAUSE |
+
+The mapping is one-to-one and preserves the exact raw strings and fixed class order. CAUSE is the target. The five temporal partitions are retained as locked; Partial_2026 is not treated as a complete annual cohort and is not pooled with either test partition.
 ### 2.2 Temporal partitions and analysis roles
 
 | Partition | Years | n | Role |
@@ -93,7 +107,7 @@ Temperature scaling is fitted using only the 196-record probability-calibration 
 
 \`0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.60, 0.70, 0.80, 0.90, 1.00, 1.10, 1.25, 1.50, 1.75, 2.00, 2.50, 3.00, 4.00\`.
 
-The fitted temperature and percentile bootstrap 95% interval are reported for each model arm. The interval quantifies row-resampling instability on the fixed finite candidate grid; it is not a continuous-parameter confidence interval. Boundary-hit diagnostics are retained. Reliability diagrams use ten top-label confidence bins, displaying bin counts, mean confidence, and empirical accuracy. ECE is reported as a point estimate only: the accepted diagnostics artifact contains no bootstrap ECE confidence interval, and none is imputed. Table 5 and Figure 3 summarize calibration.
+The fitted temperature and percentile bootstrap 95% interval are reported for each model arm. The interval quantifies row-resampling instability on the fixed finite candidate grid; it is not a continuous-parameter confidence interval. Boundary-hit diagnostics are retained. Reliability diagrams use ten top-label confidence bins, displaying bin counts, mean confidence, and empirical accuracy. ECE is reported as a point estimate only: the Owner-accepted computational diagnostics artifact contains no bootstrap ECE confidence interval, and none is imputed. Table 5 and Figure 3 summarize calibration.
 
 ### 3.3 Conformal prediction
 
@@ -103,9 +117,9 @@ At α=0.01, the finite-sample quantile is based on order statistic k=181 of 181 
 
 ### 3.4 Uncertainty and split sensitivity
 
-Classification metric intervals use 500 deterministic stratified percentile bootstrap replicates, with seeds derived from the locked seed 42. Temperature uncertainty uses 500 bootstrap resamples of the probability-calibration subset. The split-sensitivity analysis repeats probability/conformal role assignment under 20 pre-registered deterministic SHA-256 salts while keeping the Train-fitted model state fixed. For each salt, it records fitted temperature, conformal quantiles, and Test_1/Test_2 coverage and mean set size. Table 5 reports mean, standard deviation, minimum, and maximum across the 20 salts.
+Classification metric intervals use 500 deterministic stratified percentile bootstrap replicates, with seeds derived from the locked seed 42. Temperature uncertainty uses 500 bootstrap resamples of the probability-calibration subset. The split-sensitivity analysis repeats probability/conformal role assignment under 20 fixed deterministic SHA-256 salts while keeping the Train-fitted model state fixed. For each salt, it records fitted temperature, conformal quantiles, and Test_1/Test_2 coverage and mean set size. Table 5 reports mean, standard deviation, minimum, and maximum across the 20 salts.
 
-Top-label ECE confidence intervals are unavailable in the accepted artifact and are not reported. Partial_2026 is descriptive and unpooled; its sample size does not support treating it as a stable annual performance estimate.
+Top-label ECE confidence intervals are unavailable in the Owner-accepted computational diagnostics artifact (internal status `DIAGNOSTICS_PENDING_SCIENTIFIC_REVIEW`) and are not reported. Partial_2026 is descriptive and unpooled; its sample size does not support treating it as a stable annual performance estimate.
 
 ## 4. Empirical Results
 
@@ -127,7 +141,7 @@ The nonlinear tree ensemble does not dominate these comparators on the reported 
 
 The fitted temperatures differ across model arms: empirical prior T=0.70 (95% bootstrap CI 0.60–0.90); unweighted logistic T=0.60 (0.50–0.70); class-balanced logistic T=0.20 (0.15–0.25); prior-corrected balanced logistic T=0.60 (0.50–0.70); and nonlinear tree ensemble T=0.25 (0.15–0.60). The intervals reflect finite-sample resampling variability over the expanded grid. They do not establish that a single scalar temperature resolves all calibration deficiencies.
 
-The reliability diagrams show differences between mean top-label confidence and empirical accuracy across populated bins. ECE is presented only as a point estimate because its bootstrap interval is not available in the accepted artifact. Figure 3 pairs reliability curves with fitted temperatures and bootstrap intervals; Table 5 provides numerical calibration and split-sensitivity summaries.
+The reliability diagrams show differences between mean top-label confidence and empirical accuracy across populated bins. ECE is presented only as a point estimate because its bootstrap interval is not available in the Owner-accepted computational diagnostics artifact (internal status `DIAGNOSTICS_PENDING_SCIENTIFIC_REVIEW`). Figure 3 pairs reliability curves with fitted temperatures and bootstrap intervals; Table 5 provides numerical calibration and split-sensitivity summaries.
 
 ### 4.4 Conformal coverage and set-size limitations
 
@@ -173,30 +187,31 @@ Priority future work is to obtain timestamped initial-notification and operator-
 
 ## 6. Reproducibility and Governance Statement
 
-The accepted Layer 3 diagnostics JSON is Artifact \`15394815837\`, with SHA-256:
+The Layer 3 diagnostics JSON is Owner-accepted as a **computational artifact identity** only: Artifact `15394815837`, JSON SHA-256 `613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d`. Its internal status remains `DIAGNOSTICS_PENDING_SCIENTIFIC_REVIEW`. Owner acceptance here does not mean independent scientific or peer-reviewed approval, model acceptance, or operational sign-off. The artifact records successful computation and supplies the numerical evidence used in this retrospective manuscript.
 
-\`613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d\`.
+The PHMSA source archive SHA-256 is `68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782`. This identity is linked to the locked Layer 1/2 source-identity records, including the Layer 1 v4.9 change record, the Layer 2 I/O Guard source profile, the ENV-01 evidence record, the G04 temporal descriptive re-audit, and the Governance Records Index (`PROJECT_RECORDS_INDEX_2026_11_27.md`). The source-identity workflow enforces the pinned archive digest before evaluation. This archive SHA is a source/provenance record; it is not represented as a field stored inside the Layer 3 diagnostics JSON. ENV-01 explicitly classifies the original local binary check as owner-provided evidence, while the repository governance and workflow records preserve the pinned identity and execution check.
 
-The PHMSA source archive SHA-256 is recorded in Section 2.1. The source archive and diagnostics artifact identities are immutable inputs to this manuscript. Publication figures are generated from the accepted diagnostics JSON only; the figure-generation script fails closed on a digest mismatch. Figure-generation code, tests, and workflow are version-controlled on \`feat/layer2-mdm-builder-v1\`.
+Publication figures are generated only from the Owner-accepted computational diagnostics JSON, and the figure-generation workflow fails closed on a digest mismatch. Figure-generation code, tests, and workflow are version-controlled on frozen `main` under release tag `v1.0-retrospective-audit`; `feat/layer2-mdm-builder-v1` is the historical development branch, not the current publication location. The final figure workflow run is `46460560355`; its publication-figure artifact is `15399625027`, with ZIP SHA-256 `8d02da583df2db21fc7c8c1846c40201a79ea525ce48a230d2843f2e03109093`. [The workflow run](https://github.com/sadtor/TP-Cause/actions/runs/46460560355) and [figure artifact](https://github.com/sadtor/TP-Cause/actions/runs/46460560355/artifacts/15399625027) identify the reproducible figure package.
 
-The locked Layer 1/2 feature-governance contract remains unchanged. Layer 3 diagnostics and manuscript work do not modify Layer 1/2 modules or \`layer3_baseline.py\`. Governance Section 65 corrects the earlier erroneous zero-blank statement, records the nine non-zero READY fields and 8,885 blank cells, documents the expanded temperature grid, confirms the corrected artifact identity, and retains the MC7 SHAP descope. This manuscript follows that reconciliation and does not rely on the superseded diagnostics artifact.
+The locked Layer 1/2 feature-governance contract remains unchanged. Layer 3 diagnostics and manuscript work do not modify Layer 1/2 modules or `layer3_baseline.py`. Governance Section 65 corrects the earlier erroneous zero-blank statement, records the nine non-zero READY fields and 8,885 blank cells, documents the expanded temperature grid, confirms the corrected diagnostics artifact identity, and retains the MC7 SHAP descope. Governance Section 67 records the final merge and project freeze.
 
-The analysis remains retrospective and is not approved for operational deployment. \`main\` remains at \`534177f7f52895523743399eea30b40f403ad426\`; this work is confined to the authorized feature branch pending the Owner's separate final merge decision.
+The final project merge was completed through PR [#2](https://github.com/sadtor/TP-Cause/pull/2), using merge commit `6b9c914b3e49410a4ab353c8a086bb6203678fcb`. Governance Section 67 is recorded on frozen `main` at HEAD `3f0ae550de04fb905252e8eaac692c8290d63edb`. Release tag `v1.0-retrospective-audit` is a **lightweight tag** pointing to that exact commit. The earlier pre-merge statement in Section 66 that `main` remained at the pre-merge base `534177f7f52895523743399eea30b40f403ad426` is historical and is superseded by Section 67.
 
+The analysis remains retrospective and is not approved for operational deployment. None of the 13 READY fields is empirically certified as available at initial notification. The diagnostics artifact remains pending scientific review; this manuscript makes no claim of independent peer-reviewed approval or operational authorization.
 ---
 
 ## Tables and Figures
 
 The numerical tables are maintained in [manuscript_tables_v1.md](manuscript_tables_v1.md): Table 1 (class prevalence), Table 2 (raw missingness), Table 3 (model/prior sensitivity), Table 4 (conformal performance), Table 5 (calibration and 20-salt sensitivity), and Supplementary Table 6 (operational availability and leakage boundary).
 
-![Figure 1. Temporal class prevalence and raw missingness drift](figures/fig1_temporal_drift.png)
+![Figure 1. Temporal prevalence and raw feature-missingness drift](figures/fig1_temporal_drift.png)
 
-![Figure 2. Model and prior-correction sensitivity](figures/fig2_model_prior_sensitivity.png)
+![Figure 2. Model and prior-correction sensitivity (500-bootstrap 95% CIs)](figures/fig2_model_prior_sensitivity.png)
 
-![Figure 3. Reliability diagrams and temperature uncertainty](figures/fig3_reliability_calibration.png)
+![Figure 3. Top-label reliability and temperature uncertainty](figures/fig3_reliability_calibration.png)
 
-![Figure 4. Conformal coverage–efficiency trade-off](figures/fig4_conformal_coverage_efficiency.png)
+![Figure 4. Conformal coverage-efficiency trade-off](figures/fig4_conformal_coverage_efficiency.png)
 
 ## Data and Code Availability
 
-The PHMSA archive is publicly available from the [PHMSA Pipeline Incident Data portal](https://www.phmsa.dot.gov/data-and-statistics/pipeline/distribution-transmission-gathering-lng-and-liquid-accident-and-incident-data). The TP-Cause repository and workflow artifacts are maintained in the project GitHub repository. The exact archive and diagnostics hashes are given above to identify the inputs used for this version.
+The PHMSA archive is publicly available from the [PHMSA Pipeline Incident Data portal](https://www.phmsa.dot.gov/data-and-statistics/pipeline/distribution-transmission-gathering-lng-and-liquid-accident-and-incident-data). The TP-Cause repository is [sadtor/TP-Cause](https://github.com/sadtor/TP-Cause); this manuscript revision is on branch `docs/manuscript-ress-v1`, based on frozen `main` commit `3f0ae550de04fb905252e8eaac692c8290d63edb` and release tag `v1.0-retrospective-audit` (lightweight tag). The PHMSA source archive SHA-256 is `68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782`, linked to the locked Layer 1/2 source-identity records, ENV-01, G04 and the Governance Records Index; it is not a field in the Layer 3 diagnostics JSON. The Owner-accepted computational diagnostics artifact is [Artifact 15394815837](https://github.com/sadtor/TP-Cause/actions/runs/46451416486/artifacts/15394815837) (JSON SHA-256 `613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d`; internal status `DIAGNOSTICS_PENDING_SCIENTIFIC_REVIEW`). Publication figures were generated in [workflow run 46460560355](https://github.com/sadtor/TP-Cause/actions/runs/46460560355) and are preserved in [Figure Artifact 15399625027](https://github.com/sadtor/TP-Cause/actions/runs/46460560355/artifacts/15399625027), ZIP SHA-256 `8d02da583df2db21fc7c8c1846c40201a79ea525ce48a230d2843f2e03109093`.
