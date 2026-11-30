@@ -10,6 +10,7 @@ import unittest
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 
 GENERATORS = (
@@ -29,6 +30,7 @@ def load_writer(script_path, raw_zip):
     module = ast.Module(body=[node], type_ignores=[])
     namespace = {
         "Path": Path,
+        "pd": SimpleNamespace(__version__="test-fixture"),
         "datetime": datetime,
         "timezone": timezone,
         "RAW_ZIP": raw_zip,
