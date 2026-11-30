@@ -192,7 +192,7 @@ jobs:
           # The abstract repeats a small number of headline estimates; check them too.
           abstract_text = md.split("## Abstract", 1)[1].split("## Nomenclature", 1)[0]
           headline_values = [
-              str(diag["input_rows"]), "0.1679", "0.0794", "0.1767", "8,885",
+              f'{diag["input_rows"]:,}', "0.1679", "0.0794", "0.1767", "8,885",
               "13.77", "0.498", "1.544", "0.368", "1.802", "0.300",
               "0.237", "1.594", "82.95%",
           ]
