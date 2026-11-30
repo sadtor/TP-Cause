@@ -3159,3 +3159,52 @@ Following G01 closure, G04 closure, and Stage 6D-5 PASS, the Owner reports direc
 - No preprocessing, CV, calibration fitting, conformal fitting, SHAP, model fitting, or training is performed or authorized by this Section 59 record. Training remains **STOPPED**; empirical model validation remains **PENDING**.
 - `main` remains `534177f7f52895523743399eea30b40f403ad426`. This Section 59 change is documentation-only on `feat/layer2-mdm-builder-v1`; no merge is performed.
 - Only this governance index is changed by the Section 59 commit. No source code, tests, scripts, manifests, raw data, symlinks, or external MDM artifacts are modified.
+
+
+
+## 60. Layer 2 Option A Closure and Layer 3 Baseline Modeling Scope Lock (2026-11-30)
+
+### 60.1 Layer 2 Option A real-data MDM closure
+
+The Owner accepts Section 59 at commit `131631c63f28015758856bc59b22f28f8a08b8aa` (governance-index blob `6603b377b35496f3b998d2d84cfde9bc3143eb40`) and confirms Reviewer #2's verification of the completed real-data Option A MDM:
+
+- 2,071 rows and 621 named source columns.
+- 41,420 validation-sidecar rows (= 2,071 × 20 non-READY fields).
+- Zero `INVALID_OR_OUT_OF_DOMAIN` cells across the 13 READY fields.
+
+**Disposition: Layer 2 Option A real-data MDM materialization is formally CLOSED.** The materialized output directory remains immutable for this stage and is not to be modified, rebuilt, or used as a destination by Layer 3 work.
+
+### 60.2 Layer 3 Baseline Modeling scope lock
+
+The Owner authorizes opening **Layer 3 Baseline Modeling** with the predictive input scope restricted to the exact 13 fields classified `READY` in the locked Layer 2 readiness registry, together with explicit `*_IS_BLANK` indicators for those fields.
+
+The following restrictions are mandatory:
+
+- No promotion or use of any `DESIGN_CANDIDATE` or `BLOCKED` field.
+- No conditional E7/E8 fields, forbidden fields, leakage fields, or other excluded fields.
+- No `REPORT_TYPE` or `REPORT_RECEIVED_DATE` inference of form revision or reporting-form version.
+- No use of validation-sidecar fields, validation outcomes, audit metadata, or other non-predictive metadata as model features.
+- The Layer 2 materialized output directory is read-only and must not be touched or modified by Layer 3 implementation.
+
+**Locked temporal data roles and counts:**
+
+| Partition | Years | Rows | Authorized role |
+|---|---:|---:|---|
+| Train | 2010–2017 | 985 | Baseline model fitting |
+| Validation | 2018–2020 | 377 | Tuning and probability calibration |
+| Test_1 | 2021–2022 | 247 | Frozen eight-class evaluation metrics and evaluation of split-conformal prediction sets |
+| Test_2 | 2023–2025 | 374 | Frozen eight-class evaluation metrics and evaluation of split-conformal prediction sets |
+| Partial_2026 | 2026 | 88 | Tracked separately; not pooled into the above evaluation partitions |
+
+The target remains the locked eight-class `CAUSE` outcome. Test_1 and Test_2 are evaluation partitions: they must not be used to fit model parameters, tune hyperparameters, fit probability calibrators, or estimate conformal quantiles.
+
+**Conformal-calibration separation safeguard.** This scope lock identifies Test_1 and Test_2 as evaluation partitions for split-conformal prediction sets but does not yet designate the independent conformal calibration sample or its exact construction. That calibration allocation, including its separation from model fitting, tuning, and probability calibration, must be specified and approved before implementation. Do not silently reuse Test_1 or Test_2 to estimate conformal thresholds, and do not assume that the Validation role alone resolves the separate conformal-calibration requirement.
+
+### 60.3 Implementation status and governance boundaries
+
+- Layer 3 Baseline Modeling is **OPEN — SCOPE LOCKED; IMPLEMENTATION NOT YET AUTHORIZED**.
+- Layer 3 baseline code, tests, and executable workflows remain **PENDING** a separate, explicit implementation authorization.
+- This Section 60 authorization is governance-only. It does not authorize code changes, test execution, data transformation, feature engineering beyond the explicitly scoped blank indicators, model fitting, hyperparameter search, probability calibration execution, conformal calibration, SHAP, or any other empirical computation.
+- Layer 2 readiness remains **13 READY_FOR_IMPLEMENTATION / 16 DESIGN_CANDIDATE / 4 BLOCKED / 0 EXCLUDED**. No field promotion occurs.
+- Option A remains the active Layer 2 interface; `export_production_validators()` remains fail-closed.
+- `main` remains `534177f7f52895523743399eea30b40f403ad426`. This Section 60 update is limited to this governance index on `feat/layer2-mdm-builder-v1`; no merge is performed.
