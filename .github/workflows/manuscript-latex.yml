@@ -189,6 +189,15 @@ jobs:
                           raise SystemExit(f"Table 3 mismatch: {part}/{model}/{metric}")
                   if f"{result['calibration']['top_label_ece']:.3f} (NR)" not in row:
                       raise SystemExit(f"Table 3 ECE mismatch: {part}/{model}")
+          # The abstract repeats a small number of headline estimates; check them too.
+          abstract_text = md.split("## Abstract", 1)[1].split("## Nomenclature", 1)[0]
+          headline_values = [
+              str(diag["input_rows"]), "0.1679", "0.0794", "0.1767", "8,885",
+              "13.77", "0.498", "1.544", "0.368", "1.802", "0.300",
+              "0.237", "1.594", "82.95%",
+          ]
+          if any(value not in abstract_text for value in headline_values):
+              raise SystemExit("Abstract headline number differs from the accepted diagnostics")
           for part in ["Test_1", "Test_2"]:
               for model, label in model_labels.items():
                   for method in ["LAC", "APS"]:
@@ -204,6 +213,20 @@ jobs:
                           ]
                           if any(token not in row for token in tokens):
                               raise SystemExit(f"Table 4 mismatch: {part}/{model}/{method}/{alpha}")
+                          class_cov = result["class_conditional_coverage"]
+                          values = [entry["coverage"] for entry in class_cov.values()]
+                          if max(values) - min(values) < 1e-12:
+                              token = f"{values[0]*100:.1f}% (all 8 classes)"
+                              if token not in row:
+                                  raise SystemExit(f"Table 4 class-conditional coverage mismatch: {part}/{model}/{method}/{alpha}")
+                          else:
+                              min_value, max_value = min(values), max(values)
+                              min_tokens = [f"{cid} {entry['coverage']*100:.1f}% (n={entry['support']})"
+                                            for cid, entry in class_cov.items() if abs(entry["coverage"]-min_value) < 1e-12]
+                              max_tokens = [f"{cid} {entry['coverage']*100:.1f}% (n={entry['support']})"
+                                            for cid, entry in class_cov.items() if abs(entry["coverage"]-max_value) < 1e-12]
+                              if not any(token in row for token in min_tokens) or not any(token in row for token in max_tokens):
+                                  raise SystemExit(f"Table 4 class-conditional range mismatch: {part}/{model}/{method}/{alpha}")
           table5a = tables.split("### Table 5A.", 1)[1].split("### Table 5B.", 1)[0]
           for model, label in model_labels.items():
               temp = diag["models"][model]
