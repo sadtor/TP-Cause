@@ -32,7 +32,7 @@ def load_helpers(script_path: Path, repository_root: Path, output_root: Path):
         and node.name in {"_write_csv_output", "_write_json_output", "_publish_self_test_report"}
     ]
     names = {node.name for node in selected}
-    if names != {"_write_csv_output", "_write_json_output"}:
+    if not {"_write_csv_output", "_write_json_output"}.issubset(names):
         raise AssertionError(f"publication helpers missing from {script_path}")
     module = ast.Module(body=selected, type_ignores=[])
     namespace = {
@@ -133,7 +133,7 @@ class TestLayer1OutputPublication(unittest.TestCase):
 
     def test_publication_failure_leaves_no_destination(self):
         script = self.script_root / SCRIPTS[0]
-        helpers = load_helpers(script, self.repo)
+        helpers = load_helpers(script, self.repo, self.output)
         destination = self.output / "publication-failure.json"
         with mock.patch.object(io_guard, "safe_write_output", side_effect=io_guard.AtomicWriteError("synthetic failure")):
             with self.assertRaises(io_guard.AtomicWriteError):
