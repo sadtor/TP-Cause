@@ -226,6 +226,147 @@ def _distribution_drift(base: Sequence[int], other: Sequence[int]) -> dict[str, 
             "total_variation_distance": tv, "jensen_shannon_divergence_bits": js}
 
 
+def _is_raw_blank(value: Any) -> bool:
+    return value is None or str(value).strip() == ""
+
+
+def _raw_blank_rate(values: Sequence[Any]) -> float:
+    if not values:
+        raise ValueError("cannot calculate a raw-blank rate for an empty partition")
+    return sum(_is_raw_blank(value) for value in values) / len(values)
+
+
+def _raw_missingness_by_partition(input_dir: str | Path,
+                                  records: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Recount raw blank cells from the original MDM primary CSV and reconcile sidecar states."""
+    root = Path(input_dir)
+    with (root / "mdm_primary_set_a.csv").open("r", encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        required = {"REPORT_NUMBER", "PARTITION", *READY_FIELDS}
+        if not required.issubset(set(reader.fieldnames or ())):
+            raise ValueError("mdm_primary_set_a.csv is missing raw READY fields or partition metadata")
+        primary_rows = {}
+        for line_no, row in enumerate(reader, start=2):
+            key = row.get("REPORT_NUMBER")
+            if not key or key in primary_rows:
+                raise ValueError(f"duplicate/blank REPORT_NUMBER in raw primary CSV at line {line_no}")
+            primary_rows[key] = row
+
+    record_by_key = {row["key"]: row for row in records}
+    if set(primary_rows) != set(record_by_key):
+        raise ValueError("raw primary CSV REPORT_NUMBER set differs from reconciled modeling records")
+
+    partitions = ("Train", "Validation", *EVAL_PARTITIONS)
+    counts = {p: {field: 0 for field in READY_FIELDS} for p in partitions}
+    state_counts = {
+        p: {field: {"ELIGIBLE_BUT_BLANK": 0, "STRUCTURAL_NOT_APPLICABLE": 0,
+                    "OBSERVED_VALID": 0, "INVALID_OR_OUT_OF_DOMAIN": 0}
+            for field in READY_FIELDS}
+        for p in partitions
+    }
+    raw_values = {}
+    for key, row in primary_rows.items():
+        partition = row["PARTITION"]
+        if partition not in counts or partition != record_by_key[key]["partition"]:
+            raise ValueError(f"raw primary partition mismatch for REPORT_NUMBER {key}")
+        for field in READY_FIELDS:
+            value = row.get(field)
+            raw_values[(key, field)] = value
+            if _is_raw_blank(value):
+                counts[partition][field] += 1
+            if value != record_by_key[key]["features"][field]:
+                raise ValueError(f"raw primary value differs from reconciled record: {key}/{field}")
+
+    seen_sidecar = set()
+    with (root / "mdm_missingness.csv").open("r", encoding="utf-8-sig", newline="") as stream:
+        reader = csv.DictReader(stream)
+        required = {"REPORT_NUMBER", "SOURCE_FIELD", "RAW_VALUE", "MISSINGNESS_STATE"}
+        if not required.issubset(set(reader.fieldnames or ())):
+            raise ValueError("mdm_missingness.csv has an unexpected schema")
+        for line_no, row in enumerate(reader, start=2):
+            field = row["SOURCE_FIELD"]
+            if field not in READY_FIELDS:
+                continue
+            key = row["REPORT_NUMBER"]
+            pair = (key, field)
+            if pair in seen_sidecar or pair not in raw_values:
+                raise ValueError(f"duplicate/orphan READY missingness sidecar row at line {line_no}")
+            seen_sidecar.add(pair)
+            raw_value = raw_values[pair]
+            if row["RAW_VALUE"] != raw_value:
+                raise ValueError(f"raw primary / missingness sidecar value mismatch: {key}/{field}")
+            blank = _is_raw_blank(raw_value)
+            state = row["MISSINGNESS_STATE"]
+            if blank and state not in {"ELIGIBLE_BUT_BLANK", "STRUCTURAL_NOT_APPLICABLE"}:
+                raise ValueError(f"raw blank has nonblank sidecar state: {key}/{field}/{state}")
+            if not blank and state in {"ELIGIBLE_BUT_BLANK", "STRUCTURAL_NOT_APPLICABLE"}:
+                raise ValueError(f"nonblank raw value has blank sidecar state: {key}/{field}/{state}")
+            if state not in state_counts[record_by_key[key]["partition"]][field]:
+                raise ValueError(f"unexpected missingness state: {key}/{field}/{state}")
+            state_counts[record_by_key[key]["partition"]][field][state] += 1
+
+    expected_pairs = len(primary_rows) * len(READY_FIELDS)
+    if len(seen_sidecar) != expected_pairs:
+        raise ValueError(f"READY missingness sidecar row count mismatch: {len(seen_sidecar)} != {expected_pairs}")
+
+    totals = {field: sum(counts[p][field] for p in partitions) for field in READY_FIELDS}
+    if totals != EXPECTED_RAW_BLANK_TOTALS:
+        differences = {field: {"observed": totals[field], "expected": EXPECTED_RAW_BLANK_TOTALS[field]}
+                       for field in READY_FIELDS if totals[field] != EXPECTED_RAW_BLANK_TOTALS[field]}
+        raise ValueError("raw READY blank totals do not match locked real-data MDM quality report: "
+                         + json.dumps(differences, sort_keys=True))
+    for partition in partitions:
+        for field in READY_FIELDS:
+            state_blank = (state_counts[partition][field]["ELIGIBLE_BUT_BLANK"]
+                           + state_counts[partition][field]["STRUCTURAL_NOT_APPLICABLE"])
+            if state_blank != counts[partition][field]:
+                raise ValueError(f"raw blank / sidecar state count mismatch: {partition}/{field}")
+
+    return {
+        "definition": 'raw blank iff value is None or str(value).strip() == ""',
+        "source": "mdm_primary_set_a.csv raw cells, cross-checked against mdm_missingness.csv",
+        "raw_blank_counts_by_partition": counts,
+        "raw_blank_totals_by_field": totals,
+        "sidecar_state_counts_by_partition": state_counts,
+        "expected_real_data_totals": dict(EXPECTED_RAW_BLANK_TOTALS),
+        "nonzero_field_count": sum(value > 0 for value in totals.values()),
+    }
+
+
+def _missingness_drift(raw_missingness: Mapping[str, Any],
+                       partition_sizes: Mapping[str, int]) -> dict[str, Any]:
+    counts = raw_missingness["raw_blank_counts_by_partition"]
+    train_rates = {field: counts["Train"][field] / partition_sizes["Train"] for field in READY_FIELDS}
+    output = {}
+    for partition in ("Train", "Validation", *EVAL_PARTITIONS):
+        rates = {field: counts[partition][field] / partition_sizes[partition] for field in READY_FIELDS}
+        delta = {field: rates[field] - train_rates[field] for field in READY_FIELDS}
+        output[partition] = {
+            "raw_blank_counts": dict(counts[partition]),
+            "raw_blank_rates": rates,
+            "delta_vs_train": delta,
+            "max_absolute_delta_vs_train": max(abs(value) for value in delta.values()),
+            "mean_absolute_delta_vs_train": mean(abs(value) for value in delta.values()),
+        }
+    return output
+
+
+def _fit_temperature_expanded(y: Sequence[int],
+                              probabilities: Sequence[Sequence[float]]) -> float:
+    if not y:
+        raise CalibrationError("probability-calibration subset is empty")
+    best_t, best_loss = TEMPERATURE_GRID[0], float("inf")
+    for temperature in TEMPERATURE_GRID:
+        scaled = []
+        for probability in probabilities:
+            logits = [math.log(max(1e-15, value)) / temperature for value in probability]
+            scaled.append(_softmax(logits))
+        loss = _nll(y, scaled)
+        if loss < best_loss - 1e-14:
+            best_t, best_loss = temperature, loss
+    return best_t
+
+
 def _temperature_ci(y: Sequence[int], probs: Sequence[Sequence[float]], seed: int) -> dict[str, Any]:
     fitted = _fit_temperature_expanded(y, probs)
     temperature_grid = TEMPERATURE_GRID
