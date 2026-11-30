@@ -40,7 +40,7 @@ def strict_identity():
         "member_size_bytes": PHMSA_SOURCE_PROFILE["member_size_bytes"],
         "member_sha256": PHMSA_SOURCE_PROFILE["member_sha256"],
         "expected_kind": "zip",
-        "parsing_profile": {"delimiter": "\\t", "encoding": "cp1252", "quoting": "QUOTE_NONE"},
+        "parsing_profile": {"delimiter": "\t", "encoding": "cp1252", "quoting": "QUOTE_NONE"},
         "positional_header_contract": {
             "physical_header_positions": 623,
             "unique_nonblank_named_columns": 621,
