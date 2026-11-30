@@ -3828,3 +3828,44 @@ The final PNG commit is 8e395606ab57744d05c709c4b9e66df985819dc3; this Section 6
 - The initial-notification field-availability evidence gap remains open.
 
 The branch now contains the complete manuscript draft, deterministic figure generator and test, the workflow, and the four verified publication PNGs. **Branch status: ready for the Owner's final main merge decision only.** This statement is a readiness marker, not merge authorization or a claim of operational deployment readiness.
+
+
+---
+
+## 67. Owner-authorized final merge and project freeze — v1.0 retrospective audit
+
+**Decision and merge record (2026-11-30)**
+
+The Owner formally accepted Option 2 and Governance Section 66 and authorized the final merge of `feat/layer2-mdm-builder-v1` into `main`.
+
+- Authorized feature-branch HEAD: `25bcb247378cb35a86c7c66ed5183d513c033ec7`.
+- Verified pre-merge `main` base: `534177f7f52895523743399eea30b40f403ad426`.
+- Pull request: [#2 — Merge TP-Cause v1.0 retrospective audit and publication package](https://github.com/sadtor/TP-Cause/pull/2).
+- Merge method: GitHub merge commit (two-parent merge; no squash or rebase).
+- **Final merge commit:** `6b9c914b3e49410a4ab353c8a086bb6203678fcb`.
+- The merge commit has parents `534177f7f52895523743399eea30b40f403ad426` (pre-merge `main`) and `25bcb247378cb35a86c7c66ed5183d513c033ec7` (authorized feature-branch HEAD).
+- Immediately after the merge, `main` HEAD was `6b9c914b3e49410a4ab353c8a086bb6203678fcb`. This Section 67 entry is committed afterward on `main`; its commit becomes the subsequent `main` HEAD.
+
+**Protected implementation and artifact identity checks**
+
+Before merging, the three protected feature-branch file blob identities were independently fetched and matched the previously recorded values exactly:
+
+| Protected file | Verified Git blob SHA |
+|---|---|
+| `src/tp_cause/mdm_builder.py` | `a4aaf6c15f1c82a4e1fb680c9ba71b747255cde7` |
+| `src/tp_cause/io_guard.py` | `173558cfe108e7f04929d514aec40db2b381fed9` |
+| `src/tp_cause/layer3_baseline.py` | `207b277977f79715d8a37e47d424468488e9ba7e` |
+
+The accepted diagnostics artifact remains Artifact ID `15394815837`, JSON SHA-256 `613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d`. The accepted publication-figure artifact remains Artifact ID `15399625027`, ZIP SHA-256 `8d02da583df2db21fc7c8c1846c40201a79ea525ce48a230d2843f2e03109093`. The four publication PNGs were merged as the exact previously verified files; their individual hashes and dimensions are recorded in Section 66. The merge did not regenerate or replace these accepted artifacts.
+
+**Project freeze and interpretation boundary**
+
+- Project freeze label: **`v1.0-retrospective-audit`**.
+- Status: **retrospective audit and research manuscript package only; not deployment-ready and not authorized for operational use**.
+- The merge records the accepted v1.0 research and audit state; it does not certify operational suitability, prospective performance, or initial-notification feature availability.
+- The initial-notification availability evidence gap remains open. None of the 13 READY fields is empirically certified as available at initial notification by this project record.
+- **MC7 / SHAP / explanation-stability work is deferred** to future work; no MC7 result or SHAP stability claim is part of this freeze.
+- **Journal formatting and the literature-reference pass are deferred** to future work. The manuscript remains a complete v1 draft, not a journal-submission-ready package.
+- Section 66's statement that no merge had been performed and that the branch awaited the Owner's decision is a historically accurate pre-authorization status; this Section 67 supersedes that status following the Owner's explicit authorization and completed merge.
+
+This entry records the final merge and freezes the project at `v1.0-retrospective-audit`. Any work beyond this scope requires a separate Owner decision and must not be inferred from this merge.
