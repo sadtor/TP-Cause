@@ -319,7 +319,7 @@ def run_revision_diagnostics(input_dir: str | Path, class_map_path: str | Path |
     train_y = [r["y"] for r in train]
     class_drift = {
         name: _distribution_drift(train_y, [r["y"] for r in part[name]])
-        for name in ("Validation", *EVAL_PARTITIONS)
+        for name in ("Train", "Validation", *EVAL_PARTITIONS)
     }
     missingness = {}
     for name in ("Train", "Validation", *EVAL_PARTITIONS):
