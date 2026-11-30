@@ -10,7 +10,7 @@ from tp_cause.layer3_model_upgrade import (
     _fit_weighted_logistic, _predict_ensemble, _predict_linear,
     run_upgrade, write_upgrade_result,
 )
-from tp_cause.layer3_baseline import Layer3Error, _validation_split, load_dataset
+from tp_cause.layer3_baseline import Layer3Error, CATEGORICAL_FIELDS, _validation_split, load_dataset
 from test_layer3_baseline import _fixture
 
 
@@ -30,6 +30,7 @@ class Layer3UpgradeUnitTests(unittest.TestCase):
             self.assertEqual(set(row for row in data["records"][0]["features"]), set(READY_FIELDS))
             self.assertTrue(all(field + "_IS_BLANK" in names for field in READY_FIELDS))
             self.assertFalse(any(name.endswith("_IS_UNKNOWN") for name in names))
+            self.assertTrue(all(f"{field}==__UNSEEN_OR_BLANK__" in names for field in CATEGORICAL_FIELDS))
 
     def test_weighted_logistic_executes_deterministically(self):
         x = [[float(i % 3), float(i % 2)] for i in range(32)]
