@@ -153,7 +153,7 @@ jobs:
           table2 = tables.split("## Table 2.", 1)[1].split("## Table 3.", 1)[0]
           totals_line = next(line for line in table2.splitlines() if line.startswith("Field-level totals:"))
           for field, total in raw.items():
-              if f"`{field}` {total}" not in totals_line:
+              if f"`{field}` {total:,}" not in totals_line:
                   raise SystemExit(f"Table 2 raw-blank total mismatch: {field}")
               row = next(line for line in table2.splitlines() if line.startswith(f"| {field} |"))
               for part in partitions:
