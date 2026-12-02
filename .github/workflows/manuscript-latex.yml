@@ -72,7 +72,7 @@ jobs:
           Path("latex/manuscript_body.md").write_text(body, encoding="utf-8")
           PY
           pandoc latex/abstract.md -f markdown -t latex -o latex/abstract.tex
-          pandoc latex/manuscript_body.md -f markdown+citations -t latex --natbib -o latex/manuscript_body.tex
+          pandoc latex/manuscript_body.md -f markdown+citations+tex_math_single_backslash -t latex --natbib -o latex/manuscript_body.tex
 
           # Ensure calc exists in the LaTeX preamble before document begins.
           python3 - <<'PY'
