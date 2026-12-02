@@ -25,10 +25,24 @@ jobs:
         with:
           ref: docs/manuscript-ress-v1
 
+      - name: Cache apt archives and TeX Live configuration
+        uses: actions/cache@v4
+        with:
+          path: |
+            /var/cache/apt/archives
+            /etc/texmf
+            /var/lib/texmf
+          key: ${{ runner.os }}-latex-v1-20261202
+          restore-keys: |
+            ${{ runner.os }}-latex-v1-
+
       - name: Install Pandoc and Elsevier LaTeX toolchain
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
-          sudo apt-get update
-          sudo apt-get install -y pandoc texlive-publishers texlive-latex-extra texlive-bibtex-extra texlive-fonts-recommended
+          sudo -E apt-get -o APT::Acquire::Retries="3" update
+          sudo -E apt-get -o APT::Acquire::Retries="3" install -y --no-install-recommends \
+            pandoc texlive-publishers texlive-latex-extra texlive-bibtex-extra texlive-fonts-recommended
 
       - name: Build complete manuscript body from accepted Markdown and tables
         working-directory: docs/manuscript
