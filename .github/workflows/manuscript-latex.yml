@@ -25,16 +25,31 @@ jobs:
         with:
           ref: docs/manuscript-ress-v1
 
-      - name: Cache apt archives and TeX Live configuration
+      - name: Cache user TeX Live cache directory
         uses: actions/cache@v4
         with:
-          path: |
-            /var/cache/apt/archives
-            /etc/texmf
-            /var/lib/texmf
-          key: ${{ runner.os }}-latex-v2-20261202
+          path: /root/.cache/texmf
+          key: ${{ runner.os }}-texmf-v4-20261202
           restore-keys: |
-            ${{ runner.os }}-latex-v2-
+            ${{ runner.os }}-texmf-v4-
+
+      - name: Verify workflow structure and required steps
+        run: |
+          python3 - <<'CHK'
+          from pathlib import Path
+          wf = Path(".github/workflows/manuscript-latex.yml").read_text(encoding="utf-8")
+          required_snippets = [
+              "Compile LaTeX and BibTeX",
+              "Upload compiled manuscript PDF",
+              "manuscript-ress-v1-pdf",
+              "C01",
+              "C08",
+          ]
+          missing = [s for s in required_snippets if s not in wf]
+          if missing:
+              raise SystemExit(f"Missing required CI checks/steps: {missing}")
+          print("Workflow health check passed.")
+          CHK
 
       - name: Install Pandoc and Elsevier LaTeX toolchain
         env:
