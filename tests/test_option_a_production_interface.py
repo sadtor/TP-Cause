@@ -52,7 +52,7 @@ def strict_identity():
 
 
 def synthetic_fixture():
-    columns = list(dict.fromkeys(["REPORT_NUMBER", "IYEAR", "CAUSE"] + list(PRIMARY_SET_A)))
+    columns = list(dict.fromkeys(["REPORT_NUMBER", "IYEAR", "CAUSE"] + list(PRIMARY_SET_A) + ["NOT_FLAMMABLE_IND"]))
     while len(columns) < 621:
         columns.append("ZZ_SYNTHETIC_FIELD_%03d" % len(columns))
     years = []
@@ -65,7 +65,9 @@ def synthetic_fixture():
         "WATER_DEPTH": "UNKNOWN", "ONSHORE_STATE_ABBREVIATION": "TX",
         "OFFSHORE_STATE_ABBREVIATION": "CA", "OFFSHORE_COUNTY_NAME": "County",
         "FEDERAL": "YES", "LOCATION_TYPE": "OPERATOR-CONTROLLED PROPERTY",
-        "CROSSING": "NO", "PIPE_FACILITY_TYPE": "INTERSTATE",
+        "CROSSING": "NO", "ON_OFF_SHORE": "ONSHORE",
+        "OFF_ACCIDENT_ORIGIN": "", "WATER_CROSSING_IND": "",
+        "NOT_FLAMMABLE_IND": "", "PIPE_FACILITY_TYPE": "INTERSTATE",
         "CLASS_LOCATION_TYPE": "CLASS 1 LOCATION", "PRESSURE_RESTRICTION_IND": "NO",
     }
     rows = []
@@ -137,6 +139,55 @@ class OptionABuildTests(unittest.TestCase):
             "READY_FOR_IMPLEMENTATION": 13, "DESIGN_CANDIDATE": 16,
             "BLOCKED": 4, "EXCLUDED": 0,
         })
+        self.assertEqual(quality["missingness_states"], [
+            "OBSERVED_VALID", "ELIGIBLE_BUT_BLANK", "STRUCTURAL_NOT_APPLICABLE",
+            "GATE_UNKNOWN_PARENT", "INVALID_OR_OUT_OF_DOMAIN",
+        ])
+        self.assertIn("mdm_gate_parent_context.csv", result.artifacts)
+        self.assertIn("mdm_gate_consistency_anomalies.csv", result.artifacts)
+        self.assertIn("mdm_noncanonical_parent_values.csv", result.artifacts)
+
+    def test_gate_state_precedence_and_separate_anomaly_ledgers(self):
+        rows = [dict(row) for row in self.rows]
+        rows[0]["PIR_RADIUS"] = ""
+        rows[0]["NOT_FLAMMABLE_IND"] = "NOT FLAMMABLE"
+        rows[1]["PIR_RADIUS"] = ""
+        rows[1]["NOT_FLAMMABLE_IND"] = ""
+        rows[2]["WATER_DEPTH"] = ""
+        rows[2]["CROSSING"] = "YES"
+        rows[2]["WATER_CROSSING_IND"] = ""
+        rows[3]["WATER_DEPTH"] = ""
+        rows[3]["CROSSING"] = "NO"
+        rows[3]["WATER_CROSSING_IND"] = "YES"
+        rows[4]["PIR_RADIUS"] = "1.5"
+        rows[4]["NOT_FLAMMABLE_IND"] = ""
+        rows[5]["WATER_CROSSING_IND"] = "NO"
+
+        result = self.build(rows)
+        missing = {
+            (row["REPORT_NUMBER"], row["SOURCE_FIELD"]): row["MISSINGNESS_STATE"]
+            for row in csv.DictReader(io.StringIO(
+                result.artifacts["mdm_missingness.csv"].decode("utf-8")))
+        }
+        self.assertEqual(missing[("SYN-0000", "PIR_RADIUS")], "STRUCTURAL_NOT_APPLICABLE")
+        self.assertEqual(missing[("SYN-0001", "PIR_RADIUS")], "GATE_UNKNOWN_PARENT")
+        self.assertEqual(missing[("SYN-0002", "WATER_DEPTH")], "GATE_UNKNOWN_PARENT")
+        self.assertEqual(missing[("SYN-0003", "WATER_DEPTH")], "STRUCTURAL_NOT_APPLICABLE")
+        self.assertEqual(missing[("SYN-0004", "PIR_RADIUS")], "OBSERVED_VALID")
+
+        consistency = list(csv.DictReader(io.StringIO(
+            result.artifacts["mdm_gate_consistency_anomalies.csv"].decode("utf-8"))))
+        noncanonical = list(csv.DictReader(io.StringIO(
+            result.artifacts["mdm_noncanonical_parent_values.csv"].decode("utf-8"))))
+        self.assertEqual(
+            [(row["REPORT_NUMBER"], row["RULE_ID"]) for row in consistency],
+            [("SYN-0003", "ONSHORE_CROSSING_NO_WITH_WATER_CROSSING_YES")],
+        )
+        self.assertEqual(
+            [(row["REPORT_NUMBER"], row["PARENT_FIELD"], row["RAW_VALUE"])
+             for row in noncanonical],
+            [("SYN-0005", "WATER_CROSSING_IND", "NO")],
+        )
 
     def test_candidate_and_blocked_values_are_unresolved_and_raw_preserved(self):
         rows = [dict(r) for r in self.rows]

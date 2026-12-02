@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tp_cause.gate_policy import MDM_V1_1_STATES
 from tp_cause.layer3_diagnostics import (
     _classification, _bootstrap_ci, _conformal_detail, _distribution_drift,
     _ece_reliability, _temperature_ci, _salt_split, _raw_blank_rate,
@@ -61,6 +62,10 @@ class Layer3RevisionDiagnosticTests(unittest.TestCase):
         rate = _raw_blank_rate(values)
         self.assertEqual(rate, 0.75)
         self.assertNotEqual(rate, 0.0)
+
+    def test_mdm_v1_1_missingness_vocabulary_has_five_exclusive_states(self):
+        self.assertEqual(len(MDM_V1_1_STATES), 5)
+        self.assertIn("GATE_UNKNOWN_PARENT", MDM_V1_1_STATES)
 
     def test_locked_raw_blank_totals_cover_all_thirteen_ready_fields(self):
         self.assertEqual(len(EXPECTED_RAW_BLANK_TOTALS), 13)

@@ -10,8 +10,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tp_cause.gate_policy import classify_blank_target_state
 from tp_cause.layer3_baseline import (
-    READY_FIELDS, PRIMARY_SET_A_ALL, PARTITION_YEARS,
+    READY_FIELDS, MODEL_FEATURE_FIELDS, PRIMARY_SET_A_ALL, PARTITION_YEARS,
     FeatureIsolationError, Layer3Error, PartitionIntegrityError, _validation_split,
     _conformal_quantile, load_dataset, run_baseline, write_result,
 )
@@ -47,7 +48,7 @@ def _fixture(root, per_partition=32):
     primary_headers = meta + list(PRIMARY_SET_A_ALL)
     manifest_headers = meta + ["FEATURE_VIEW"]
     missing_headers = ["REPORT_NUMBER", "SOURCE_FIELD", "RAW_VALUE", "MISSINGNESS_STATE"]
-    primary, manifest, missing = [], [], []
+    primary, manifest, missing, gate_context = [], [], [], []
     row_counter = 0
     for partition, (start, end) in PARTITION_YEARS.items():
         partition_n = per_partition[partition] if isinstance(per_partition, dict) else per_partition
@@ -76,6 +77,13 @@ def _fixture(root, per_partition=32):
                 "CAUSE_RAW": raw, "CAUSE_ID": class_id, "CAUSE_INDEX": str(class_index),
             })
             row.update(values)
+            row["ON_OFF_SHORE"] = "ONSHORE"
+            parents = {
+                "ON_OFF_SHORE": "ONSHORE", "OFF_ACCIDENT_ORIGIN": "",
+                "CROSSING": values["CROSSING"], "WATER_CROSSING_IND": "",
+                "NOT_FLAMMABLE_IND": "",
+            }
+            gate_context.append({"REPORT_NUMBER": key, "PARTITION": partition, **parents})
             primary.append(row)
             manifest.append({
                 "REPORT_NUMBER": key, "IYEAR": str(year), "PARTITION": partition,
@@ -86,11 +94,15 @@ def _fixture(root, per_partition=32):
                 value = values[field]
                 missing.append({
                     "REPORT_NUMBER": key, "SOURCE_FIELD": field, "RAW_VALUE": value,
-                    "MISSINGNESS_STATE": "ELIGIBLE_BUT_BLANK" if value == "" else "OBSERVED_VALID",
+                    "MISSINGNESS_STATE": (classify_blank_target_state(field, parents)
+                        if value == "" else "OBSERVED_VALID"),
                 })
     _write_csv(root / "mdm_primary_set_a.csv", primary_headers, primary)
     _write_csv(root / "mdm_row_manifest.csv", manifest_headers, manifest)
     _write_csv(root / "mdm_missingness.csv", missing_headers, missing)
+    _write_csv(root / "mdm_gate_parent_context.csv",
+               ["REPORT_NUMBER", "PARTITION", "ON_OFF_SHORE", "OFF_ACCIDENT_ORIGIN",
+                "CROSSING", "WATER_CROSSING_IND", "NOT_FLAMMABLE_IND"], gate_context)
     return class_map_path, primary, manifest
 
 
@@ -124,9 +136,11 @@ class Layer3ArtifactContractTests(unittest.TestCase):
 
     def test_primary_artifact_schema_is_exact_and_features_are_13_ready_only(self):
         data = load_dataset(self.root, self.class_map_path, enforce_locked_counts=False)
-        self.assertEqual(data["feature_fields"], list(READY_FIELDS))
-        self.assertEqual(len(data["feature_fields"]), 13)
-        self.assertTrue(all(set(r["features"]) == set(READY_FIELDS) for r in data["records"]))
+        self.assertEqual(data["ready_fields"], list(READY_FIELDS))
+        self.assertEqual(data["feature_fields"], list(MODEL_FEATURE_FIELDS))
+        self.assertEqual(len(data["feature_fields"]), 12)
+        self.assertNotIn("CROSSING", data["feature_fields"])
+        self.assertTrue(all(set(r["features"]) == set(MODEL_FEATURE_FIELDS) for r in data["records"]))
         # Candidate/blocked fields exist in the 33-column Layer 2 artifact,
         # but their cell values never enter the returned modeling records.
         primary_path = self.root / "mdm_primary_set_a.csv"
@@ -137,7 +151,7 @@ class Layer3ArtifactContractTests(unittest.TestCase):
         _write_csv(primary_path, headers, rows)
         isolated = load_dataset(self.root, self.class_map_path, enforce_locked_counts=False)
         self.assertTrue(all("RAILROAD_TYPE" not in row["features"] for row in isolated["records"]))
-        self.assertTrue(all(set(row["features"]) == set(READY_FIELDS) for row in isolated["records"]))
+        self.assertTrue(all(set(row["features"]) == set(MODEL_FEATURE_FIELDS) for row in isolated["records"]))
 
     def test_temporal_manifest_mismatch_fails_closed(self):
         manifest_path = self.root / "mdm_row_manifest.csv"
@@ -175,8 +189,10 @@ class Layer3DeterminismAndLeakageTests(unittest.TestCase):
         first = run_baseline(self.root, self.class_map_path, enforce_locked_counts=False)
         second = run_baseline(self.root, self.class_map_path, enforce_locked_counts=False)
         self.assertEqual(first, second)
-        self.assertTrue(all(field + "_IS_BLANK" in first["feature_names"] for field in READY_FIELDS))
-        self.assertFalse(any(name.endswith("_IS_UNKNOWN") for name in first["feature_names"]))
+        self.assertFalse(any(name.endswith("_IS_BLANK") for name in first["feature_names"]))
+        self.assertFalse(any("__UNSEEN_OR_BLANK__" in name for name in first["feature_names"]))
+        self.assertFalse(any(name == "CROSSING" or name.startswith("CROSSING==") for name in first["feature_names"]))
+        self.assertEqual(first["feature_fields"], list(MODEL_FEATURE_FIELDS))
         self.assertEqual(set(first["evaluation"]), {"Test_1", "Test_2", "Partial_2026"})
         for partition in ("Test_1", "Test_2", "Partial_2026"):
             for model in ("logistic", "empirical_prior"):

@@ -17,8 +17,10 @@ from statistics import mean, pstdev
 from typing import Any, Mapping, Sequence
 
 from . import io_guard
+from .gate_policy import (GATE_PARENT_FIELDS, MDM_V1_1_STATES,
+                          classify_blank_target_state)
 from .layer3_baseline import (
-    ALPHAS, READY_FIELDS, SEED, _encode, _fit_encoder,
+    ALPHAS, READY_FIELDS, MODEL_FEATURE_FIELDS, SEED, _encode, _fit_encoder,
     _nll, _temperature_scale, load_dataset, CalibrationError,
 )
 from .layer3_model_upgrade import (
@@ -253,15 +255,20 @@ def _raw_missingness_by_partition(input_dir: str | Path,
             primary_rows[key] = row
 
     record_by_key = {row["key"]: row for row in records}
+    with (root / "mdm_gate_parent_context.csv").open("r", encoding="utf-8-sig", newline="") as stream:
+        gate_reader = csv.DictReader(stream)
+        if list(gate_reader.fieldnames or ()) != ["REPORT_NUMBER", "PARTITION", *GATE_PARENT_FIELDS]:
+            raise ValueError("mdm_gate_parent_context.csv has an unexpected schema")
+        gate_rows = {row["REPORT_NUMBER"]: row for row in gate_reader}
+    if set(gate_rows) != set(primary_rows):
+        raise ValueError("gate-parent context REPORT_NUMBER set differs from raw primary CSV")
     if set(primary_rows) != set(record_by_key):
         raise ValueError("raw primary CSV REPORT_NUMBER set differs from reconciled modeling records")
 
     partitions = ("Train", "Validation", *EVAL_PARTITIONS)
     counts = {p: {field: 0 for field in READY_FIELDS} for p in partitions}
     state_counts = {
-        p: {field: {"ELIGIBLE_BUT_BLANK": 0, "STRUCTURAL_NOT_APPLICABLE": 0,
-                    "OBSERVED_VALID": 0, "INVALID_OR_OUT_OF_DOMAIN": 0}
-            for field in READY_FIELDS}
+        p: {field: {state: 0 for state in MDM_V1_1_STATES} for field in READY_FIELDS}
         for p in partitions
     }
     raw_values = {}
@@ -274,8 +281,10 @@ def _raw_missingness_by_partition(input_dir: str | Path,
             raw_values[(key, field)] = value
             if _is_raw_blank(value):
                 counts[partition][field] += 1
-            if value != record_by_key[key]["features"][field]:
-                raise ValueError(f"raw primary value differs from reconciled record: {key}/{field}")
+            if field in record_by_key[key]["features"] and value != record_by_key[key]["features"][field]:
+                raise ValueError(f"raw primary value differs from reconciled model feature: {key}/{field}")
+            if field == "CROSSING" and value != gate_rows[key]["CROSSING"]:
+                raise ValueError(f"raw CROSSING differs from gate-parent context: {key}")
 
     seen_sidecar = set()
     with (root / "mdm_missingness.csv").open("r", encoding="utf-8-sig", newline="") as stream:
@@ -297,10 +306,13 @@ def _raw_missingness_by_partition(input_dir: str | Path,
                 raise ValueError(f"raw primary / missingness sidecar value mismatch: {key}/{field}")
             blank = _is_raw_blank(raw_value)
             state = row["MISSINGNESS_STATE"]
-            if blank and state not in {"ELIGIBLE_BUT_BLANK", "STRUCTURAL_NOT_APPLICABLE"}:
-                raise ValueError(f"raw blank has nonblank sidecar state: {key}/{field}/{state}")
-            if not blank and state in {"ELIGIBLE_BUT_BLANK", "STRUCTURAL_NOT_APPLICABLE"}:
-                raise ValueError(f"nonblank raw value has blank sidecar state: {key}/{field}/{state}")
+            parents = {parent: gate_rows[key][parent] for parent in GATE_PARENT_FIELDS}
+            if blank:
+                expected_state = classify_blank_target_state(field, parents)
+                if state != expected_state:
+                    raise ValueError(f"raw blank / gate sidecar state mismatch: {key}/{field}/{state}!={expected_state}")
+            elif state not in {"OBSERVED_VALID", "INVALID_OR_OUT_OF_DOMAIN"}:
+                raise ValueError(f"nonblank target violates target-cell precedence: {key}/{field}/{state}")
             if state not in state_counts[record_by_key[key]["partition"]][field]:
                 raise ValueError(f"unexpected missingness state: {key}/{field}/{state}")
             state_counts[record_by_key[key]["partition"]][field][state] += 1
@@ -317,8 +329,9 @@ def _raw_missingness_by_partition(input_dir: str | Path,
                          + json.dumps(differences, sort_keys=True))
     for partition in partitions:
         for field in READY_FIELDS:
-            state_blank = (state_counts[partition][field]["ELIGIBLE_BUT_BLANK"]
-                           + state_counts[partition][field]["STRUCTURAL_NOT_APPLICABLE"])
+            state_blank = sum(state_counts[partition][field][state]
+                               for state in ("ELIGIBLE_BUT_BLANK", "STRUCTURAL_NOT_APPLICABLE",
+                                             "GATE_UNKNOWN_PARENT"))
             if state_blank != counts[partition][field]:
                 raise ValueError(f"raw blank / sidecar state count mismatch: {partition}/{field}")
 
@@ -557,12 +570,13 @@ def run_revision_diagnostics(input_dir: str | Path, class_map_path: str | Path |
         "at_maximum_order_statistic": math.ceil((n_conf + 1) * (1 - a)) == n_conf,
     } for a in ALPHAS}
     return {
-        "specification": "TP-Cause Layer 3 Revision Diagnostics v1",
+        "specification": "TP-Cause Layer 3 Revision Diagnostics v1.1",
         "status": "DIAGNOSTICS_PENDING_SCIENTIFIC_REVIEW",
         "seed": SEED, "bootstrap_replicates": B, "bootstrap_seed_policy": "fixed deterministic seeds derived from 42",
         "input_rows": len(records), "partition_counts": data["partition_counts"],
-        "ready_fields": list(READY_FIELDS), "feature_names": feature_names,
-        "feature_count_including_blank_indicators": len(feature_names),
+        "ready_fields": list(READY_FIELDS), "feature_fields": list(MODEL_FEATURE_FIELDS),
+        "gate_parent_fields_excluded": list(GATE_PARENT_FIELDS), "feature_names": feature_names,
+        "feature_count": len(feature_names),
         "fit_boundary": "Train only (985 rows); encoder and all estimators fit only on Train",
         "validation_roles": {"probability_calibration_n": len(cal_rows), "conformal_calibration_n": len(conf_rows),
                              "disjoint": True, "canonical_split_salt": "TP-Cause-L3-v1-seed-42"},

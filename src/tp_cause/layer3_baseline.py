@@ -1,4 +1,4 @@
-"""Leakage-controlled Layer 3 baseline for TP-Cause.
+"""Leakage-controlled Layer 3 baseline v1.1 for TP-Cause.
 
 Standard-library implementation. Reads only the three approved Layer 2 CSV
 artifacts and config/class_index_map.json. It never writes to the Layer 2
@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 from . import io_guard
+from .gate_policy import (GATE_PARENT_FIELDS, classify_blank_target_state, is_raw_blank)
 
 READY_FIELDS = (
     "MOP_PSIG", "PIR_RADIUS", "OFF_WATER_DEPTH", "WATER_DEPTH",
@@ -39,7 +40,8 @@ PRIMARY_SET_A_ALL = (
     "MOP_PSIG", "PRESSURE_RESTRICTION_IND", "PIPELINE_FUNCTION", "SCADA_IN_PLACE_IND",
 )
 NUMERIC_FIELDS = ("MOP_PSIG", "PIR_RADIUS", "OFF_WATER_DEPTH", "WATER_DEPTH")
-CATEGORICAL_FIELDS = tuple(x for x in READY_FIELDS if x not in NUMERIC_FIELDS)
+MODEL_FEATURE_FIELDS = tuple(x for x in READY_FIELDS if x not in GATE_PARENT_FIELDS)
+CATEGORICAL_FIELDS = tuple(x for x in MODEL_FEATURE_FIELDS if x not in NUMERIC_FIELDS)
 PARTITION_COUNTS = {
     "Train": 985, "Validation": 377, "Test_1": 247,
     "Test_2": 374, "Partial_2026": 88,
@@ -179,10 +181,21 @@ def load_dataset(input_dir: str | Path, class_map_path: str | Path | None = None
     manifest_h, manifest = _read_csv(root / "mdm_row_manifest.csv")
     missing_h, missing = _read_csv(root / "mdm_missingness.csv")
     _validate_artifact_headers(primary_h, manifest_h, missing_h)
+    gate_h, gate_rows = _read_csv(root / "mdm_gate_parent_context.csv")
+    if gate_h != ["REPORT_NUMBER", "PARTITION", *GATE_PARENT_FIELDS]:
+        raise FeatureIsolationError("mdm_gate_parent_context.csv header differs from the exact v1.1 gate-parent contract")
+    gate_by_key = {}
+    for gate_row in gate_rows:
+        key = gate_row["REPORT_NUMBER"]
+        if not key or key in gate_by_key:
+            raise InputContractError("blank or duplicate REPORT_NUMBER in gate-parent context")
+        gate_by_key[key] = gate_row
     raw_to_index, index_to_id = _load_class_map(class_map_path)
 
     if len(primary) != len(manifest):
         raise InputContractError("primary and row-manifest row counts differ")
+    if len(gate_rows) != len(primary):
+        raise InputContractError("gate-parent context row count differs from primary artifact")
     if enforce_locked_counts and len(primary) != sum(PARTITION_COUNTS.values()):
         raise PartitionIntegrityError(f"expected 2,071 rows; observed {len(primary)}")
 
@@ -232,27 +245,39 @@ def load_dataset(input_dir: str | Path, class_map_path: str | Path | None = None
         if row["CAUSE_ID"] != index_to_id[raw_to_index[raw]]:
             raise InputContractError(f"CAUSE_ID mismatch for REPORT_NUMBER {key}")
 
+        gate = gate_by_key.get(key)
+        if gate is None or gate["PARTITION"] != expected_partition:
+            raise InputContractError(f"missing or temporally inconsistent gate-parent context for {key}")
+        parents = {field: gate[field] for field in GATE_PARENT_FIELDS}
+        for field in ("ON_OFF_SHORE", "OFF_ACCIDENT_ORIGIN", "CROSSING", "WATER_CROSSING_IND"):
+            if field in row and row[field] != parents[field]:
+                raise InputContractError(f"gate-parent context disagrees with primary raw value: {key}/{field}")
         features: dict[str, str] = {}
         for field in READY_FIELDS:
             value = row[field]
             missing_raw, state = missing_by_key_field[(key, field)]
-            blank = value.strip() == ""
             if missing_raw != value:
                 raise InputContractError(f"missingness raw-value mismatch for {key}/{field}")
-            expected_state = "ELIGIBLE_BUT_BLANK" if blank else "OBSERVED_VALID"
-            if state != expected_state:
+            if is_raw_blank(value):
+                expected_state = classify_blank_target_state(field, parents)
+                if state != expected_state:
+                    raise InputContractError(
+                        f"READY blank gate-state mismatch for {key}/{field}: {state} != {expected_state}"
+                    )
+            elif state not in {"OBSERVED_VALID", "INVALID_OR_OUT_OF_DOMAIN"}:
                 raise InputContractError(
-                    f"READY missingness state mismatch for {key}/{field}: {state} != {expected_state}"
+                    f"nonblank READY target violated target-cell precedence for {key}/{field}: {state}"
                 )
-            features[field] = value
+            if field in MODEL_FEATURE_FIELDS:
+                features[field] = value
         records.append({
             "key": key, "year": year, "partition": expected_partition,
             "y": raw_to_index[raw], "features": features,
         })
         counts[expected_partition] += 1
 
-    if seen != set(manifest_by_key):
-        raise InputContractError("primary and row-manifest REPORT_NUMBER sets differ")
+    if seen != set(manifest_by_key) or seen != set(gate_by_key):
+        raise InputContractError("primary, row-manifest, and gate-parent context REPORT_NUMBER sets differ")
     for name, expected in PARTITION_COUNTS.items():
         if enforce_locked_counts and counts[name] != expected:
             raise PartitionIntegrityError(f"{name}: expected {expected} rows, observed {counts[name]}")
@@ -261,7 +286,7 @@ def load_dataset(input_dir: str | Path, class_map_path: str | Path | None = None
     return {
         "records": records, "class_ids": [index_to_id[i] for i in range(8)],
         "partition_counts": dict(counts), "input_row_count": len(records),
-        "feature_fields": list(READY_FIELDS),
+        "ready_fields": list(READY_FIELDS), "feature_fields": list(MODEL_FEATURE_FIELDS),
     }
 
 
@@ -295,13 +320,11 @@ def _fit_encoder(train: Sequence[dict[str, Any]]) -> tuple[dict[str, Any], list[
         median = (median_values[mid] if len(median_values) % 2 else
                   (median_values[mid - 1] + median_values[mid]) / 2)
         state["numeric"][field] = {"mean": mean, "scale": scale, "median": median}
-        names.extend((field, field + "_IS_BLANK"))
+        names.append(field)
     for field in CATEGORICAL_FIELDS:
         vocab = sorted({r["features"][field] for r in train if r["features"][field].strip()})
         state["categorical"][field] = vocab
         names.extend(f"{field}=={token}" for token in vocab)
-        names.append(f"{field}==__UNSEEN_OR_BLANK__")
-        names.append(field + "_IS_BLANK")
     return state, names
 
 
@@ -315,14 +338,11 @@ def _encode(record: dict[str, Any], state: Mapping[str, Any], names: Sequence[st
         spec = state["numeric"][field]
         imputed = spec["median"] if value is None else value
         vector[index[field]] = (imputed - spec["mean"]) / spec["scale"]
-        vector[index[field + "_IS_BLANK"]] = 1.0 if blank else 0.0
     for field in CATEGORICAL_FIELDS:
         raw = record["features"][field]
         vocab = state["categorical"][field]
-        token = raw if raw in vocab and raw.strip() else None
-        name = f"{field}=={token}" if token is not None else f"{field}==__UNSEEN_OR_BLANK__"
-        vector[index[name]] = 1.0
-        vector[index[field + "_IS_BLANK"]] = 1.0 if raw.strip() == "" else 0.0
+        if raw in vocab and raw.strip():
+            vector[index[f"{field}=={raw}"]] = 1.0
     return vector
 
 
@@ -542,12 +562,13 @@ def run_baseline(input_dir: str | Path, class_map_path: str | Path | None = None
         }
 
     return {
-        "specification": "TP-Cause Layer 3 Baseline v1.0",
+        "specification": "TP-Cause Layer 3 Baseline v1.1",
         "seed": SEED,
         "input_rows": data["input_row_count"],
         "partition_counts": data["partition_counts"],
-        "feature_fields": list(READY_FIELDS),
-        "feature_count_including_blank_indicators": len(feature_names),
+        "ready_fields": list(READY_FIELDS),
+        "feature_fields": list(MODEL_FEATURE_FIELDS),
+        "feature_count": len(feature_names),
         "feature_names": feature_names,
         "models": {
             "empirical_prior": {"id": PRIOR_MODEL_ID, "smoothing": "Jeffreys 0.5 per class",
