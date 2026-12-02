@@ -1,0 +1,22 @@
+=== BUILD SUMMARY (REV 3) ===
+Wed Dec  2 14:17:24 UTC 2026
+Title:           Temporal Generalization, Prior-Correction Trade-offs, and Conformal Prediction Limits in PHMSA Gas Transmission and Gathering Incident Cause Classification: A Retrospective Empirical Audit
+Author:          Sadegh Torfi
+Pages:           29
+Page size:       595.276 x 841.89 pts (A4)
+
+=== FATAL / UNDEFINED / FLOAT WARNINGS ===
+None
+
+=== SHA-256 LENGTH AUDIT IN .TEX ===
+len=64  68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782
+len=64  613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d
+len=64  68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782
+len=64  8d02da583df2db21fc7c8c1846c40201a79ea525ce48a230d2843f2e03109093
+len=64  68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782
+len=64  613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d
+len=64  8d02da583df2db21fc7c8c1846c40201a79ea525ce48a230d2843f2e03109093
+
+=== OVERFULL HBOX COUNT ===
+0
+0
