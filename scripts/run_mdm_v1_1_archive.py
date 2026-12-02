@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Run the locked PHMSA archive through the authorized MDM v1.1 and Layer 3 pipeline.
+
+All generated artifacts are written to a fresh directory outside the repository.
+The raw archive is read-only and must match the exact locked ZIP and member digests.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
+from tp_cause import io_guard, layer3_baseline, layer3_diagnostics, layer3_model_upgrade, mdm_builder
+
+
+def _write_json(path: Path, payload: dict[str, Any], *, output_root: Path, repository_root: Path) -> None:
+    data = (json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("utf-8")
+    io_guard.safe_write_output(
+        str(path), data, allowed_output_root=str(output_root),
+        repository_root=str(repository_root),
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--archive", required=True, help="exact locked PHMSA ZIP archive")
+    parser.add_argument("--output-root", required=True, help="new absolute output directory outside the repository")
+    args = parser.parse_args()
+
+    repository_root = Path(__file__).resolve().parents[1]
+    archive = Path(args.archive).expanduser()
+    if not archive.is_absolute():
+        raise SystemExit("--archive must be an absolute path")
+    output_root = Path(args.output_root).expanduser()
+    if not output_root.is_absolute():
+        raise SystemExit("--output-root must be an absolute path")
+
+    profile = mdm_builder.PHMSA_SOURCE_PROFILE
+    spec = io_guard.ExpectedArtifactSpec(
+        artifact_name=str(profile["artifact_name"]),
+        expected_size_bytes=int(profile["expected_size_bytes"]),
+        expected_sha256=str(profile["expected_sha256"]),
+        expected_kind="zip",
+        member_name=str(profile["member_name"]),
+        member_size_bytes=int(profile["member_size_bytes"]),
+        member_sha256=str(profile["member_sha256"]),
+        max_member_size_bytes=64 * 1024 * 1024,
+        max_compression_ratio=25.0,
+    )
+    class_map_path = repository_root / "config" / "class_index_map.json"
+    class_map = json.loads(class_map_path.read_text(encoding="utf-8"))
+
+    layer2_dir, layer2_dir_audit = io_guard.create_output_directory(
+        str(output_root / "layer2_mdm_v1_1"), repository_root=str(repository_root)
+    )
+    results_dir, results_dir_audit = io_guard.create_output_directory(
+        str(output_root / "layer3_results"), repository_root=str(repository_root)
+    )
+
+    print("STAGE 1/4: Verify locked archive and build gate-aware MDM v1.1", flush=True)
+    mdm = mdm_builder.build_option_a_from_archive(
+        str(archive), archive_spec=spec, repository_root=str(repository_root),
+        class_index_map=class_map,
+    )
+    mdm_write_audit = mdm_builder.write_option_a_build(
+        mdm, output_root=str(layer2_dir), repository_root=str(repository_root)
+    )
+    quality = json.loads(mdm.artifacts["mdm_quality_report.json"].decode("utf-8"))
+    print(json.dumps({
+        "stage": "MDM_V1_1_COMPLETED",
+        "row_count": mdm.row_count,
+        "partition_counts": dict(mdm.partition_counts),
+        "missingness_totals": {
+            state: sum(counts.get(state, 0) for counts in quality["missingness_counts"].values())
+            for state in quality["missingness_states"]
+        },
+        "gate_consistency_anomalies": quality["gate_consistency_anomaly_count"],
+        "noncanonical_parent_values": quality["non_canonical_parent_value_count"],
+        "layer2_artifact_count": len(mdm_write_audit),
+    }, sort_keys=True), flush=True)
+
+    print("STAGE 2/4: Fit Layer 3 baseline v1.1", flush=True)
+    baseline = layer3_baseline.run_baseline(layer2_dir)
+    baseline_path = results_dir / "layer3_baseline_v1_1.json"
+    layer3_baseline.write_result(baseline, baseline_path, layer2_input_dir=layer2_dir)
+
+    print("STAGE 3/4: Fit Layer 3 model upgrade v1.1", flush=True)
+    upgrade = layer3_model_upgrade.run_upgrade(layer2_dir)
+    upgrade_path = results_dir / "layer3_model_upgrade_v1_1.json"
+    layer3_model_upgrade.write_upgrade_result(upgrade, upgrade_path, layer2_input_dir=layer2_dir)
+
+    print("STAGE 4/4: Run MC1-MC5 Layer 3 revision diagnostics v1.1", flush=True)
+    diagnostics = layer3_diagnostics.run_revision_diagnostics(layer2_dir)
+    diagnostics_path = results_dir / "layer3_revision_diagnostics_v1_1.json"
+    layer3_diagnostics.write_revision_diagnostics(
+        diagnostics, diagnostics_path, layer2_input_dir=layer2_dir
+    )
+
+    output_files = [baseline_path, upgrade_path, diagnostics_path]
+    summary = {
+        "status": "COMPLETED",
+        "source": {
+            "archive_name": profile["artifact_name"],
+            "archive_size_bytes": profile["expected_size_bytes"],
+            "archive_sha256": profile["expected_sha256"],
+            "member_name": profile["member_name"],
+            "member_size_bytes": profile["member_size_bytes"],
+            "member_sha256": profile["member_sha256"],
+            "verification": "IO Guard v1.1 exact archive and member digest verification",
+        },
+        "mdm_v1_1": {
+            "rows": mdm.row_count,
+            "partition_counts": dict(mdm.partition_counts),
+            "missingness_states": quality["missingness_states"],
+            "missingness_totals": {
+                state: sum(counts.get(state, 0) for counts in quality["missingness_counts"].values())
+                for state in quality["missingness_states"]
+            },
+            "raw_blank_total": sum(sum(row.values()) for row in quality["raw_blank_counts_by_field"].values())
+                if "raw_blank_counts_by_field" in quality else None,
+            "gate_consistency_anomalies": quality["gate_consistency_anomaly_count"],
+            "noncanonical_parent_values": quality["non_canonical_parent_value_count"],
+            "model_feature_fields": json.loads(
+                mdm.artifacts["mdm_schema_manifest.json"].decode("utf-8")
+            )["feature_sets"]["model_feature_fields"],
+            "artifact_count": len(mdm_write_audit),
+        },
+        "layer3": {
+            "baseline": {
+                "specification": baseline["specification"],
+                "feature_count": baseline["feature_count"],
+                "partition_counts": baseline["partition_counts"],
+                "evaluation_partitions": list(baseline["evaluation"]),
+            },
+            "model_upgrade": {
+                "specification": upgrade["specification"],
+                "feature_count": upgrade["feature_count"],
+                "models": list(upgrade["models"]),
+                "partition_counts": upgrade["partition_counts"],
+            },
+            "revision_diagnostics": {
+                "specification": diagnostics["specification"],
+                "status": diagnostics["status"],
+                "feature_count": diagnostics["feature_count"],
+                "bootstrap_replicates": diagnostics["bootstrap_replicates"],
+                "validation_split_sensitivity_replicates": diagnostics["validation_split_sensitivity"]["replicates"],
+                "partition_counts": diagnostics["partition_counts"],
+                "sidecar_state_counts_by_partition": diagnostics["raw_missingness_audit"]["sidecar_state_counts_by_partition"],
+            },
+        },
+        "output_sha256": {
+            path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in output_files
+        },
+        "io_guard": {
+            "layer2_directory": layer2_dir_audit.status,
+            "results_directory": results_dir_audit.status,
+            "layer2_publication_records": len(mdm_write_audit),
+        },
+        "output_paths": {
+            "layer2": str(layer2_dir),
+            "results": str(results_dir),
+        },
+    }
+    _write_json(
+        results_dir / "real_data_rerun_summary.json", summary,
+        output_root=results_dir, repository_root=repository_root,
+    )
+    print(json.dumps({
+        "status": "COMPLETED",
+        "layer2_dir": str(layer2_dir),
+        "results_dir": str(results_dir),
+        "summary": str(results_dir / "real_data_rerun_summary.json"),
+        "summary_sha256": hashlib.sha256(
+            (results_dir / "real_data_rerun_summary.json").read_bytes()
+        ).hexdigest(),
+    }, sort_keys=True), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

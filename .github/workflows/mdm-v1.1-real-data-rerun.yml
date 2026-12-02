@@ -1,0 +1,94 @@
+name: TP-Cause MDM v1.1 Locked Real-Data Rerun
+
+on:
+  push:
+    branches:
+      - feat/mdm-v1.1-gate-aware-primary-set-a
+    paths:
+      - "scripts/run_mdm_v1_1_archive.py"
+      - "src/tp_cause/**"
+      - "config/class_index_map.json"
+      - ".github/workflows/mdm-v1.1-real-data-rerun.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tp-cause-mdm-v1-1-real-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  real-data-rerun:
+    name: Exact-identity MDM v1.1 and Layer 3 rerun
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout isolated v1.1 development branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.11"
+
+      - name: Download exact PHMSA snapshot from official endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/incident_gas_transmission_gathering_jan2010_present.zip"
+          urls=(
+            "https://www.phmsa.dot.gov/sites/phmsa.dot.gov/files/data_statistics/pipeline/incident_gas_transmission_gathering_jan2010_present.zip"
+            "https://phmsa.dot.gov/staticfiles/PHMSA/DownloadableFiles/Pipeline2data/incident_gas_transmission_gathering_jan2010_present.zip"
+          )
+          downloaded=0
+          for url in "${urls[@]}"; do
+            echo "Trying official PHMSA endpoint: $url"
+            if curl --fail --location --retry 2 --retry-delay 2 \
+              --user-agent "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" \
+              --header "Referer: https://www.phmsa.dot.gov/data-and-statistics/pipeline/distribution-transmission-gathering-lng-and-liquid-accident-and-incident-data" \
+              "$url" --output "$archive"; then
+              downloaded=1
+              break
+            fi
+          done
+          if [ "$downloaded" -ne 1 ]; then
+            echo "Could not retrieve the source archive from either official PHMSA endpoint."
+            exit 22
+          fi
+          python - "$archive" <<'PY'
+          import hashlib, pathlib, sys
+          path = pathlib.Path(sys.argv[1])
+          expected_size = 2304737
+          expected_sha256 = "68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782"
+          observed_size = path.stat().st_size
+          observed_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+          print("ARCHIVE_SIZE_BYTES:", observed_size)
+          print("ARCHIVE_SHA256:", observed_sha256)
+          if observed_size != expected_size or observed_sha256 != expected_sha256:
+              raise SystemExit("Exact locked PHMSA archive identity mismatch; fail-closed stop.")
+          PY
+
+      - name: Syntax-check real-data runner
+        run: python -m py_compile scripts/run_mdm_v1_1_archive.py
+
+      - name: Run exact locked MDM v1.1, Layer 3 baseline, upgrade, and MC1-MC5 diagnostics
+        env:
+          PYTHONPATH: src
+          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONHASHSEED: "0"
+        run: |
+          python -B scripts/run_mdm_v1_1_archive.py \
+            --archive "$RUNNER_TEMP/incident_gas_transmission_gathering_jan2010_present.zip" \
+            --output-root "$RUNNER_TEMP/tp-cause-mdm-v1_1-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+      - name: Upload immutable Layer 2 and Layer 3 real-data outputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tp-cause-mdm-v1_1-real-data-rerun-${{ github.run_id }}
+          path: ${{ runner.temp }}/tp-cause-mdm-v1_1-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: warn
+          retention-days: 90
