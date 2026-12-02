@@ -5,10 +5,7 @@ on:
     branches:
       - feat/mdm-v1.1-gate-aware-primary-set-a
     paths:
-      - "scripts/run_mdm_v1_1_archive.py"
-      - "src/tp_cause/**"
-      - "config/class_index_map.json"
-      - ".github/workflows/mdm-v1.1-real-data-rerun.yml"
+      - "data/private_source/incident_gas_transmission_gathering_jan2010_present.zip"
   workflow_dispatch:
 
 permissions:
@@ -39,24 +36,30 @@ jobs:
         run: |
           set -euo pipefail
           archive="$RUNNER_TEMP/incident_gas_transmission_gathering_jan2010_present.zip"
-          urls=(
-            "https://www.phmsa.dot.gov/sites/phmsa.dot.gov/files/data_statistics/pipeline/incident_gas_transmission_gathering_jan2010_present.zip"
-            "https://phmsa.dot.gov/staticfiles/PHMSA/DownloadableFiles/Pipeline2data/incident_gas_transmission_gathering_jan2010_present.zip"
-          )
-          downloaded=0
-          for url in "${urls[@]}"; do
-            echo "Trying official PHMSA endpoint: $url"
-            if curl --fail --location --retry 2 --retry-delay 2 \
-              --user-agent "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" \
-              --header "Referer: https://www.phmsa.dot.gov/data-and-statistics/pipeline/distribution-transmission-gathering-lng-and-liquid-accident-and-incident-data" \
-              "$url" --output "$archive"; then
-              downloaded=1
-              break
+          repo_source="data/private_source/incident_gas_transmission_gathering_jan2010_present.zip"
+          if [ -f "$repo_source" ]; then
+            echo "Using repository-staged owner-supplied source: $repo_source"
+            cp "$repo_source" "$archive"
+          else
+            urls=(
+              "https://www.phmsa.dot.gov/sites/phmsa.dot.gov/files/data_statistics/pipeline/incident_gas_transmission_gathering_jan2010_present.zip"
+              "https://phmsa.dot.gov/staticfiles/PHMSA/DownloadableFiles/Pipeline2data/incident_gas_transmission_gathering_jan2010_present.zip"
+            )
+            downloaded=0
+            for url in "${urls[@]}"; do
+              echo "Trying official PHMSA endpoint: $url"
+              if curl --fail --location --retry 2 --retry-delay 2 \
+                --user-agent "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" \
+                --header "Referer: https://www.phmsa.dot.gov/data-and-statistics/pipeline/distribution-transmission-gathering-lng-and-liquid-accident-and-incident-data" \
+                "$url" --output "$archive"; then
+                downloaded=1
+                break
+              fi
+            done
+            if [ "$downloaded" -ne 1 ]; then
+              echo "PHMSA endpoints denied the runner; stage the exact locked ZIP at $repo_source on this branch."
+              exit 22
             fi
-          done
-          if [ "$downloaded" -ne 1 ]; then
-            echo "Could not retrieve the source archive from either official PHMSA endpoint."
-            exit 22
           fi
           python - "$archive" <<'PY'
           import hashlib, pathlib, sys
