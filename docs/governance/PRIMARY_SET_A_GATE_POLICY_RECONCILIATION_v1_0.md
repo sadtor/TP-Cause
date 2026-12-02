@@ -1,7 +1,7 @@
 # Primary Set A Gate Policy Reconciliation & Owner Authorization (`MDM v1.1`)
 
 - **Document ID:** `PRIMARY_SET_A_GATE_POLICY_RECONCILIATION_v1_0`
-- **Status:** `PENDING_EXPLICIT_OWNER_AUTHORIZATION`
+- **Status:** `APPROVED_FOR_MDM_V1_1`
 - **Decision Track:** **Path B** — Owner Authorization for gate-aware `MDM v1.1` on Primary Set A, requiring a full Layer 2 and Layer 3 rerun on an isolated development branch.
 - **Frozen Baseline Protection:** `main` and tag `v1.0-retrospective-audit` remain strictly immutable. No retroactive edits to `v1.0` artifacts, diagnostics, or published baseline outputs are permitted.
 - **Date:** 2026-12-02
@@ -139,5 +139,5 @@ Run exclusively against the locked PHMSA archive fixture:
 ## 8. Owner Authorization Sign-Off
 
 - **Project Owner:** Sadegh Torfi (`storfi@gmail.com`)
-- **Authorization Decision:** `[ ] APPROVED FOR MDM v1.1` / `[ ] REJECTED`
-- **Approval Date (UTC):** `YYYY-MM-DD`
+- **Authorization Decision:** `[x] APPROVED FOR MDM v1.1` / `[ ] REJECTED`
+- **Approval Date (UTC):** `2026-12-02`
