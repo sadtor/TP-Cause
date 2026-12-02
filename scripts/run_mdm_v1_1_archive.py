@@ -68,14 +68,23 @@ def main() -> int:
         mdm, output_root=str(layer2_dir), repository_root=str(repository_root)
     )
     quality = json.loads(mdm.artifacts["mdm_quality_report.json"].decode("utf-8"))
+    manifest = json.loads(mdm.artifacts["mdm_schema_manifest.json"].decode("utf-8"))
+    ready_fields = manifest["feature_sets"]["Option_A_READY"]
+    missingness_totals = {
+        state: sum(quality["missingness_counts"][field].get(state, 0)
+                   for field in ready_fields)
+        for state in quality["missingness_states"]
+    }
+    raw_blank_total = sum(
+        missingness_totals[state]
+        for state in ("ELIGIBLE_BUT_BLANK", "STRUCTURAL_NOT_APPLICABLE", "GATE_UNKNOWN_PARENT")
+    )
     print(json.dumps({
         "stage": "MDM_V1_1_COMPLETED",
         "row_count": mdm.row_count,
         "partition_counts": dict(mdm.partition_counts),
-        "missingness_totals": {
-            state: sum(counts.get(state, 0) for counts in quality["missingness_counts"].values())
-            for state in quality["missingness_states"]
-        },
+        "missingness_totals": missingness_totals,
+        "raw_blank_total": raw_blank_total,
         "gate_consistency_anomalies": quality["gate_consistency_anomaly_count"],
         "noncanonical_parent_values": quality["non_canonical_parent_value_count"],
         "layer2_artifact_count": len(mdm_write_audit),
@@ -114,17 +123,12 @@ def main() -> int:
             "rows": mdm.row_count,
             "partition_counts": dict(mdm.partition_counts),
             "missingness_states": quality["missingness_states"],
-            "missingness_totals": {
-                state: sum(counts.get(state, 0) for counts in quality["missingness_counts"].values())
-                for state in quality["missingness_states"]
-            },
-            "raw_blank_total": sum(sum(row.values()) for row in quality["raw_blank_counts_by_field"].values())
-                if "raw_blank_counts_by_field" in quality else None,
+            "missingness_totals": missingness_totals,
+            "raw_blank_total": raw_blank_total,
             "gate_consistency_anomalies": quality["gate_consistency_anomaly_count"],
             "noncanonical_parent_values": quality["non_canonical_parent_value_count"],
-            "model_feature_fields": json.loads(
-                mdm.artifacts["mdm_schema_manifest.json"].decode("utf-8")
-            )["feature_sets"]["model_feature_fields"],
+            "ready_fields": ready_fields,
+            "model_feature_fields": manifest["feature_sets"]["model_feature_fields"],
             "artifact_count": len(mdm_write_audit),
         },
         "layer3": {
