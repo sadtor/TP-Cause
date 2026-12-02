@@ -32,17 +32,17 @@ jobs:
             /var/cache/apt/archives
             /etc/texmf
             /var/lib/texmf
-          key: ${{ runner.os }}-latex-v1-20261202
+          key: ${{ runner.os }}-latex-v2-20261202
           restore-keys: |
-            ${{ runner.os }}-latex-v1-
+            ${{ runner.os }}-latex-v2-
 
       - name: Install Pandoc and Elsevier LaTeX toolchain
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
           sudo -E apt-get -o APT::Acquire::Retries="3" update
-          sudo -E apt-get -o APT::Acquire::Retries="3" install -y --no-install-recommends \
-            pandoc texlive-publishers texlive-latex-extra texlive-bibtex-extra texlive-fonts-recommended
+          sudo -E apt-get -o APT::Acquire::Retries="3" install -y \
+            pandoc texlive-latex-recommended texlive-publishers texlive-latex-extra texlive-bibtex-extra texlive-fonts-recommended
 
       - name: Build complete manuscript body from accepted Markdown and tables
         working-directory: docs/manuscript
@@ -371,6 +371,7 @@ jobs:
         working-directory: docs/manuscript/latex
         run: |
           set -euo pipefail
+          sed -i 's/\r$//' *.tex || true
           pdflatex -halt-on-error -file-line-error -interaction=nonstopmode manuscript_ress.tex
           bibtex manuscript_ress
           pdflatex -halt-on-error -file-line-error -interaction=nonstopmode manuscript_ress.tex
