@@ -120,6 +120,8 @@ jobs:
               "ρ": r"\rho", "σ": r"\sigma", "ς": r"\sigma", "τ": r"\tau",
               "υ": r"\upsilon", "φ": r"\phi", "χ": r"\chi", "ψ": r"\psi",
               "ω": r"\omega",
+              "\u2248": r"\approx", "\u00b1": r"\pm", "\u2264": r"\leq",
+              "\u2265": r"\geq", "\u00d7": r"\times", "\u2260": r"\neq",
           }
           for name in ("abstract.tex", "manuscript_body.tex"):
               path = Path("latex") / name
@@ -129,8 +131,20 @@ jobs:
               remaining = [char for char in text if 0x0370 <= ord(char) <= 0x03FF or 0x1F00 <= ord(char) <= 0x1FFF]
               if remaining:
                   raise SystemExit(f"Unconverted Greek Unicode remains in {name}: {sorted(set(remaining))}")
+              if name == "manuscript_body.tex":
+                  old_t2 = (
+                      r">{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0769}}" + "\n"
+                      + ("  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1026}}\n" * 8)
+                      + "  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1026}}@{}}"
+                  )
+                  new_t2 = (
+                      r">{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.2200}}" + "\n"
+                      + ("  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0865}}\n" * 8)
+                      + "  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0865}}@{}}"
+                  )
+                  text = text.replace(old_t2, new_t2, 1)
               path.write_text(text, encoding="utf-8")
-          print("PASS: Greek Unicode normalized in generated LaTeX intermediates.")
+          print("PASS: Greek and math Unicode normalized in generated LaTeX intermediates.")
           PY
 
       - name: Download the immutable diagnostics JSON used for numerical audit
