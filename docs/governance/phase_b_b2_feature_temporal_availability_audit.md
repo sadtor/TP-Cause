@@ -116,7 +116,16 @@ The real-data workflow now pins checkout to `github.sha`, checks `git rev-parse 
 - `actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` (v7.1.0); and
 - `actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9` (v7.0.2).
 
-GitHub Actions run `47168635132` was observed in progress immediately after the workflow-hardening commit. Its final result must be recorded separately; this document does not claim that the run passed.
+GitHub Actions run `47168635132` completed with **SUCCESS** (job `144475595608`). The run head SHA was `a3dc3dd5df3b8869fae981e5fbe2305986ab67c2`. The job log confirms:
+- `EXPECTED_GITHUB_SHA` and `ACTUAL_CHECKOUT_SHA` both equal `a3dc3dd5df3b8869fae981e5fbe2305986ab67c2`;
+- `CHECKOUT_SHA_MATCH=PASS`;
+- the owner-pinned source download succeeded;
+- archive size/hash matched `2304737` bytes / `68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782`;
+- member size/hash matched `6954199` bytes / `3dccc17a9c750afc7031e5333437eff325426c35d2d2fe90d3ba9b7f5fc2dc05`;
+- `CP1252_STRICT_DECODE=PASS`; and
+- `TEMP_ARCHIVE_CLEANUP=SUCCESS`.
+
+The run produced artifact `15757163762`, `tp-cause-mdm-v1_1-real-data-rerun-47168635132`, 490,239 bytes, SHA-256 `895b0c3c445d9147383f22cf6381aede8bf780ea9a94c7fa6decf0068a4cd32d`; the downloaded ZIP passed integrity testing. Compared with artifact `15749538814` from the prior successful run, the member set is identical (18/18) and 15/18 members are byte-identical. The only three changed members are `mdm_io_audit.json` (new run timestamps), `mdm_schema_manifest.json` (the hash of that timestamped audit), and `real_data_rerun_summary.json` (run-specific temporary output paths). The feature dictionary, primary set, validation sidecar, model results, and revision diagnostics are byte-identical across the two artifacts.
 
 ## 9. Scope protection
 
