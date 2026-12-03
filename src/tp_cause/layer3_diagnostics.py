@@ -21,8 +21,9 @@ from .gate_policy import (GATE_PARENT_FIELDS, MDM_V1_1_STATES,
                           classify_blank_target_state)
 from .layer3_baseline import (
     ALPHAS, READY_FIELDS, MODEL_FEATURE_FIELDS, SEED, _encode, _fit_encoder,
-    _nll, _temperature_scale, load_dataset, CalibrationError,
+    _nll, load_dataset, CalibrationError,
 )
+from .layer3_calibration import TEMPERATURE_GRID, fit_temperature as _shared_fit_temperature, temperature_scale as _temperature_scale
 from .layer3_model_upgrade import (
     _fit_logistic, _predict_linear, _fit_weighted_logistic, _fit_prior,
     _fit_tree_ensemble, _predict_ensemble, _aps_score, _aps_prediction_set,
@@ -30,11 +31,6 @@ from .layer3_model_upgrade import (
 )
 
 B = 500
-TEMPERATURE_GRID = (
-    0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45,
-    0.50, 0.60, 0.70, 0.80, 0.90, 1.00, 1.10, 1.25,
-    1.50, 1.75, 2.00, 2.50, 3.00, 4.00,
-)
 # These are raw blank-cell totals independently verified against the locked
 # real-data MDM quality report. Nine field names are listed by the Owner's
 # correction (despite the accompanying "8 of 13" wording).
@@ -366,18 +362,8 @@ def _missingness_drift(raw_missingness: Mapping[str, Any],
 
 def _fit_temperature_expanded(y: Sequence[int],
                               probabilities: Sequence[Sequence[float]]) -> float:
-    if not y:
-        raise CalibrationError("probability-calibration subset is empty")
-    best_t, best_loss = TEMPERATURE_GRID[0], float("inf")
-    for temperature in TEMPERATURE_GRID:
-        scaled = []
-        for probability in probabilities:
-            logits = [math.log(max(1e-15, value)) / temperature for value in probability]
-            scaled.append(_softmax(logits))
-        loss = _nll(y, scaled)
-        if loss < best_loss - 1e-14:
-            best_t, best_loss = temperature, loss
-    return best_t
+    """Compatibility name; delegates to the canonical shared calibrator."""
+    return _shared_fit_temperature(y, probabilities)
 
 
 def _temperature_ci(y: Sequence[int], probs: Sequence[Sequence[float]], seed: int) -> dict[str, Any]:
