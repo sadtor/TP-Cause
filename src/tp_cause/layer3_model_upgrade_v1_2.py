@@ -189,7 +189,7 @@ def _mondrian_status(n: int, alpha: float) -> dict[str, Any]:
     n_min = math.ceil(1.0 / alpha) - 1
     tail = n + 1 - k
     if k > n:
-        status = "UNAVAILABLE"
+        status = "UNAVAILABLE — INSUFFICIENT CALIBRATION SUPPORT"
         threshold_finite = False
     elif tail <= 2 or n < 30:
         status = "LOW_SUPPORT_WARNING"
