@@ -19,6 +19,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from . import io_guard
 from .gate_policy import (GATE_PARENT_FIELDS, classify_blank_target_state, is_raw_blank)
+from .layer3_calibration import fit_temperature as _fit_temperature, temperature_scale as _temperature_scale
 
 READY_FIELDS = (
     "MOP_PSIG", "PIR_RADIUS", "OFF_WATER_DEPTH", "WATER_DEPTH",
@@ -395,28 +396,6 @@ def _fit_prior(y: Sequence[int]) -> list[float]:
 
 def _nll(y: Sequence[int], probabilities: Sequence[Sequence[float]]) -> float:
     return -sum(math.log(max(1e-15, p[t])) for t, p in zip(y, probabilities)) / len(y)
-
-
-def _fit_temperature(y: Sequence[int], probabilities: Sequence[Sequence[float]]) -> float:
-    if not y:
-        raise CalibrationError("probability-calibration subset is empty")
-    # Fixed deterministic grid; no Test data and no adaptive hyperparameter search.
-    candidates = [0.50, 0.60, 0.70, 0.80, 0.90, 1.00, 1.10, 1.25,
-                  1.50, 1.75, 2.00, 2.50, 3.00, 4.00]
-    best_t, best_loss = 1.0, float("inf")
-    for temperature in candidates:
-        scaled = []
-        for p in probabilities:
-            logits = [math.log(max(1e-15, v)) / temperature for v in p]
-            scaled.append(_softmax(logits))
-        loss = _nll(y, scaled)
-        if loss < best_loss - 1e-14:
-            best_t, best_loss = temperature, loss
-    return best_t
-
-
-def _temperature_scale(probabilities: Sequence[float], temperature: float) -> list[float]:
-    return _softmax([math.log(max(1e-15, p)) / temperature for p in probabilities])
 
 
 def _validation_split(rows: Sequence[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
