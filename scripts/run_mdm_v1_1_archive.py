@@ -62,7 +62,7 @@ def main() -> int:
         str(output_root / "layer3_results"), repository_root=str(repository_root)
     )
 
-    print("STAGE 1/4: Verify locked archive and build gate-aware MDM v1.1", flush=True)
+    print("STAGE 1/5: Verify locked archive and build gate-aware MDM v1.1", flush=True)
     mdm = mdm_builder.build_option_a_from_archive(
         str(archive), archive_spec=spec, repository_root=str(repository_root),
         class_index_map=class_map,
@@ -93,12 +93,12 @@ def main() -> int:
         "layer2_artifact_count": len(mdm_write_audit),
     }, sort_keys=True), flush=True)
 
-    print("STAGE 2/4: Fit Layer 3 baseline v1.1", flush=True)
+    print("STAGE 2/5: Fit Layer 3 baseline v1.1", flush=True)
     baseline = layer3_baseline.run_baseline(layer2_dir)
     baseline_path = results_dir / "layer3_baseline_v1_1.json"
     layer3_baseline.write_result(baseline, baseline_path, layer2_input_dir=layer2_dir)
 
-    print("STAGE 3/4: Fit Layer 3 model upgrade v1.1", flush=True)
+    print("STAGE 3/5: Fit Layer 3 model upgrade v1.1", flush=True)
     upgrade = layer3_model_upgrade.run_upgrade(layer2_dir)
     upgrade_path = results_dir / "layer3_model_upgrade_v1_1.json"
     layer3_model_upgrade.write_upgrade_result(upgrade, upgrade_path, layer2_input_dir=layer2_dir)
