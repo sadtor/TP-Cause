@@ -6,6 +6,10 @@ on:
       - feat/mdm-v1.1-gate-aware-primary-set-a
     paths:
       - "scripts/run_mdm_v1_1_archive.py"
+      - "src/tp_cause/**"
+      - "tests/**"
+      - "requirements-layer3-models.txt"
+      - "docs/governance/phase_b_b3_model_upgrade_design.md"
       - ".github/workflows/mdm-v1.1-real-data-rerun.yml"
   workflow_dispatch:
 
@@ -45,8 +49,29 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Syntax-check real-data runner
-        run: python -m py_compile scripts/run_mdm_v1_1_archive.py
+      - name: Install pinned Layer 3 v1.2 CPU model stack
+        run: |
+          set -euo pipefail
+          python -m pip install --only-binary=:all: -r requirements-layer3-models.txt
+          python -m pip check
+          python - <<'PY'
+          import importlib.metadata as m
+          for package in ("numpy", "scipy", "scikit-learn", "xgboost", "lightgbm", "catboost"):
+              print(f"{package}=={m.version(package)}")
+          PY
+
+      - name: Syntax-check active source and run full unit suite
+        shell: bash
+        env:
+          PYTHONPATH: src
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          NUMEXPR_NUM_THREADS: "1"
+        run: |
+          set -euo pipefail
+          python -m compileall -q src/tp_cause scripts
+          python -m unittest discover -s tests -p "test_*.py" -v
 
       - name: Fetch and verify locked source, then run the authorized pipeline
         shell: bash
@@ -55,6 +80,10 @@ jobs:
           PYTHONPATH: src
           PYTHONDONTWRITEBYTECODE: "1"
           PYTHONHASHSEED: "0"
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          NUMEXPR_NUM_THREADS: "1"
         run: |
           set -euo pipefail
           archive="$RUNNER_TEMP/incident_gas_transmission_gathering_jan2010_present.zip"
