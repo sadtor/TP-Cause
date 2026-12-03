@@ -19,7 +19,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from . import io_guard
 from .gate_policy import (GATE_PARENT_FIELDS, classify_blank_target_state, is_raw_blank)
-from .layer3_calibration import fit_temperature as _fit_temperature, temperature_scale as _temperature_scale
+from .layer3_calibration import fit_temperature as _shared_fit_temperature, temperature_scale as _temperature_scale_core
 
 READY_FIELDS = (
     "MOP_PSIG", "PIR_RADIUS", "OFF_WATER_DEPTH", "WATER_DEPTH",
@@ -396,6 +396,14 @@ def _fit_prior(y: Sequence[int]) -> list[float]:
 
 def _nll(y: Sequence[int], probabilities: Sequence[Sequence[float]]) -> float:
     return -sum(math.log(max(1e-15, p[t])) for t, p in zip(y, probabilities)) / len(y)
+
+
+def _fit_temperature(y: Sequence[int], probabilities: Sequence[Sequence[float]]) -> float:
+    return _shared_fit_temperature(y, probabilities, error_type=CalibrationError)
+
+
+def _temperature_scale(probabilities: Sequence[float], temperature: float) -> list[float]:
+    return _temperature_scale_core(probabilities, temperature)
 
 
 def _validation_split(rows: Sequence[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
