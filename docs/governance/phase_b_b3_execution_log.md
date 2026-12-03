@@ -1,6 +1,6 @@
 # Phase B — B3 execution log
 
-**Status:** MODEL UPGRADE IMPLEMENTED AND FULL-PIPELINE VALIDATED  
+**Status:** **PHASE B CLOSED** — B1–B3 implementation and read-only scientific/provenance audit accepted; docs-only closure recorded  
 **Owner authorization:** Explicit Phase B authorization received 2026-12-03  
 **Branch:** `feat/mdm-v1.1-gate-aware-primary-set-a`  
 **Branch HEAD before this log entry:** `679369ac95d4ced307d1ad184b3a1cc2c4893844`  
@@ -124,9 +124,9 @@ Validation-Conformal class counts C01–C08 are `[58, 37, 19, 19, 18, 15, 11, 4]
 
 The first successful full artifact above was produced immediately before the final exact-label correction, so its status strings use the shorter `UNAVAILABLE` text. The implementation and tests were corrected to the full protocol label. The corrected test suite passed in run `47170982353` (244 tests, 452 subtests). The corrected full real-data rerun is tracked separately below.
 
-## 7. Corrected-revision full-pipeline rerun
+## 7. Corrected-revision full-pipeline rerun and reconciled provenance
 
-Run `47170982333`, checked out at `4d745b1c0244c93782b654f322d115dfbc4827ae`, completed with **SUCCESS**.
+Run `47170982333`, checked out at **`4d745b1c0244c93782b654f322d115dfbc4827ae`**, generated the final corrected full-pipeline artifact `15756859336` at **18:15:12Z** and completed with **SUCCESS**. This is the exact artifact-generating commit; it is not the later branch documentation HEAD.
 
 - Artifact ID: `15756859336`
 - Artifact name: `tp-cause-mdm-v1_1-layer3-v1_2-real-data-rerun-47170982333`
@@ -149,3 +149,222 @@ The corrected artifact and the prior successful artifact have identical 19-membe
 - No Layer 1 file, raw source archive, audit ZIP, or MDM v1.1 output logic was modified.
 - B2 candidate fields remain unpromoted.
 - SHAP and ACI simulation remain deferred; ACI requires a separately controlled online-style temporal protocol and verified feedback/chronology semantics.
+
+
+## 9. Final read-only scientific and provenance audit — accepted
+
+**Audit disposition:** Reviewer 2 accepted the Phase B scientific and provenance audit, with the arithmetic correction recorded below. The audit was read-only. No model, source, workflow, feature, or frozen-reference changes resulted from the audit.
+
+### 9.1 Reconciled artifact provenance
+
+| Run | Run time (UTC) | Checked-out / artifact-generating commit | Artifact ID | ZIP SHA-256 |
+|---|---|---|---|---|
+| `47170555171` | 18:11:29Z | `f6b791bd896aa3d08bc2754c0ab531ea71f68667` | `15758817216` | `d9e5d100c87a839124b3be8716882e48154374c68ce65bd581666976c95dcf0c` |
+| `47170982333` | 18:15:12Z | `4d745b1c0244c93782b654f322d115dfbc4827ae` | `15756859336` | `143f2e07087687aec035f24739ef670c5731cd1c4ff20e733c83ad818dbf3114` |
+
+For the final artifact, the v1.2 JSON SHA-256 is `1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c`. Both downloaded ZIPs passed integrity testing and contained 19 members; neither contained the raw source ZIP.
+
+GitHub artifact IDs are non-monotonic relative to creation time in this pair: the later artifact (Run `47170982333`, 18:15:12Z) has the numerically lower ID `15756859336`, while the earlier artifact (Run `47170555171`, 18:11:29Z) has ID `15758817216`. Artifact ID order must therefore not be used as a proxy for run chronology.
+
+Commit `0bb5f45fdf6654a7dc63e03c49be55c52eb5ef49` is a subsequent documentation HEAD, three documentation-only commits after the artifact-generating commit. It did **not** generate Artifact `15756859336`. The artifact/run/commit association is Run `47170982333` → commit `4d745b1c0244c93782b654f322d115dfbc4827ae` → Artifact `15756859336`.
+
+The two v1.2 JSON files were compared. Their 3,120 differences are confined to the Mondrian status text correction; after excluding the status fields, there are zero other JSON differences. The numeric/model outputs were unchanged.
+
+### 9.2 Train-only OOF metrics (513 unique records)
+
+Four expanding-window folds generated 513 Train-only OOF records. The following table reports the primary branch used for each model; the two weighted legacy arms are explicitly identified and must not be interpreted as unweighted raw results.
+
+| Model arm | OOF branch | Log Loss | Macro-F1 | Balanced Accuracy |
+|---|---|---:|---:|---:|
+| CatBoost | unweighted_raw | 1.474616 | 0.295722 | 0.334614 |
+| Random Forest | unweighted_raw | 1.481342 | 0.292158 | 0.332355 |
+| XGBoost | unweighted_raw | 1.548543 | 0.322290 | 0.340918 |
+| Multinomial Logistic | unweighted_raw | 1.780366 | 0.169238 | 0.199664 |
+| Class-balanced Logistic | weighted_prior_corrected | 1.788659 | 0.103581 | 0.146155 |
+| Legacy bagged CART | weighted_prior_corrected | 1.847586 | 0.105239 | 0.148855 |
+| Empirical Prior | unweighted_raw | 1.873985 | 0.062500 | 0.125000 |
+| LightGBM | unweighted_raw | 1.883459 | 0.308925 | 0.312620 |
+
+These are descriptive OOF results, not a basis for selecting a winning model or top-two pair. No hyperparameter tuning or adaptive model-family selection was performed on these OOF labels. The raw pre-temperature scores are out-of-fold for the fixed model configurations, but calibrated OOF comparisons that use the same pooled labels to fit temperature and score models can contain selection optimism. A nested Train-only temperature-fitting/scoring protocol is deferred to Phase C.
+
+### 9.3 OOF temperature fitting and Validation transfer
+
+All four legacy arms were recalibrated using Train-OOF temperature fitting in v1.2. The Multinomial Logistic value of `T=0.50` coincides numerically with its prior v1.1 temperature; it is nevertheless an OOF-derived v1.2 fit. Temperatures are selected from the shared 22-value grid `[0.10, 4.00]`; none of the fitted temperatures equals either grid boundary. The v1.2 JSON does not contain an ECE metric.
+
+| Model arm | v1.2 OOF temperature T | Validation Log Loss before | Validation Log Loss after |
+|---|---:|---:|---:|
+| Multinomial Logistic | 0.50 | 1.668514 | 1.533085 |
+| Empirical Prior | 0.90 | 1.764788 | 1.753658 |
+| Class-balanced Logistic | 0.80 | 1.676653 | 1.638909 |
+| Legacy bagged CART | 0.90 | 1.751907 | 1.739164 |
+| Random Forest | 0.90 | 1.387055 | 1.375972 |
+| XGBoost | 1.25 | 1.449115 | 1.452528 |
+| LightGBM | 2.00 | 1.786903 | 1.560574 |
+| CatBoost | 1.00 | 1.357860 | 1.357860 |
+
+OOF-to-Validation transfer improved or preserved Log Loss for seven of eight arms; XGBoost worsened by approximately 0.0034. The temperature transfer is descriptive and retains the documented risk that the calibrator fitted on pooled OOF predictions is transferred to a final model fitted on all Train records.
+
+LightGBM ranked eighth on raw OOF Log Loss (1.883459, slightly worse than the Empirical Prior at 1.873985) but second on OOF Macro-F1 (0.308925). Its fitted temperature was 2.00, and its Validation Log Loss decreased from 1.786903 to 1.560574. This divergence is consistent with a probability-calibration weakness despite useful class-ranking/discrimination signal; it is not proof of a single causal mechanism and does not justify model selection.
+
+### 9.4 Per-class recall for the four tree models
+
+Class order is fixed as C01–C08. Values are recall proportions; the class supports for each partition are stated above each table.
+
+**Test_1 supports:** C01–C08 = `[109, 43, 17, 21, 17, 21, 14, 5]`.
+
+| Model | C01 | C02 | C03 | C04 | C05 | C06 | C07 | C08 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Random Forest | 0.8440 | 0.4884 | 0.3529 | 0.7143 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| XGBoost | 0.7890 | 0.4884 | 0.3529 | 0.5714 | 0.0000 | 0.0476 | 0.0000 | 0.0000 |
+| LightGBM | 0.7156 | 0.4186 | 0.2941 | 0.6667 | 0.0000 | 0.0476 | 0.0000 | 0.0000 |
+| CatBoost | 0.8349 | 0.5116 | 0.2941 | 0.6667 | 0.0000 | 0.0476 | 0.0000 | 0.0000 |
+
+**Test_2 supports:** C01–C08 = `[130, 86, 41, 33, 25, 29, 14, 16]`.
+
+| Model | C01 | C02 | C03 | C04 | C05 | C06 | C07 | C08 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Random Forest | 0.8846 | 0.4651 | 0.6098 | 0.5455 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| XGBoost | 0.8385 | 0.4767 | 0.5122 | 0.5758 | 0.0000 | 0.0690 | 0.0714 | 0.0000 |
+| LightGBM | 0.8077 | 0.5465 | 0.3902 | 0.4242 | 0.0400 | 0.0345 | 0.1429 | 0.0000 |
+| CatBoost | 0.8846 | 0.6047 | 0.6098 | 0.4848 | 0.0000 | 0.0000 | 0.0714 | 0.0000 |
+
+**Partial_2026 supports:** C01–C08 = `[26, 11, 10, 9, 10, 3, 3, 16]`.
+
+| Model | C01 | C02 | C03 | C04 | C05 | C06 | C07 | C08 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Random Forest | 0.8846 | 0.2727 | 0.7000 | 0.4444 | 0.1000 | 0.0000 | 0.0000 | 0.0000 |
+| XGBoost | 0.8462 | 0.3636 | 0.5000 | 0.4444 | 0.1000 | 0.0000 | 0.3333 | 0.0625 |
+| LightGBM | 0.6923 | 0.4545 | 0.6000 | 0.6667 | 0.0000 | 0.0000 | 0.3333 | 0.0000 |
+| CatBoost | 0.8846 | 0.3636 | 0.5000 | 0.4444 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+
+C08 (`OTHER INCIDENT CAUSE`) support is 5/247 (2.0%) in Test_1, 16/374 (4.3%) in Test_2, and 16/88 (18.2%) in Partial_2026. All four tree models have zero C08 recall in Test_2; in Partial_2026 their C08 recall ranges from 0 to 0.0625. This pronounced prevalence change coincides with reduced marginal conformal coverage in Partial_2026. It is an empirical distribution-shift signal and a motivation for a separately authorized temporal/ACI study, not proof by itself that C08 prevalence is the sole cause of undercoverage or a formal test of exchangeability.
+
+### 9.5 Full marginal Split Conformal results
+
+Each cell below is **empirical coverage / mean prediction-set size / singleton rate**. The first six model arms use `unweighted_temperature_scaled`; Class-balanced Logistic and Legacy bagged CART use `weighted_prior_corrected_temperature_scaled`. LAC is the primary marginal Split CP method; deterministic non-randomized RAPS (`k_reg=1`, `lambda=0.01`) is supplementary. Values are reported for all eight arms, all three evaluation partitions, and all requested alpha levels.
+
+**Test_1**
+
+| Model | α | LAC: coverage / size / singleton | RAPS: coverage / size / singleton |
+|---|---:|---:|---:|
+| Multinomial Logistic | 0.10 | 88.66% / 5.972 / 0.00% | 97.17% / 6.652 / 0.00% |
+| Multinomial Logistic | 0.05 | 92.71% / 6.433 / 0.00% | 98.38% / 7.150 / 0.00% |
+| Multinomial Logistic | 0.01 | 100.00% / 7.919 / 0.00% | 100.00% / 8.000 / 0.00% |
+| Empirical Prior | 0.10 | 97.98% / 7.000 / 0.00% | 92.31% / 6.000 / 0.00% |
+| Empirical Prior | 0.05 | 97.98% / 7.000 / 0.00% | 97.98% / 7.000 / 0.00% |
+| Empirical Prior | 0.01 | 100.00% / 8.000 / 0.00% | 100.00% / 8.000 / 0.00% |
+| Class-balanced Logistic | 0.10 | 88.66% / 5.202 / 0.00% | 97.17% / 6.623 / 0.00% |
+| Class-balanced Logistic | 0.05 | 95.14% / 6.202 / 0.00% | 97.98% / 7.166 / 0.00% |
+| Class-balanced Logistic | 0.01 | 99.60% / 7.648 / 0.00% | 100.00% / 8.000 / 0.00% |
+| Legacy bagged CART | 0.10 | 90.69% / 5.652 / 0.00% | 94.33% / 6.397 / 0.00% |
+| Legacy bagged CART | 0.05 | 95.95% / 6.717 / 0.00% | 97.98% / 7.126 / 0.00% |
+| Legacy bagged CART | 0.01 | 100.00% / 7.931 / 0.00% | 100.00% / 8.000 / 0.00% |
+| Random Forest | 0.10 | 88.26% / 4.283 / 0.40% | 93.52% / 5.425 / 0.00% |
+| Random Forest | 0.05 | 95.14% / 5.721 / 0.00% | 97.57% / 6.684 / 0.00% |
+| Random Forest | 0.01 | 100.00% / 7.522 / 0.00% | 100.00% / 8.000 / 0.00% |
+| XGBoost | 0.10 | 91.09% / 4.785 / 0.00% | 95.55% / 6.008 / 0.00% |
+| XGBoost | 0.05 | 93.93% / 5.437 / 0.00% | 98.38% / 7.227 / 0.00% |
+| XGBoost | 0.01 | 99.60% / 7.709 / 0.00% | 100.00% / 8.000 / 0.00% |
+| LightGBM | 0.10 | 91.09% / 4.972 / 0.00% | 95.95% / 6.081 / 0.00% |
+| LightGBM | 0.05 | 95.14% / 6.077 / 0.00% | 99.60% / 7.437 / 0.00% |
+| LightGBM | 0.01 | 99.60% / 7.895 / 0.00% | 100.00% / 8.000 / 0.00% |
+| CatBoost | 0.10 | 91.09% / 4.364 / 0.00% | 94.74% / 5.680 / 0.00% |
+| CatBoost | 0.05 | 93.12% / 4.988 / 0.00% | 97.57% / 6.555 / 0.00% |
+| CatBoost | 0.01 | 100.00% / 7.575 / 0.00% | 100.00% / 8.000 / 0.00% |
+
+**Test_2**
+
+| Model | α | LAC: coverage / size / singleton | RAPS: coverage / size / singleton |
+|---|---:|---:|---:|
+| Multinomial Logistic | 0.10 | 92.51% / 5.992 / 0.00% | 95.99% / 6.719 / 0.00% |
+| Multinomial Logistic | 0.05 | 95.45% / 6.489 / 0.00% | 97.59% / 7.166 / 0.00% |
+| Multinomial Logistic | 0.01 | 100.00% / 7.963 / 0.00% | 100.00% / 8.000 / 0.00% |
+| Empirical Prior | 0.10 | 95.72% / 7.000 / 0.00% | 91.98% / 6.000 / 0.00% |
+| Empirical Prior | 0.05 | 95.72% / 7.000 / 0.00% | 95.72% / 7.000 / 0.00% |
+| Empirical Prior | 0.01 | 100.00% / 8.000 / 0.00% | 100.00% / 8.000 / 0.00% |
+| Class-balanced Logistic | 0.10 | 89.04% / 5.110 / 0.00% | 95.45% / 6.634 / 0.00% |
+| Class-balanced Logistic | 0.05 | 93.85% / 6.171 / 0.00% | 96.26% / 7.286 / 0.00% |
+| Class-balanced Logistic | 0.01 | 99.47% / 7.701 / 0.00% | 100.00% / 8.000 / 0.00% |
+| Legacy bagged CART | 0.10 | 89.57% / 5.604 / 0.00% | 93.32% / 6.393 / 0.00% |
+| Legacy bagged CART | 0.05 | 94.39% / 6.701 / 0.00% | 96.26% / 7.128 / 0.00% |
+| Legacy bagged CART | 0.01 | 98.93% / 7.917 / 0.00% | 100.00% / 8.000 / 0.00% |
+| Random Forest | 0.10 | 87.70% / 4.390 / 0.00% | 91.71% / 5.468 / 0.00% |
+| Random Forest | 0.05 | 93.32% / 5.717 / 0.00% | 97.06% / 6.725 / 0.00% |
+| Random Forest | 0.01 | 100.00% / 7.602 / 0.00% | 100.00% / 8.000 / 0.00% |
+| XGBoost | 0.10 | 90.91% / 5.000 / 0.00% | 95.45% / 6.053 / 0.00% |
+| XGBoost | 0.05 | 93.58% / 5.495 / 0.00% | 98.66% / 7.235 / 0.00% |
+| XGBoost | 0.01 | 100.00% / 7.765 / 0.00% | 100.00% / 8.000 / 0.00% |
+| LightGBM | 0.10 | 92.51% / 5.094 / 0.27% | 95.19% / 6.147 / 0.00% |
+| LightGBM | 0.05 | 95.45% / 6.179 / 0.00% | 98.66% / 7.393 / 0.00% |
+| LightGBM | 0.01 | 99.73% / 7.869 / 0.00% | 100.00% / 8.000 / 0.00% |
+| CatBoost | 0.10 | 90.11% / 4.615 / 0.00% | 94.65% / 5.733 / 0.00% |
+| CatBoost | 0.05 | 92.25% / 5.115 / 0.00% | 95.72% / 6.527 / 0.00% |
+| CatBoost | 0.01 | 99.47% / 7.556 / 0.00% | 100.00% / 8.000 / 0.00% |
+
+**Partial_2026**
+
+| Model | α | LAC: coverage / size / singleton | RAPS: coverage / size / singleton |
+|---|---:|---:|---:|
+| Multinomial Logistic | 0.10 | 81.82% / 5.898 / 0.00% | 86.36% / 6.784 / 0.00% |
+| Multinomial Logistic | 0.05 | 87.50% / 6.591 / 0.00% | 89.77% / 7.102 / 0.00% |
+| Multinomial Logistic | 0.01 | 100.00% / 8.000 / 0.00% | 100.00% / 8.000 / 0.00% |
+| Empirical Prior | 0.10 | 81.82% / 7.000 / 0.00% | 78.41% / 6.000 / 0.00% |
+| Empirical Prior | 0.05 | 81.82% / 7.000 / 0.00% | 81.82% / 7.000 / 0.00% |
+| Empirical Prior | 0.01 | 100.00% / 8.000 / 0.00% | 100.00% / 8.000 / 0.00% |
+| Class-balanced Logistic | 0.10 | 76.14% / 5.227 / 0.00% | 84.09% / 6.773 / 0.00% |
+| Class-balanced Logistic | 0.05 | 80.68% / 6.273 / 0.00% | 88.64% / 7.250 / 0.00% |
+| Class-balanced Logistic | 0.01 | 95.45% / 7.761 / 0.00% | 100.00% / 8.000 / 0.00% |
+| Legacy bagged CART | 0.10 | 78.41% / 5.659 / 0.00% | 78.41% / 6.398 / 0.00% |
+| Legacy bagged CART | 0.05 | 79.55% / 6.705 / 0.00% | 85.23% / 7.114 / 0.00% |
+| Legacy bagged CART | 0.01 | 98.86% / 7.989 / 0.00% | 100.00% / 8.000 / 0.00% |
+| Random Forest | 0.10 | 80.68% / 4.386 / 0.00% | 89.77% / 5.568 / 0.00% |
+| Random Forest | 0.05 | 89.77% / 5.875 / 0.00% | 96.59% / 6.784 / 0.00% |
+| Random Forest | 0.01 | 100.00% / 7.727 / 0.00% | 100.00% / 8.000 / 0.00% |
+| XGBoost | 0.10 | 84.09% / 5.000 / 0.00% | 90.91% / 6.136 / 0.00% |
+| XGBoost | 0.05 | 87.50% / 5.648 / 0.00% | 97.73% / 7.216 / 0.00% |
+| XGBoost | 0.01 | 100.00% / 7.818 / 0.00% | 100.00% / 8.000 / 0.00% |
+| LightGBM | 0.10 | 82.95% / 5.011 / 1.14% | 90.91% / 6.227 / 0.00% |
+| LightGBM | 0.05 | 92.05% / 6.261 / 0.00% | 98.86% / 7.364 / 0.00% |
+| LightGBM | 0.01 | 100.00% / 7.966 / 0.00% | 100.00% / 8.000 / 0.00% |
+| CatBoost | 0.10 | 87.50% / 4.670 / 0.00% | 89.77% / 5.784 / 0.00% |
+| CatBoost | 0.05 | 88.64% / 5.182 / 0.00% | 92.05% / 6.625 / 0.00% |
+| CatBoost | 0.01 | 100.00% / 7.614 / 0.00% | 100.00% / 8.000 / 0.00% |
+
+**Arithmetic correction — CatBoost, Test_2, LAC:** at `α=0.01`, empirical coverage is **99.47%**, which is **0.47 percentage points above** nominal 99.00%. At `α=0.05`, empirical coverage is **92.25%**, which is **2.75 percentage points below** nominal 95.00%. At `α=0.10`, the reported LAC coverage/mean set size is 90.11% / 4.615; RAPS is 94.65% / 5.733.
+
+Prediction sets are generally large at the strictest alpha (often approaching all eight classes), and singleton rates are almost always zero. High empirical coverage at `α=0.01` therefore often corresponds to weakly discriminative, near-full prediction sets. Partial_2026 coverage is lower across model arms; the C08 prevalence and recall pattern above coincides with this deterioration. These are descriptive finite-sample results, not a guarantee of future coverage under temporal distribution shift.
+
+## 10. Scientific interpretation and limitations
+
+1. The raw OOF metrics are out-of-fold for each fixed model configuration. Using the same pooled OOF labels to fit temperatures and then compare calibrated OOF scores can create optimism if those calibrated scores are used for adaptive selection. No model-family winner is selected in Phase B.
+2. LightGBM's raw OOF Log Loss and Macro-F1 diverge, and its larger fitted temperature improves Validation Log Loss. This supports describing calibration weakness alongside a potentially useful ranking signal, not declaring it the best or second-best model.
+3. The Partial_2026 increase in C08 prevalence (18.2%, versus 2.0% and 4.3% in Test_1 and Test_2) coincides with weak C08 recall and reduced marginal coverage. The audit records this as a distribution-shift warning and motivation for future sequential evaluation; it does not claim that marginal class prevalence alone proves the exchangeability failure mechanism.
+4. Marginal Split CP and RAPS results do not establish class-conditional coverage. Mondrian remains unavailable where calibration support is insufficient.
+5. The v1.2 JSON contains no ECE values. No ECE conclusion is inferred from Log Loss, Brier, or other reported metrics.
+
+## 11. Formal Phase B closure
+
+**PHASE B CLOSED.**
+
+The Phase B B1–B3 technical implementation, full-pipeline validation, reconciled artifact provenance, and read-only scientific audit are accepted for this docs-only closure. This closure does **not** select a winning model or a top-two model pair. No model promotion decision is made.
+
+### Frozen references and scope
+
+- `main` remains `34b8f5646404aa64e5d97269b6447affdd872292`.
+- `v1.0-retrospective-audit` remains `3f0ae550de04fb905252e8eaac692c8290d63edb`.
+- The authorized branch is `feat/mdm-v1.1-gate-aware-primary-set-a`.
+- This closure is limited to this execution-log document. No Python code, tests, workflows, feature definitions, or other documents are modified.
+- No new training or model run, PR, merge, force-push, or history rewrite is part of this closure.
+
+### Phase C — explicitly deferred and not authorized
+
+The following work remains deferred and requires separate owner authorization:
+
+- Nested Train-only calibrated OOF protocol for leakage-resistant top-two model selection.
+- ECE instrumentation.
+- SHAP feature-importance stability, only after a separately authorized model-selection decision.
+- ACI and delayed-feedback evaluation under a controlled temporal protocol.
+- Any Mondrian method or support-policy modification.
+- Promotion of any of the 16 `DESIGN_CANDIDATE` fields or `CROSSING`.
+
+**Authorization boundary:** Phase B docs-only closure is authorized and recorded. **Phase C is NOT AUTHORIZED.**
