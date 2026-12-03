@@ -27,7 +27,7 @@ from .layer3_baseline import (
 from .layer3_calibration import TEMPERATURE_GRID, fit_temperature, temperature_scale
 from .layer3_model_upgrade import (
     _aps_order, _class_weights, _fit_tree_ensemble, _fit_weighted_logistic,
-    _nll, _predict_ensemble, _predict_linear,
+    _predict_ensemble, _predict_linear,
 )
 
 SPECIFICATION = "TP-Cause Layer 3 Model Upgrade v1.2"
@@ -614,14 +614,7 @@ def run_upgrade(input_dir: str | Path, class_map_path: str | Path | None = None)
     final_encoder, final_feature_names = _fit_encoder(train)
     x_train = [_encode(row, final_encoder, final_feature_names) for row in train]
     y_train = [int(row["y"]) for row in train]
-    final_models, final_class_weights = _fit_final_models(x_train, y_train)
-
-    def predict_rows(rows: Sequence[dict[str, Any]]) -> dict[str, dict[str, list[list[float]]]]:
-        x_rows = [_encode(row, final_encoder, final_feature_names) for row in rows]
-        return _branches_with_temperatures(
-            _predict_final_models(final_models, x_rows),
-            temperatures={model: value for model, value in []},
-        ) if False else _predict_final_models(final_models, x_rows)
+    final_models, _ = _fit_final_models(x_train, y_train)
 
     # Keep raw branch predictions separate, then apply the OOF-fitted temperatures.
     def predict_with_calibration(rows: Sequence[dict[str, Any]]) -> dict[str, dict[str, list[list[float]]]]:
