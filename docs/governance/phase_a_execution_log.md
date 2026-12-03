@@ -13,7 +13,7 @@
 - `.gitignore` contains `data/private_source/*.zip`.
 - `docs/governance/legacy_governance_exception.md` records the historical PHMSA binary provenance and frozen-reference constraints.
 - No history rewrite, force-push, merge, or update to `main` or the frozen tag was authorized.
-- **Subsequent reintroduction requiring resolution:** commit `c2a00ce6283c9efd06224fb548a152d986e96279`, titled `Add verified PHMSA source archive for MDM v1.1`, adds `data/private_source/incident_gas_transmission_gathering_jan2010_present.zip`. Accordingly, the earlier statement that the current development-branch HEAD contains no ZIP under `data/private_source/` is no longer valid at this commit. This log does not authorize or perform deletion; the current branch state must be reconciled under owner governance.
+- **Historical addition and subsequent removal:** commit `c2a00ce6283c9efd06224fb548a152d986e96279` added `data/private_source/incident_gas_transmission_gathering_jan2010_present.zip`. A comparison from that commit to `07894659e231e28d7ac272bfcc4ef221deb47402` shows that this ZIP and the other three previously inventoried ZIP entries were subsequently removed. The ZIP path is absent at the verified development-branch state represented by `07894659e231e28d7ac272bfcc4ef221deb47402`; therefore, describing `c2a00ce` as a current-HEAD reintroduction was incorrect. No history rewrite is implied, and the historical commit remains in branch ancestry.
 - A read-only `git grep` on `origin/feat/mdm-v1.1-gate-aware-primary-set-a` also found references to `tp_cause_audit_DF_batch3.zip` and `tp_cause_audit_batch1_unmatched18.zip` in:
   - `02_Batch_Inputs/PLACEHOLDER_BATCH_INPUTS.txt`;
   - `05_Scripts/other_audit_scripts/reconcile_layer1_unified_v4_3.py` and `reconcile_layer1_unified_v4_4.py`;
@@ -152,11 +152,11 @@ No PR, merge, force-push, or history rewrite is part of this action. The success
 
 ## Overall disposition
 
-`A1 PRIVATE ZIP CLEANUP: PARTIAL — ZIP REINTRODUCED AT c2a00ce; HISTORICAL SCRIPT/DOC REFERENCES REMAIN`  
+`A1 PRIVATE ZIP CLEANUP: CURRENT-HEAD BINARY REMOVAL VERIFIED; HISTORICAL SCRIPT/DOC REFERENCES REMAIN`  
 `A1 EXTERNAL SOURCE WORKFLOW: OPERATIONALLY VERIFIED BY SUCCESSFUL RERUN`  
 `A2 SHARED CALIBRATION AND CI: PASS`  
 `A3 REAL-DATA MDM/LAYER 3 RERUN: TECHNICAL EXECUTION PASS; REVIEW EVIDENCE RECORDED`  
 `A4 MODEL/FEATURE RESTRICTIONS: NO PROHIBITED NEW MODEL OR FEATURE PROMOTION IDENTIFIED`  
 `A5 FROZEN REFERENCES: NO CHANGE CLAIMED; PROTECTED SHA VALUES RECORDED`
 
-**Phase A remains open.** Technical execution is accepted, but closure is not claimed because the current branch contains a subsequently reintroduced raw PHMSA ZIP, legacy ZIP references remain outside the exception document, the workflow checkout-SHA discrepancy requires disposition, and final independent governance review is pending.
+**Phase A remains open.** Technical execution is accepted, and the raw ZIP entries added at `c2a00ce` are absent from the later verified branch state. Closure is not claimed because legacy ZIP references remain outside the exception document, the workflow checkout-SHA discrepancy requires disposition, and final independent governance review is pending.
