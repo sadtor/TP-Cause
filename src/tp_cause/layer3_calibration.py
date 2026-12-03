@@ -9,8 +9,6 @@ from __future__ import annotations
 import math
 from typing import Sequence
 
-from .layer3_baseline import CalibrationError
-
 TEMPERATURE_GRID = (
     0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45,
     0.50, 0.60, 0.70, 0.80, 0.90, 1.00, 1.10, 1.25,
@@ -33,17 +31,17 @@ def temperature_scale(probabilities: Sequence[float], temperature: float) -> lis
     return _softmax(logits)
 
 
-def fit_temperature(y: Sequence[int], probabilities: Sequence[Sequence[float]]) -> float:
+def fit_temperature(y: Sequence[int], probabilities: Sequence[Sequence[float]], *, error_type=ValueError) -> float:
     """Select T by NLL on the one locked 22-point grid; ties keep the lower T."""
     if not y or len(y) != len(probabilities):
-        raise CalibrationError("temperature calibration requires aligned, nonempty inputs")
+        raise error_type("temperature calibration requires aligned, nonempty inputs")
     if any(not row or any(not math.isfinite(float(v)) or float(v) < 0.0 for v in row)
            for row in probabilities):
-        raise CalibrationError("calibration probabilities must be finite and nonnegative")
+        raise error_type("calibration probabilities must be finite and nonnegative")
     if any(target < 0 or target >= len(probabilities[0]) for target in y):
-        raise CalibrationError("calibration target is outside the probability vector")
+        raise error_type("calibration target is outside the probability vector")
     if any(len(row) != len(probabilities[0]) for row in probabilities):
-        raise CalibrationError("calibration probability rows have inconsistent widths")
+        raise error_type("calibration probability rows have inconsistent widths")
 
     best_t = TEMPERATURE_GRID[0]
     best_loss = float("inf")
