@@ -22,11 +22,11 @@ def _softmax(logits: Sequence[float]) -> list[float]:
     return [value / total for value in exponentials]
 
 
-def temperature_scale(probabilities: Sequence[float], temperature: float) -> list[float]:
+def temperature_scale(probabilities: Sequence[float], temperature: float, *, error_type=ValueError) -> list[float]:
     if not math.isfinite(temperature) or temperature <= 0.0:
-        raise CalibrationError("temperature must be finite and strictly positive")
+        raise error_type("temperature must be finite and strictly positive")
     if not probabilities:
-        raise CalibrationError("probability vector is empty")
+        raise error_type("probability vector is empty")
     logits = [math.log(max(1e-15, value)) / temperature for value in probabilities]
     return _softmax(logits)
 
