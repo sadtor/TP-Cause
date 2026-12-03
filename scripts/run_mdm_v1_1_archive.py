@@ -13,7 +13,8 @@ import os
 from pathlib import Path
 from typing import Any
 
-from tp_cause import io_guard, layer3_baseline, layer3_diagnostics, layer3_model_upgrade, mdm_builder
+from tp_cause import (io_guard, layer3_baseline, layer3_diagnostics,
+                      layer3_model_upgrade, layer3_model_upgrade_v1_2, mdm_builder)
 from tp_cause.layer3_calibration import TEMPERATURE_GRID
 
 
@@ -102,14 +103,21 @@ def main() -> int:
     upgrade_path = results_dir / "layer3_model_upgrade_v1_1.json"
     layer3_model_upgrade.write_upgrade_result(upgrade, upgrade_path, layer2_input_dir=layer2_dir)
 
-    print("STAGE 4/4: Run MC1-MC5 Layer 3 revision diagnostics v1.1", flush=True)
+    print("STAGE 4/5: Run Layer 3 Model Upgrade v1.2 (expanding-window OOF + four model families)", flush=True)
+    upgrade_v1_2 = layer3_model_upgrade_v1_2.run_upgrade(layer2_dir)
+    upgrade_v1_2_path = results_dir / "layer3_model_upgrade_v1_2.json"
+    layer3_model_upgrade_v1_2.write_upgrade_result(
+        upgrade_v1_2, upgrade_v1_2_path, layer2_input_dir=layer2_dir
+    )
+
+    print("STAGE 5/5: Run MC1-MC5 Layer 3 revision diagnostics v1.1", flush=True)
     diagnostics = layer3_diagnostics.run_revision_diagnostics(layer2_dir)
     diagnostics_path = results_dir / "layer3_revision_diagnostics_v1_1.json"
     layer3_diagnostics.write_revision_diagnostics(
         diagnostics, diagnostics_path, layer2_input_dir=layer2_dir
     )
 
-    output_files = [baseline_path, upgrade_path, diagnostics_path]
+    output_files = [baseline_path, upgrade_path, upgrade_v1_2_path, diagnostics_path]
     summary = {
         "status": "COMPLETED",
         "source": {
@@ -150,11 +158,19 @@ def main() -> int:
                 "partition_counts": baseline["partition_counts"],
                 "evaluation_partitions": list(baseline["evaluation"]),
             },
-            "model_upgrade": {
+            "model_upgrade_v1_1": {
                 "specification": upgrade["specification"],
                 "feature_count": upgrade["feature_count"],
                 "models": list(upgrade["models"]),
                 "partition_counts": upgrade["partition_counts"],
+            },
+            "model_upgrade_v1_2": {
+                "specification": upgrade_v1_2["specification"],
+                "feature_count": upgrade_v1_2["final_feature_count"],
+                "models": list(upgrade_v1_2["models"]),
+                "oof_n": upgrade_v1_2["oof"]["observed_n"],
+                "fold_count": len(upgrade_v1_2["fold_summaries"]),
+                "partition_counts": upgrade_v1_2["partition_counts"],
             },
             "revision_diagnostics": {
                 "specification": diagnostics["specification"],
