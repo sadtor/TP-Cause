@@ -54,6 +54,7 @@ jobs:
               --user-agent "TP-Cause-locked-source-fetch/1.0" \
               "$PHMSA_LOCKED_ARCHIVE_URL" --output "$archive"; then
               downloaded=1
+              export TP_CAUSE_SOURCE_MODE="owner_pinned_external"
               echo "OWNER_PINNED_SOURCE_DOWNLOAD=SUCCESS"
             else
               rm -f "$archive"
@@ -75,6 +76,7 @@ jobs:
                 --header "Referer: https://www.phmsa.dot.gov/data-and-statistics/pipeline/distribution-transmission-gathering-lng-and-liquid-accident-and-incident-data" \
                 "$url" --output "$archive"; then
                 downloaded=1
+                export TP_CAUSE_SOURCE_MODE="official_phmsa_live_fallback"
                 break
               fi
               rm -f "$archive"
