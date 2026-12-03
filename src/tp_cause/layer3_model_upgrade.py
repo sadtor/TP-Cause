@@ -15,11 +15,12 @@ from typing import Any, Mapping, Sequence
 
 from .layer3_baseline import (
     ALPHAS, READY_FIELDS, MODEL_FEATURE_FIELDS, SEED, Layer3Error, CalibrationError,
-    _encode, _fit_encoder, _fit_logistic, _fit_prior, _fit_temperature,
+    _encode, _fit_encoder, _fit_logistic, _fit_prior,
     _metrics as _unused_metrics, _nll, _partition_for_year,
-    _prediction_set, _read_csv, _temperature_scale, _validation_split,
+    _prediction_set, _read_csv, _validation_split,
     load_dataset, _conformal_quantile,
 )
+from .layer3_calibration import fit_temperature as _fit_temperature, temperature_scale as _temperature_scale
 
 FOREST_TREES = 31
 FOREST_MAX_DEPTH = 5
