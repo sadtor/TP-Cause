@@ -20,7 +20,7 @@ from .layer3_baseline import (
     _prediction_set, _read_csv, _validation_split,
     load_dataset, _conformal_quantile,
 )
-from .layer3_calibration import fit_temperature as _shared_fit_temperature, temperature_scale as _temperature_scale
+from .layer3_calibration import fit_temperature as _shared_fit_temperature, temperature_scale as _temperature_scale_core
 
 FOREST_TREES = 31
 FOREST_MAX_DEPTH = 5
@@ -33,6 +33,10 @@ TREE_ENSEMBLE_ID = "class_balanced_bagged_cart_v1"
 
 def _fit_temperature(y: Sequence[int], probabilities: Sequence[Sequence[float]]) -> float:
     return _shared_fit_temperature(y, probabilities, error_type=CalibrationError)
+
+
+def _temperature_scale(probabilities: Sequence[float], temperature: float) -> list[float]:
+    return _temperature_scale_core(probabilities, temperature, error_type=CalibrationError)
 
 
 def _fit_weighted_logistic(x: Sequence[Sequence[float]], y: Sequence[int],
