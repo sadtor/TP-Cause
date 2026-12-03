@@ -403,7 +403,7 @@ def _fit_temperature(y: Sequence[int], probabilities: Sequence[Sequence[float]])
 
 
 def _temperature_scale(probabilities: Sequence[float], temperature: float) -> list[float]:
-    return _temperature_scale_core(probabilities, temperature)
+    return _temperature_scale_core(probabilities, temperature, error_type=CalibrationError)
 
 
 def _validation_split(rows: Sequence[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
