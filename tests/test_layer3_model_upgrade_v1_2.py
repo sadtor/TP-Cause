@@ -58,7 +58,7 @@ class Layer3UpgradeV12Tests(unittest.TestCase):
         self.assertEqual(_raps_prediction_set(p, float("inf")), list(range(8)))
 
     def test_mondrian_support_statuses_follow_locked_policy(self):
-        self.assertEqual(_mondrian_status(4, 0.10)["status"], "UNAVAILABLE")
+        self.assertEqual(_mondrian_status(4, 0.10)["status"], "UNAVAILABLE — INSUFFICIENT CALIBRATION SUPPORT")
         self.assertEqual(_mondrian_status(18, 0.05)["status"], "UNAVAILABLE")
         self.assertEqual(_mondrian_status(18, 0.10)["status"], "LOW_SUPPORT_WARNING")
         self.assertEqual(_mondrian_status(58, 0.10)["status"], "AVAILABLE")
