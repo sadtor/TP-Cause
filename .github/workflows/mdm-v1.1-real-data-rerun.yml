@@ -6,6 +6,7 @@ on:
       - feat/mdm-v1.1-gate-aware-primary-set-a
     paths:
       - "scripts/run_mdm_v1_1_archive.py"
+      - ".github/workflows/mdm-v1.1-real-data-rerun.yml"
   workflow_dispatch:
 
 permissions:
