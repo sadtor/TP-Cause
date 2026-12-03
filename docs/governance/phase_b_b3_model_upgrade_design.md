@@ -156,7 +156,11 @@ Sources: https://pypi.org/project/xgboost-cpu/3.2.0/ and https://pypi.org/projec
 
 ### CI validation and metadata-name correction
 
-The synthetic/contract CI run `47170300393` passed: **244 tests and 452 subtests passed**, followed by the Python compile check. The real-data workflow's dependency installation also completed successfully with the pinned packages, but run `47170300494` then stopped in the version-reporting step because the workflow queried the distribution name `xgboost` while the CPU-only wheel is registered as `xgboost-cpu`. No source archive was fetched and no model was fitted in that attempt. The v1.2 module's runtime manifest and workflow package-version list were corrected to query `xgboost-cpu`. Run `47170409650` was an already-triggered run from the immediately preceding workflow revision and repeated the same metadata-name failure; it is not evidence against the corrected revision.
+The synthetic/contract CI run `47170300393` passed: **244 tests and 452 subtests passed**, followed by the Python compile check. The same complete suite passed again on the current code/test revision in run `47170982353` (244 tests, 452 subtests), including the exact approved Mondrian unavailable-status label and the checkout SHA assertion.
+
+The real-data workflow's dependency installation also completed successfully with the pinned packages, but run `47170300494` stopped in the version-reporting step because the workflow queried the distribution name `xgboost` while the CPU-only wheel is registered as `xgboost-cpu`. No source archive was fetched and no model was fitted in that attempt. The v1.2 module's runtime manifest and workflow package-version list were corrected to query `xgboost-cpu`. Run `47170409650` was an already-triggered run from the immediately preceding workflow revision and repeated the same metadata-name failure.
+
+The first run after the Mondrian label change, `47170954671`, stopped at the unit-test gate because it checked out the preceding test file revision, whose assertion still expected the short label `UNAVAILABLE`. The test assertion was corrected to the full protocol label; run `47170982353` passed on the corrected revision. Real-data run `47170982333` is the current full-pipeline validation for that corrected code revision; its final status and artifact are recorded in the execution log.
 
 ## 10. Required tests and fail-closed conditions
 
