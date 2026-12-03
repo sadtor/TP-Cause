@@ -9,10 +9,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 from typing import Any
 
 from tp_cause import io_guard, layer3_baseline, layer3_diagnostics, layer3_model_upgrade, mdm_builder
+from tp_cause.layer3_calibration import TEMPERATURE_GRID
 
 
 def _write_json(path: Path, payload: dict[str, Any], *, output_root: Path, repository_root: Path) -> None:
@@ -112,6 +114,7 @@ def main() -> int:
         "status": "COMPLETED",
         "source": {
             "archive_name": profile["artifact_name"],
+            "acquisition_mode": os.environ.get("TP_CAUSE_SOURCE_MODE", "UNSPECIFIED"),
             "archive_size_bytes": profile["expected_size_bytes"],
             "archive_sha256": profile["expected_sha256"],
             "member_name": profile["member_name"],
@@ -130,6 +133,15 @@ def main() -> int:
             "ready_fields": ready_fields,
             "model_feature_fields": manifest["feature_sets"]["model_feature_fields"],
             "artifact_count": len(mdm_write_audit),
+        },
+        "calibration_contract": {
+            "module": "tp_cause.layer3_calibration",
+            "candidate_temperature_grid": list(TEMPERATURE_GRID),
+            "candidate_count": len(TEMPERATURE_GRID),
+            "objective": "minimum probability-calibration negative log-likelihood",
+            "tie_breaking": "first/lower grid value when losses differ by no more than 1e-14",
+            "temperature_transform": "softmax(log(max(1e-15, p)) / T)",
+            "boundary_hits_reported_by": "revision_diagnostics temperature bootstrap diagnostics",
         },
         "layer3": {
             "baseline": {
