@@ -363,7 +363,7 @@ def _missingness_drift(raw_missingness: Mapping[str, Any],
 def _fit_temperature_expanded(y: Sequence[int],
                               probabilities: Sequence[Sequence[float]]) -> float:
     """Compatibility name; delegates to the canonical shared calibrator."""
-    return _shared_fit_temperature(y, probabilities)
+    return _shared_fit_temperature(y, probabilities, error_type=CalibrationError)
 
 
 def _temperature_ci(y: Sequence[int], probs: Sequence[Sequence[float]], seed: int) -> dict[str, Any]:
