@@ -702,7 +702,7 @@ def run_upgrade(input_dir: str | Path, class_map_path: str | Path | None = None)
         "numpy": version("numpy"),
         "scipy": version("scipy"),
         "scikit_learn": version("scikit-learn"),
-        "xgboost": version("xgboost"),
+        "xgboost": version("xgboost-cpu"),
         "lightgbm": version("lightgbm"),
         "catboost": version("catboost"),
         "pandas": version("pandas"),
