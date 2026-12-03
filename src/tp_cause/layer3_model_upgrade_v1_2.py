@@ -705,6 +705,12 @@ def run_upgrade(input_dir: str | Path, class_map_path: str | Path | None = None)
         "xgboost": version("xgboost"),
         "lightgbm": version("lightgbm"),
         "catboost": version("catboost"),
+        "pandas": version("pandas"),
+        "matplotlib": version("matplotlib"),
+        "plotly": version("plotly"),
+        "graphviz": version("graphviz"),
+        "joblib": version("joblib"),
+        "threadpoolctl": version("threadpoolctl"),
     }
     return {
         "specification": SPECIFICATION,
