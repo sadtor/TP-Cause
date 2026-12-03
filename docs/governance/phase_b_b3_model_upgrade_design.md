@@ -140,11 +140,18 @@ No class-merging, arbitrary superclass grouping, or pooled fallback may be descr
 The new model module will use exact direct dependency pins under Python 3.11:
 
 - `scikit-learn==1.9.1`
-- `xgboost==3.4.2`
+- `xgboost-cpu==3.2.0` (imports the `xgboost` Python module; CPU-only wheel)
 - `lightgbm==4.7.0`
 - `catboost==1.2.10`
 
 The CI workflow must install these dependencies explicitly, record the resolved runtime versions (including NumPy/SciPy), run the relevant unit tests, and run CPU-only with one thread per model/library. Model artifacts must record the fixed configuration, package versions, seed, feature-list hashes, fold membership, class weights, OOF report-number membership, temperatures, conformal quantiles, and output hashes.
+
+
+### Dependency preflight correction
+
+The first B3 CI preflight (`47170062312`) stopped at dependency installation because `xgboost==3.4.2` is not published as a compatible Python 3.11 distribution; no tests, source fetch, model fit, or artifact publication ran in that attempt. The latest XGBoost PyPI release line requires Python 3.12, so the project retains the existing Python 3.11 runner and pins the published CPU-only `xgboost-cpu==3.2.0` distribution instead. PyPI metadata confirms Python >=3.10 and Linux x86-64 CPU wheels for that package. The code imports the shared `xgboost` module, while the runtime manifest records the distribution as `xgboost-cpu`.
+
+Sources: https://pypi.org/project/xgboost-cpu/3.2.0/ and https://pypi.org/project/xgboost/3.4.1/
 
 ## 10. Required tests and fail-closed conditions
 
