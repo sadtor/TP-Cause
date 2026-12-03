@@ -3,11 +3,11 @@
 **Owner authorization:** `OWNER APPROVAL — PHASE A ONLY`  
 **Branch:** `feat/mdm-v1.1-gate-aware-primary-set-a`  
 **Execution date:** 2026-12-03  
-**Current disposition:** `PHASE A TECHNICAL EXECUTION ACCEPTED; GOVERNANCE/DOCUMENTATION CLOSURE OPEN`
+**Current disposition:** `PHASE A CLOSED — TECHNICAL EXECUTION AND AUDIT EVIDENCE ACCEPTED; OWNER-APPROVED LEGACY LAYER 1 SCOPE EXCEPTION RECORDED`
 
 ## A1 — Private ZIP cleanup and residual references
 
-**Status: PARTIAL; current-HEAD cleanup is not fully satisfied.**
+**Status: PASS WITH OWNER-APPROVED SCOPE EXCEPTION — current-HEAD binary cleanup verified; frozen legacy Layer 1 ZIP references explicitly excluded from Phase A.**
 
 - The Phase A cleanup removed the four ZIP entries previously inventoried under `data/private_source/` from the development branch at the cleanup checkpoint.
 - `.gitignore` contains `data/private_source/*.zip`.
@@ -19,8 +19,9 @@
   - `05_Scripts/other_audit_scripts/reconcile_layer1_unified_v4_3.py` and `v4_4.py`, plus `05_Scripts/reconcile_layer1_unified_v4_5.py`, `v4_6.py`, and `v4_7.py`, declare ZIP-backed raw/audit inputs. The inspected v4_7 implementation calls `validate_source_exists`, opens ZIP files with `zipfile.ZipFile`, and raises `FileNotFoundError` when a required archive is absent.
   - `08_Documentation/README.md` still describes obtaining the raw PHMSA ZIP and audit ZIPs from Google Drive.
   - `08_Documentation/methodology_and_decisions/SOURCE_INVENTORY.csv` records the raw PHMSA ZIP, DF batch3 ZIP, and unmatched18 ZIP as `NOT_INCLUDED_ON_SERVER`, and two generated batch ZIPs as `REGENERATE_FROM_RAW`.
-- These are not merely historical mentions. At least the legacy scripts and placeholder instructions encode operational input dependencies. The existing `docs/governance/legacy_governance_exception.md` inventories four historical ZIP paths under `data/private_source/`, but does not enumerate all of these legacy script/documentation dependencies.
-- The script files are treated as legacy/frozen; this audit makes no changes to them. Binary absence at HEAD must not be described as complete ZIP-reference cleanup.
+- The Owner accepted the Reviewer 2 scope recommendation and formally excluded these identified historical Layer 1 script/documentation dependencies from Phase A closure. This is a scope exception, not a claim that the frozen scripts execute without their documented ZIP inputs.
+- The exception is recorded in `docs/governance/legacy_governance_exception.md` (Owner-approved 2026-12-03). No legacy script, placeholder, README, source inventory, Layer 1 code, or workflow was changed. No ZIP binary was reintroduced.
+- The successful real-data MDM v1.1 rerun remains the evidence for the active execution path. The Phase A exception scopes out the listed legacy Layer 1 audit/batch ZIP dependencies; it does not waive source identity verification for any raw PHMSA source used by an active workflow.
 
 ## A1 — External source workflow
 
@@ -57,9 +58,12 @@ The same GitHub Actions run ID was subsequently re-run (rerun attempt; not a new
 
 ### Workflow commit identity limitation
 
-The latest-attempt job log retrieved for run `47139062511` shows checkout input `refs/heads/feat/mdm-v1.1-gate-aware-primary-set-a` and a fetch/checkout of that branch ref. It does not show an explicit checkout of the event's immutable commit SHA, nor a `git rev-parse HEAD` result that independently identifies the resolved checkout commit. The log header contains `b8a594ea514ff44cadb5342986c68b1eac6e22ed`, but that value could not be resolved through the repository commit endpoint during this audit. An earlier note recorded a different triggering/checkout pair (`107098e...` / `5bb247e...`); that pair is not reproduced by the latest-attempt log retrieved here and is therefore not retained as a verified statement about this attempt.
+The retained evidence contains three SHA observations, which are kept distinct rather than presented as one reconciled pair:
+- Earlier audit notes recorded `107098ea7cbee7d85adf00d5e6a337c5a6e0131e` as a triggering SHA and `5bb247efcdb5b753eca3ce2e29c6b318988a5dd6` as a checkout SHA. The latest-attempt log retrieved in the subsequent audit did not reproduce that pair; it remains an earlier, unconfirmed observation.
+- The latest-attempt job log shows checkout input `refs/heads/feat/mdm-v1.1-gate-aware-primary-set-a` and displays `b8a594ea514ff44cadb5342986c68b1eac6e22ed` in the job header. It does not show an explicit immutable-SHA checkout or a `git rev-parse HEAD` confirmation; the header SHA was not independently resolved as the final checked-out commit.
+- Therefore, the successful run is verified as using the intended branch ref, but its exact resolved checkout SHA remains unverified. No evidence establishes that it executed the wrong branch or commit.
 
-Separately, the current `.github/workflows/layer3-prior-correction.yml` source also sets `actions/checkout` to `ref: ${{ github.ref }}`. This is branch/ref-based rather than an explicit immutable-SHA pin. The inspected workflow file should not be assumed to be the workflow definition for run `47139062511`; its job steps have a different name/structure. The evidence supports a reproducibility hardening recommendation (pin the intended SHA and log `git rev-parse HEAD`), but does not establish that the successful MDM v1.1 run executed the wrong branch or wrong commit. No workflow change is made in this documentation-only step.
+The inspected `.github/workflows/layer3-prior-correction.yml` is a separate workflow definition whose checkout uses `ref: ${{ github.ref }}`; it should not be assumed to be the workflow definition for run `47139062511`. Pinning the intended immutable SHA (such as `${{ github.sha }}`) and logging `git rev-parse HEAD` are deferred to a separately authorized later phase. No workflow change is part of Phase A closure.
 
 ### Temporary-file cleanup observability
 
@@ -151,15 +155,27 @@ The protected references remain governance-controlled:
 - `main`: `34b8f5646404aa64e5d97269b6447affdd872292`
 - `v1.0-retrospective-audit`: `3f0ae550de04fb905252e8eaac692c8290d63edb`
 
-No PR, merge, force-push, or history rewrite is part of this action. The successful run's exact resolved checkout SHA remains unverified from retained logs; branch-ref checkout is documented above.
+No PR, merge, force-push, history rewrite, or protected-ref update is part of this action. The successful run's exact resolved checkout SHA remains unverified from retained logs; branch-ref checkout is documented above.
 
 ## Overall disposition
 
-`A1 PRIVATE ZIP CLEANUP: CURRENT-HEAD BINARY REMOVAL VERIFIED; HISTORICAL SCRIPT/DOC REFERENCES REMAIN`  
+`A1 PRIVATE ZIP CLEANUP: CURRENT-HEAD BINARY REMOVAL VERIFIED; FROZEN LEGACY LAYER 1 REFERENCES ACCEPTED AS OWNER-APPROVED SCOPE EXCEPTION`  
 `A1 EXTERNAL SOURCE WORKFLOW: OPERATIONALLY VERIFIED BY SUCCESSFUL RERUN`  
 `A2 SHARED CALIBRATION AND CI: PASS`  
 `A3 REAL-DATA MDM/LAYER 3 RERUN: TECHNICAL EXECUTION PASS; REVIEW EVIDENCE RECORDED`  
 `A4 MODEL/FEATURE RESTRICTIONS: NO PROHIBITED NEW MODEL OR FEATURE PROMOTION IDENTIFIED`  
 `A5 FROZEN REFERENCES: NO CHANGE CLAIMED; PROTECTED SHA VALUES RECORDED`
 
-**Phase A remains open.** Technical execution is accepted, and the raw ZIP entries added at `c2a00ce` are absent from the later verified branch state. Closure is not claimed because executable legacy ZIP dependencies and stale input instructions remain outside the exception document, exact resolved checkout identity is not independently established by the retained job log, and final independent governance review is pending.
+**PHASE A CLOSED — 2026-12-03.** Technical execution and audit evidence are accepted. The Owner has formally accepted the frozen legacy Layer 1 ZIP dependencies as an out-of-scope exception, recorded in `docs/governance/legacy_governance_exception.md`. This closure does not assert that the historical scripts can execute without their ZIP inputs and does not change any Layer 1 file. The exact resolved checkout SHA for run `47139062511` remains unverified; this limitation is explicitly recorded and does not constitute evidence of an incorrect checkout. Workflow SHA pinning is deferred to a separately authorized later phase.
+
+### Post-closure stop conditions — later-phase authorization required
+
+The following remain **NOT AUTHORIZED** by Phase A closure and require separate explicit owner authorization in a later phase:
+- Pinning `${{ github.sha }}` in workflows or otherwise changing workflow checkout behavior;
+- New tree-model implementations: Random Forest, XGBoost, LightGBM, or CatBoost;
+- Expanding-window cross-validation;
+- Mondrian conformal prediction;
+- Promotion or release of any of the 16 `DESIGN_CANDIDATE` fields;
+- Any change to Layer 1, `main` (`34b8f5646404aa64e5d97269b6447affdd872292`), or tag `v1.0-retrospective-audit` (`3f0ae550de04fb905252e8eaac692c8290d63edb`).
+
+No merge, PR, force-push, history rewrite, or protected-ref update is authorized by this closure.
