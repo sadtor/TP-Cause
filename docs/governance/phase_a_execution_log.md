@@ -14,12 +14,13 @@
 - `docs/governance/legacy_governance_exception.md` records the historical PHMSA binary provenance and frozen-reference constraints.
 - No history rewrite, force-push, merge, or update to `main` or the frozen tag was authorized.
 - **Historical addition and subsequent removal:** commit `c2a00ce6283c9efd06224fb548a152d986e96279` added `data/private_source/incident_gas_transmission_gathering_jan2010_present.zip`. A comparison from that commit to `07894659e231e28d7ac272bfcc4ef221deb47402` shows that this ZIP and the other three previously inventoried ZIP entries were subsequently removed. The ZIP path is absent at the verified development-branch state represented by `07894659e231e28d7ac272bfcc4ef221deb47402`; therefore, describing `c2a00ce` as a current-HEAD reintroduction was incorrect. No history rewrite is implied, and the historical commit remains in branch ancestry.
-- A read-only `git grep` on `origin/feat/mdm-v1.1-gate-aware-primary-set-a` also found references to `tp_cause_audit_DF_batch3.zip` and `tp_cause_audit_batch1_unmatched18.zip` in:
-  - `02_Batch_Inputs/PLACEHOLDER_BATCH_INPUTS.txt`;
-  - `05_Scripts/other_audit_scripts/reconcile_layer1_unified_v4_3.py` and `reconcile_layer1_unified_v4_4.py`;
-  - `05_Scripts/reconcile_layer1_unified_v4_5.py`, `v4_6.py`, and `v4_7.py`;
-  - `08_Documentation/README.md` and `08_Documentation/methodology_and_decisions/SOURCE_INVENTORY.csv`.
-- These are not confined to `docs/governance/legacy_governance_exception.md`. The script references encode expected ZIP input paths, not merely a governance note. Legacy scripts are not modified by this documentation-only action.
+- A fresh read-only inspection of the current development branch confirmed the following residual references:
+  - `02_Batch_Inputs/PLACEHOLDER_BATCH_INPUTS.txt` instructs users to obtain `tp_cause_audit_DF_batch3.zip` and `tp_cause_audit_batch1_unmatched18.zip`, and to regenerate `tp_cause_audit_batch1.zip` and `tp_cause_audit_batch2_ABC_v2.zip`.
+  - `05_Scripts/other_audit_scripts/reconcile_layer1_unified_v4_3.py` and `v4_4.py`, plus `05_Scripts/reconcile_layer1_unified_v4_5.py`, `v4_6.py`, and `v4_7.py`, declare ZIP-backed raw/audit inputs. The inspected v4_7 implementation calls `validate_source_exists`, opens ZIP files with `zipfile.ZipFile`, and raises `FileNotFoundError` when a required archive is absent.
+  - `08_Documentation/README.md` still describes obtaining the raw PHMSA ZIP and audit ZIPs from Google Drive.
+  - `08_Documentation/methodology_and_decisions/SOURCE_INVENTORY.csv` records the raw PHMSA ZIP, DF batch3 ZIP, and unmatched18 ZIP as `NOT_INCLUDED_ON_SERVER`, and two generated batch ZIPs as `REGENERATE_FROM_RAW`.
+- These are not merely historical mentions. At least the legacy scripts and placeholder instructions encode operational input dependencies. The existing `docs/governance/legacy_governance_exception.md` inventories four historical ZIP paths under `data/private_source/`, but does not enumerate all of these legacy script/documentation dependencies.
+- The script files are treated as legacy/frozen; this audit makes no changes to them. Binary absence at HEAD must not be described as complete ZIP-reference cleanup.
 
 ## A1 — External source workflow
 
@@ -56,7 +57,9 @@ The same GitHub Actions run ID was subsequently re-run (rerun attempt; not a new
 
 ### Workflow commit identity limitation
 
-The run header identified triggering commit `107098ea7cbee7d85adf00d5e6a337c5a6e0131e`, while the job log's actual checkout reported `5bb247efcdb5b753eca3ce2e29c6b318988a5dd6`. The workflow checked out the branch ref rather than pinning the triggering SHA. Therefore the triggering SHA and actual executed checkout SHA are not interchangeable. This discrepancy is recorded; no workflow change is made in this documentation-only step.
+The latest-attempt job log retrieved for run `47139062511` shows checkout input `refs/heads/feat/mdm-v1.1-gate-aware-primary-set-a` and a fetch/checkout of that branch ref. It does not show an explicit checkout of the event's immutable commit SHA, nor a `git rev-parse HEAD` result that independently identifies the resolved checkout commit. The log header contains `b8a594ea514ff44cadb5342986c68b1eac6e22ed`, but that value could not be resolved through the repository commit endpoint during this audit. An earlier note recorded a different triggering/checkout pair (`107098e...` / `5bb247e...`); that pair is not reproduced by the latest-attempt log retrieved here and is therefore not retained as a verified statement about this attempt.
+
+Separately, the current `.github/workflows/layer3-prior-correction.yml` source also sets `actions/checkout` to `ref: ${{ github.ref }}`. This is branch/ref-based rather than an explicit immutable-SHA pin. The inspected workflow file should not be assumed to be the workflow definition for run `47139062511`; its job steps have a different name/structure. The evidence supports a reproducibility hardening recommendation (pin the intended SHA and log `git rev-parse HEAD`), but does not establish that the successful MDM v1.1 run executed the wrong branch or wrong commit. No workflow change is made in this documentation-only step.
 
 ### Temporary-file cleanup observability
 
@@ -148,7 +151,7 @@ The protected references remain governance-controlled:
 - `main`: `34b8f5646404aa64e5d97269b6447affdd872292`
 - `v1.0-retrospective-audit`: `3f0ae550de04fb905252e8eaac692c8290d63edb`
 
-No PR, merge, force-push, or history rewrite is part of this action. The successful run's triggering/checkout SHA discrepancy is documented above.
+No PR, merge, force-push, or history rewrite is part of this action. The successful run's exact resolved checkout SHA remains unverified from retained logs; branch-ref checkout is documented above.
 
 ## Overall disposition
 
@@ -159,4 +162,4 @@ No PR, merge, force-push, or history rewrite is part of this action. The success
 `A4 MODEL/FEATURE RESTRICTIONS: NO PROHIBITED NEW MODEL OR FEATURE PROMOTION IDENTIFIED`  
 `A5 FROZEN REFERENCES: NO CHANGE CLAIMED; PROTECTED SHA VALUES RECORDED`
 
-**Phase A remains open.** Technical execution is accepted, and the raw ZIP entries added at `c2a00ce` are absent from the later verified branch state. Closure is not claimed because legacy ZIP references remain outside the exception document, the workflow checkout-SHA discrepancy requires disposition, and final independent governance review is pending.
+**Phase A remains open.** Technical execution is accepted, and the raw ZIP entries added at `c2a00ce` are absent from the later verified branch state. Closure is not claimed because executable legacy ZIP dependencies and stale input instructions remain outside the exception document, exact resolved checkout identity is not independently established by the retained job log, and final independent governance review is pending.
