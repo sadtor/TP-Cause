@@ -1,6 +1,6 @@
 # Phase B — B3 execution log
 
-**Status:** MODEL UPGRADE IMPLEMENTED; ONE FINAL FULL-PIPELINE RERUN PENDING  
+**Status:** MODEL UPGRADE IMPLEMENTED AND FULL-PIPELINE VALIDATED  
 **Owner authorization:** Explicit Phase B authorization received 2026-12-03  
 **Branch:** `feat/mdm-v1.1-gate-aware-primary-set-a`  
 **Branch HEAD before this log entry:** `679369ac95d4ced307d1ad184b3a1cc2c4893844`  
@@ -126,7 +126,20 @@ The first successful full artifact above was produced immediately before the fin
 
 ## 7. Corrected-revision full-pipeline rerun
 
-Run `47170982333`, checked out at `4d745b1c0244c93782b654f322d115dfbc4827ae`, includes the corrected full Mondrian status label. At the time this log entry was written, the run had passed dependency installation, exact checkout verification, compilation, and the full unit-test gate; the source/real-data pipeline step was still in progress. The previous successful artifact is valid for model metrics and predictions; this corrected-revision run is required to verify the final status-label representation in the newly generated artifact.
+Run `47170982333`, checked out at `4d745b1c0244c93782b654f322d115dfbc4827ae`, completed with **SUCCESS**.
+
+- Artifact ID: `15756859336`
+- Artifact name: `tp-cause-mdm-v1_1-layer3-v1_2-real-data-rerun-47170982333`
+- Artifact size: 1,270,443 bytes
+- Downloaded ZIP SHA-256: `143f2e07087687aec035f24739ef670c5731cd1c4ff20e733c83ad818dbf3114`
+- ZIP integrity: PASS; 19 members; no raw ZIP member
+- v1.2 JSON SHA-256: `1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c`
+- The v1.2 result's internal output hash matches the independently calculated SHA-256.
+- The exact Mondrian label is now `UNAVAILABLE — INSUFFICIENT CALIBRATION SUPPORT`; the C08 alpha-0.10 record has n=4, k=5, n_min=9, and no finite threshold.
+
+The job log verifies exact checkout identity (`EXPECTED_GITHUB_SHA == ACTUAL_CHECKOUT_SHA == 4d745b1c0244c93782b654f322d115dfbc4827ae`), owner-pinned source download, both locked source hashes, strict cp1252 decoding, and `TEMP_ARCHIVE_CLEANUP=SUCCESS`.
+
+The corrected artifact and the prior successful artifact have identical 19-member sets. Fifteen members are byte-identical; the four changed members are the timestamped `mdm_io_audit.json`, its dependent `mdm_schema_manifest.json`, the v1.2 JSON (corrected status strings), and the run-specific summary. OOF probability predictions, fitted temperatures, OOF metrics, Validation metrics, and Test_1/Test_2/Partial_2026 classification metrics are unchanged. All numeric conformal thresholds and support counts are unchanged after removing the status-text field from the comparison. Thus the corrected rerun changes the required status representation, not model predictions or numerical results.
 
 ## 8. Scope protection
 
