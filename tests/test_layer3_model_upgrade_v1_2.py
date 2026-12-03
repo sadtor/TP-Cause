@@ -59,11 +59,11 @@ class Layer3UpgradeV12Tests(unittest.TestCase):
 
     def test_mondrian_support_statuses_follow_locked_policy(self):
         self.assertEqual(_mondrian_status(4, 0.10)["status"], "UNAVAILABLE — INSUFFICIENT CALIBRATION SUPPORT")
-        self.assertEqual(_mondrian_status(18, 0.05)["status"], "UNAVAILABLE")
+        self.assertEqual(_mondrian_status(18, 0.05)["status"], "UNAVAILABLE — INSUFFICIENT CALIBRATION SUPPORT")
         self.assertEqual(_mondrian_status(18, 0.10)["status"], "LOW_SUPPORT_WARNING")
         self.assertEqual(_mondrian_status(58, 0.10)["status"], "AVAILABLE")
         self.assertEqual(_mondrian_status(58, 0.05)["status"], "LOW_SUPPORT_WARNING")
-        self.assertEqual(_mondrian_status(58, 0.01)["status"], "UNAVAILABLE")
+        self.assertEqual(_mondrian_status(58, 0.01)["status"], "UNAVAILABLE — INSUFFICIENT CALIBRATION SUPPORT")
 
     def test_probability_normalization_rejects_bad_rows(self):
         normalized = _normalize_probability_row([2.0, 2.0] + [0.0] * 6)
