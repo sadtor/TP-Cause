@@ -23,7 +23,7 @@ from .layer3_baseline import (
     ALPHAS, READY_FIELDS, MODEL_FEATURE_FIELDS, SEED, _encode, _fit_encoder,
     _nll, load_dataset, CalibrationError,
 )
-from .layer3_calibration import TEMPERATURE_GRID, fit_temperature as _shared_fit_temperature, temperature_scale as _temperature_scale
+from .layer3_calibration import TEMPERATURE_GRID, fit_temperature as _shared_fit_temperature, temperature_scale as _temperature_scale_core
 from .layer3_model_upgrade import (
     _fit_logistic, _predict_linear, _fit_weighted_logistic, _fit_prior,
     _fit_tree_ensemble, _predict_ensemble, _aps_score, _aps_prediction_set,
@@ -364,6 +364,10 @@ def _fit_temperature_expanded(y: Sequence[int],
                               probabilities: Sequence[Sequence[float]]) -> float:
     """Compatibility name; delegates to the canonical shared calibrator."""
     return _shared_fit_temperature(y, probabilities, error_type=CalibrationError)
+
+
+def _temperature_scale(probabilities: Sequence[float], temperature: float) -> list[float]:
+    return _temperature_scale_core(probabilities, temperature, error_type=CalibrationError)
 
 
 def _temperature_ci(y: Sequence[int], probs: Sequence[Sequence[float]], seed: int) -> dict[str, Any]:
