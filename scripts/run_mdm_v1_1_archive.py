@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the locked PHMSA archive through the authorized MDM v1.1 and Layer 3 pipeline.
+"""Run the locked PHMSA archive through MDM v1.1 and the separately versioned Layer 3 v1.1/v1.2 pipeline.
 
 All generated artifacts are written to a fresh directory outside the repository.
 The raw archive is read-only and must match the exact locked ZIP and member digests.
