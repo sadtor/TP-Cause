@@ -1,6 +1,8 @@
 import datetime as dt
 import unittest
 
+from tp_cause.layer3_model_upgrade_v1_2 import _aps_order, _raps_prediction_set, _raps_score
+
 from c3.aci_delayed_feedback import (
     _metrics, _quantile, _rolling50, _run_one, _align_stream_probabilities,
     attach_and_audit_chronology, canonical_probability_sha256,
@@ -119,6 +121,19 @@ class C3ContractTests(unittest.TestCase):
         }
         aligned = _align_stream_probabilities(records, partition_probs, ["T1-1", "T2-1", "P-1"])
         self.assertEqual(aligned, [[1.0, 0.0], [0.0, 1.0], [0.0, 0.0, 1.0]])
+
+    def test_v12_raps_tie_order_threshold_crossing_and_epsilon(self):
+        probabilities = [0.4, 0.4, 0.2, 0.0, 0.0, 0.0, 0.0, 0.0]
+        self.assertEqual(_aps_order(probabilities), list(range(8)))
+        self.assertAlmostEqual(_raps_score(probabilities, 1, k_reg=1, lambda_reg=0.01), 0.81)
+        self.assertEqual(
+            _raps_prediction_set(probabilities, 0.4000000000000005, k_reg=1, lambda_reg=0.01),
+            [0],
+        )
+        self.assertEqual(
+            _raps_prediction_set(probabilities, 0.8, k_reg=1, lambda_reg=0.01),
+            [0, 1],
+        )
 
     def test_locked_grid_has_exactly_320_configurations(self):
         self.assertEqual(len(MODELS) * 2 * len(ALPHAS) * len(GAMMAS) *
