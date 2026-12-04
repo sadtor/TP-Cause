@@ -52,18 +52,19 @@ Test_1 (247), Test_2 (374), and Partial_2026 (88) are strictly post-hoc transfer
 - Initial C2 implementation commit: `6122377f4617390161c2e968c5b6aa85f7b222a0`
 - Workflow-shell and governance-markdown correction: `58a4292c1ae0d6481581925938ec6ec61036fdef`
 - Missing model-prediction helper import correction: `5fc67f403e818a46680cea6a243b9babfbb79ace`
-- Per-fold predictor-importance archive correction / final implementation HEAD: `942ea360c3effd8744270fbd6375569f45369296`
-- Final synthetic/contract CI run: `47305710083` — **success**; 256 tests passed, 452 subtests passed; compile check passed.
-- Final real-data B1 workflow run: `47305710334` — **success**.
-- Exact checkout SHA == `GITHUB_SHA`: **PASS** — run checkout matched `942ea360c3effd8744270fbd6375569f45369296`.
+- Per-fold predictor-importance archive correction / final C2 code commit: `942ea360c3effd8744270fbd6375569f45369296`
+- Scope-limited runner commit (removes the pre-existing MC1–MC5 post-C2 stage): `462f9d973e4782ce2015cd29d5ab139c666d49fa`
+- Synthetic/contract CI run: `47305710083` — **success**; 256 tests passed, 452 subtests passed; compile check passed.
+- Final real-data B1 workflow run: `47306519556` — **success**; its active source/test syntax and full unit suite step passed (256 tests).
+- Exact checkout SHA == `GITHUB_SHA`: **PASS** — final real-data run checkout matched `462f9d973e4782ce2015cd29d5ab139c666d49fa`.
 
 ### 4.2 Source and artifact provenance
 
 | Item | Verified value |
 |---|---|
-| Artifact ID | `15826237270` |
-| Artifact ZIP SHA-256 | `bf8270f3843647b1a3f827afe1ed2759e580392c55d93b39de7e194bbdbd780d` |
-| Artifact member count | 21 |
+| Final artifact ID | `15827310449` |
+| Final artifact ZIP SHA-256 | `8fd3f41153049338ff40f57f7f355804bc7ebe85a1d8ff0d31bccdc9124b1442` |
+| Final artifact member count | 20 |
 | C2 JSON | `layer3_results/layer3_c2_shap_stability_v1_4.json` |
 | C2 JSON size | 670,431 bytes |
 | C2 JSON SHA-256 | `d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72` |
@@ -76,6 +77,7 @@ Test_1 (247), Test_2 (374), and Partial_2026 (88) are strictly post-hoc transfer
 | Text decoding | **PASS — cp1252 / strict** |
 | Temporary archive cleanup | **TEMP_ARCHIVE_CLEANUP=SUCCESS** |
 | Raw source files in artifact | **Absent** — ZIP inventory contains no `.zip` or `.txt` members |
+| Pre-existing MC1–MC5 diagnostics output | **Not run / not included** in the final scope-limited artifact |
 
 The v1.1, v1.2, and C1 v1.3 JSON members were independently hashed from the final artifact and match their locked values byte-identically:
 
@@ -83,7 +85,7 @@ The v1.1, v1.2, and C1 v1.3 JSON members were independently hashed from the fina
 - v1.2: `1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c`
 - C1 v1.3: `6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a`
 
-The final ZIP integrity test passed. The artifact has 21 members and contains the C2 JSON, prior result JSONs, MDM outputs, baseline, diagnostics, and run summary; neither the raw source archive nor extracted PHMSA TXT is present.
+The final ZIP integrity test passed. The 20-member artifact contains the C2 JSON, prior result JSONs, MDM outputs, baseline, and run summary; neither the raw source archive nor extracted PHMSA TXT is present. The out-of-scope MC1–MC5 diagnostics stage was removed from the runner before the final run and no diagnostics JSON is present in the final artifact.
 
 ### 4.3 C2 computational result checks
 
@@ -108,7 +110,7 @@ The following attempts are retained as audit history and are not the final C2 ar
 - Run `47304566822`: owner-pinned source and dual hashes, cp1252/strict, and prior JSON preservation guards passed; C2 stopped at startup because the prediction-helper import was missing. Its artifact is incomplete and superseded.
 - Run `47304938003`: C2 computation passed, but read-only artifact inspection found that individual per-fold predictor rankings had not been serialized. Its artifact is superseded by final run `47305710334`.
 
-The B1 runner also executed its pre-existing MC1–MC5 revision-diagnostics stage unchanged after C2. No SHAP was run on those diagnostics or their model arms, and their outputs were not used for C2 attribution or model selection. This inherited stage is disclosed for Reviewer 1/Reviewer 2 scope review; no separate C2 compliance conclusion is asserted for it here.
+The earlier superseded run `47305710334` executed the pre-existing MC1–MC5 revision-diagnostics stage after C2. Although that stage was unmodified and its outputs were not used for SHAP or model selection, it was outside the narrow C2 execution boundary. The final runner was therefore changed to omit that stage, and final run `47306519556` did not execute MC1–MC5 or include its output.
 
 ## 5. Audit hold and closure
 
