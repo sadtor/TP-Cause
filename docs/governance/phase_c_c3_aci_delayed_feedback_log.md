@@ -250,3 +250,18 @@ At the successful execution commit:
 **Reviewer 2 sign-off: PENDING.**  
 **Owner acceptance: PENDING.**  
 **Formal status: C3 NOT CLOSED — AUDIT HOLD.**
+
+
+## Owner-authorized surgical remediation — three audit blockers only
+
+Owner authorization received with required base HEAD `78c53a7346f3fbad57d337fedde5a4ca23cf7596`. Scope is strictly limited to the three blockers from the independent read-only audit:
+
+1. Persist the 39 complete Rolling-50 windows wholly within Partial_2026 for both (a) the terminal 39 windows of the continuous T=709 stream (window end indices 671–709) and (b) the independent 88-row reset diagnostic, including per-window coverage/set size and summary minima/means/maxima.
+2. Add rowwise `alpha_t_mismatch_count` to all 64 gamma=0 static parity records; add explicit fail-closed `refit_parity_verified=true`; expose `provenance_probability_sha256` while retaining dtype, shape, and class-order metadata.
+3. Independently hash-check all four prior JSON members extracted from locked C2 Artifact 15827310449, fail-closed on missing/mismatched content, and record all four hashes under `c2_reference`.
+
+No changes are authorized to the model arms, model hyperparameters, temperatures, 12-predictor feature space, ACI/RAPS mathematics, 320-configuration grid, or prior result JSON files. The C2 artifact remains a read-only input. The workflow must remain C3-only, use the exact triggering `GITHUB_SHA`, verify the owner-pinned PHMSA archive/member and strict cp1252 decoding, clean up the temporary archive, and publish no raw ZIP/TXT or row-level timestamps.
+
+**Remediation status at authorization:** implementation pending; clean real-data rerun pending.  
+**Formal status: C3 NOT CLOSED — AUDIT HOLD.**  
+**Reviewer 1: PENDING. Reviewer 2: PENDING. Owner acceptance: PENDING.**

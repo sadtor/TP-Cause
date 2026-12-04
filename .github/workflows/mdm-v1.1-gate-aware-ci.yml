@@ -107,7 +107,10 @@ jobs:
               "layer2_mdm_v1_1/mdm_row_manifest.csv",
               "layer2_mdm_v1_1/mdm_missingness.csv",
               "layer2_mdm_v1_1/mdm_gate_parent_context.csv",
+              "layer3_results/layer3_model_upgrade_v1_1.json",
               "layer3_results/layer3_model_upgrade_v1_2.json",
+              "layer3_results/layer3_c1_nested_selection_v1_3.json",
+              "layer3_results/layer3_c2_shap_stability_v1_4.json",
           }
           with zipfile.ZipFile(archive) as zf:
               bad = zf.testzip()
@@ -119,10 +122,23 @@ jobs:
               forbidden = [n for n in names if n.lower().endswith((".zip", ".txt"))]
               if forbidden:
                   raise SystemExit(f"raw or text source members prohibited: {forbidden}")
+              locked_jsons = {
+                  "layer3_model_upgrade_v1_1.json": "4ac7b12f2903eeaa4d5b6b26f31637afe5bf7b9ef35457519e192f5d010a9668",
+                  "layer3_model_upgrade_v1_2.json": "1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c",
+                  "layer3_c1_nested_selection_v1_3.json": "6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a",
+                  "layer3_c2_shap_stability_v1_4.json": "d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72",
+              }
+              for filename, expected in locked_jsons.items():
+                  member = "layer3_results/" + filename
+                  observed = __import__("hashlib").sha256(zf.read(member)).hexdigest()
+                  if observed != expected:
+                      raise SystemExit(f"{filename}: locked SHA-256 mismatch: {observed}")
+                  print(f"LOCKED_PRIOR_JSON_SHA256[{filename}]={observed}")
               for name in sorted(required):
                   (root / pathlib.Path(name).name).write_bytes(zf.read(name))
           print("C2_ZIP_INTEGRITY=PASS")
-          print("C2_APPROVED_INPUTS_EXTRACTED=5")
+          print("C2_APPROVED_INPUTS_EXTRACTED=8")
+          print("C2_ALL_FOUR_PRIOR_JSON_SHA256=PASS")
           print("C2_RAW_ZIP_OR_TXT_MEMBERS=0")
           PY
           rm -f "$c2_zip"
@@ -181,6 +197,30 @@ jobs:
           assert d["formal_status"] == "C3 NOT CLOSED — AUDIT HOLD"
           assert d["aci"]["configuration_count"] == 320
           assert d["aci"]["zero_delay_bitwise_equivalence_checks"] == 40
+          assert d["refit_parity_verified"] is True
+          assert d["refit_parity"]["refit_parity_verified"] is True
+          assert "provenance_probability_sha256" in d["refit_parity"]
+          prior = d["c2_reference"]["prior_json_sha256"]
+          assert len(prior) == 4
+          assert prior["v1_1"] == "4ac7b12f2903eeaa4d5b6b26f31637afe5bf7b9ef35457519e192f5d010a9668"
+          assert prior["v1_2"] == "1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c"
+          assert prior["c1_v1_3"] == "6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a"
+          assert prior["c2_v1_4"] == "d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72"
+          static = [c["static_parity"] for c in d["aci"]["configurations"] if c["gamma"] == 0.0]
+          assert len(static) == 64
+          assert all(x["alpha_t_mismatch_count"] == 0 for x in static)
+          for c in d["aci"]["configurations"]:
+              r = c["partial_2026_continuous_stream_within_partition_rolling_50"]
+              assert r["window_count"] == 39 and len(r["windows"]) == 39
+              assert r["windows"][0]["end_index_1based"] == 671
+              assert r["windows"][-1]["end_index_1based"] == 709
+          for model in d["aci"]["partial_2026_within_partition_reset_diagnostic"].values():
+              for method in model.values():
+                  for alpha in method.values():
+                      for gamma in alpha.values():
+                          for delay in gamma.values():
+                              assert delay["rolling_50"]["window_count"] == 39
+                              assert len(delay["rolling_50"]["windows"]) == 39
           assert d["chronology"]["same_timestamp_tie_count"] == 4
           assert d["chronology"]["records_in_same_timestamp_tie_groups"] == 8
           assert d["chronology"]["same_timestamp_tie_pair_count"] == 4

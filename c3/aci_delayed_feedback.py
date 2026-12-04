@@ -22,6 +22,18 @@ MEMBER_NAME = "incident_gas_transmission_gathering_jan2010_present.txt"
 C2_ARTIFACT_SHA256 = "8fd3f41153049338ff40f57f7f355804bc7ebe85a1d8ff0d31bccdc9124b1442"
 C2_ARTIFACT_ID = 15827310449
 C2_RUN_ID = 47306519556
+PRIOR_JSON_FILENAMES = {
+    "v1_1": "layer3_model_upgrade_v1_1.json",
+    "v1_2": "layer3_model_upgrade_v1_2.json",
+    "c1_v1_3": "layer3_c1_nested_selection_v1_3.json",
+    "c2_v1_4": "layer3_c2_shap_stability_v1_4.json",
+}
+PRIOR_JSON_SHA256 = {
+    "v1_1": "4ac7b12f2903eeaa4d5b6b26f31637afe5bf7b9ef35457519e192f5d010a9668",
+    "v1_2": "1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c",
+    "c1_v1_3": "6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a",
+    "c2_v1_4": "d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72",
+}
 MODELS = ("catboost", "random_forest")
 FIXED_TEMPERATURES = {"catboost": 1.0, "random_forest": 0.9}
 ALPHAS = (0.10, 0.05)
@@ -29,6 +41,41 @@ GAMMAS = (0.0, 0.005, 0.01, 0.02, 0.05)
 CALENDAR_DELAYS = (0, 30, 90, 180)
 EVENT_DELAYS = (0, 5, 15, 30)
 CLASS_IDS = tuple(f"C{i:02d}" for i in range(1, 9))
+
+
+def verify_prior_json_hashes(observed: dict[str, str]) -> dict[str, str]:
+    if set(observed) != set(PRIOR_JSON_SHA256):
+        raise ValueError("prior JSON SHA manifest has missing or unexpected entries")
+    for label, expected in PRIOR_JSON_SHA256.items():
+        if observed[label] != expected:
+            raise ValueError(f"{label}: locked prior JSON SHA-256 mismatch")
+    return dict(observed)
+
+
+def verify_prior_json_files(reference_dir: Path) -> dict[str, str]:
+    observed = {}
+    for label, filename in PRIOR_JSON_FILENAMES.items():
+        path = reference_dir / filename
+        if not path.is_file():
+            raise FileNotFoundError(f"locked prior JSON missing: {filename}")
+        observed[label] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return verify_prior_json_hashes(observed)
+
+
+def _alpha_t_mismatch_count(alpha_path: Sequence[float], alpha: float) -> int:
+    return sum(float(value) != float(alpha) for value in alpha_path)
+
+
+def _refit_parity_gate(fold_rows, validation_test_metrics, validation_conformal, test_static_conformal) -> bool:
+    return (
+        all(bool(v.get("passed")) for v in fold_rows.values())
+        and all(bool(branch.get("passed")) for model in validation_test_metrics.values()
+                for branch in model.values())
+        and all(bool(entry.get("metric_parity")) for model in validation_conformal.values()
+                for entry in model.values())
+        and all(bool(entry.get("passed")) for model in test_static_conformal.values()
+                for partition in model.values() for entry in partition.values())
+    )
 
 
 def canonical_probability_sha256(values: Sequence[Sequence[float]]) -> str:
@@ -219,25 +266,42 @@ def _metrics(y: Sequence[int], sets: Sequence[Sequence[int]]) -> dict[str, Any]:
     }
 
 
-def _rolling50(y: Sequence[int], sets: Sequence[Sequence[int]]) -> dict[str, Any]:
-    coverages, sizes = [], []
+def _rolling50(y: Sequence[int], sets: Sequence[Sequence[int]], *,
+              include_windows: bool = False, index_offset: int = 0) -> dict[str, Any]:
+    coverages, sizes, windows = [], [], []
     for start in range(0, len(y) - 49):
         yy, ss = y[start:start + 50], sets[start:start + 50]
-        coverages.append(sum(int(t) in s for t, s in zip(yy, ss)) / 50.0)
-        sizes.append(sum(len(s) for s in ss) / 50.0)
-    return {
+        coverage = sum(int(t) in s for t, s in zip(yy, ss)) / 50.0
+        mean_size = sum(len(s) for s in ss) / 50.0
+        coverages.append(coverage)
+        sizes.append(mean_size)
+        if include_windows:
+            windows.append({
+                "window_index": len(windows) + 1,
+                "start_index_1based": index_offset + start + 1,
+                "end_index_1based": index_offset + start + 50,
+                "coverage": coverage,
+                "mean_set_size": mean_size,
+            })
+    result = {
         "window_size": 50, "full_windows_only": True, "window_count": len(coverages),
         "coverage_min": min(coverages) if coverages else None,
         "coverage_mean": sum(coverages) / len(coverages) if coverages else None,
         "coverage_max": max(coverages) if coverages else None,
+        "mean_set_size_min": min(sizes) if sizes else None,
         "mean_set_size_across_windows": sum(sizes) / len(sizes) if sizes else None,
+        "mean_set_size_max": max(sizes) if sizes else None,
     }
+    if include_windows:
+        result["windows"] = windows
+    return result
 
 
 def _run_one(probabilities: Sequence[Sequence[float]], y: Sequence[int],
              timestamps: Sequence[dt.datetime], calibration_probabilities: Sequence[Sequence[float]],
              calibration_y: Sequence[int], method: str, alpha: float, gamma: float,
-             delay_kind: str, delay: int, raps_score, raps_prediction_set) -> dict[str, Any]:
+             delay_kind: str, delay: int, raps_score, raps_prediction_set,
+             include_rolling_windows: bool = False) -> dict[str, Any]:
     if len(probabilities) != len(y) or len(y) != len(timestamps):
         raise ValueError("stream arrays are not aligned")
     if len(calibration_y) != 181 or len(calibration_probabilities) != 181:
@@ -286,7 +350,7 @@ def _run_one(probabilities: Sequence[Sequence[float]], y: Sequence[int],
         } if len(y) == len(PARTITIONS) else {},
         "alpha_trajectory": {"min": min(alpha_path), "mean": sum(alpha_path) / len(alpha_path),
                              "max": max(alpha_path), "final": alpha_path[-1]},
-        "rolling_50": _rolling50(y, sets),
+        "rolling_50": _rolling50(y, sets, include_windows=include_rolling_windows),
         "prediction_sets": sets, "errors": errors,
         "alpha_path": alpha_path, "k_path": k_path, "q_path": q_path,
         "status_path": status_path,
@@ -334,6 +398,9 @@ def run_aci_grid(ordered_records: list[dict[str, Any]], probabilities_by_model: 
                                 "partition_metrics": result["partition_metrics"],
                                 "alpha_trajectory": result["alpha_trajectory"],
                                 "rolling_50": result["rolling_50"],
+                                "partial_2026_continuous_stream_within_partition_rolling_50": _rolling50(
+                                    y[-88:], sets[-88:], include_windows=True, index_offset=len(y) - 88
+                                ),
                             }
                             if delay == 0 and gamma > 0:
                                 observed = abs(sum(errors) / len(errors) - alpha)
@@ -356,6 +423,7 @@ def run_aci_grid(ordered_records: list[dict[str, Any]], probabilities_by_model: 
                                 config["static_parity"] = {
                                     "reference": "v1.2 exact fixed-anchor marginal Split Conformal",
                                     "row_count": len(y),
+                                    "alpha_t_mismatch_count": _alpha_t_mismatch_count(alpha_path, alpha),
                                     "k_t_mismatch_count": sum(value != ref_k for value in k_path),
                                     "q_t_mismatch_count": sum(value != ref_q for value in q_path),
                                     "status_mismatch_count": sum(value != ref_status for value in status_path),
@@ -400,8 +468,12 @@ def run_aci_grid(ordered_records: list[dict[str, Any]], probabilities_by_model: 
                             local = _run_one(local_probs, local_y, local_stamps,
                                              calibration_by_model[model], calibration_y,
                                              method, alpha, gamma, delay_kind, delay,
-                                             _raps_score, _raps_prediction_set)
-                            partial_views[model][method][str(alpha)][str(gamma)][f"{delay_kind}:{delay}"] = local["metrics"]
+                                             _raps_score, _raps_prediction_set,
+                                             include_rolling_windows=True)
+                            partial_views[model][method][str(alpha)][str(gamma)][f"{delay_kind}:{delay}"] = {
+                                "metrics": local["metrics"],
+                                "rolling_50": local["rolling_50"],
+                            }
                             full_config.setdefault("partial_2026_continuous_stream", full_config["partition_metrics"]["Partial_2026"])
     return {
         "configuration_count": len(configs), "expected_configuration_count": 320,
@@ -470,6 +542,7 @@ def run_c3(mdm_dir: Path, c2_json_path: Path, archive_path: Path, output_path: P
     )
     from tp_cause.layer3_calibration import fit_temperature
 
+    prior_json_sha256 = verify_prior_json_files(c2_json_path.parent)
     c2_bytes = c2_json_path.read_bytes()
     observed_c2_sha256 = hashlib.sha256(c2_bytes).hexdigest()
     print("C2_JSON_PATH:", c2_json_path.resolve())
@@ -620,7 +693,7 @@ def run_c3(mdm_dir: Path, c2_json_path: Path, archive_path: Path, output_path: P
     grid = run_aci_grid(ordered, ordered_probabilities, calibration_probabilities,
                         calibration_y, source_metadata)
     if any(any(c.get("static_parity", {}).get(k, 0) != 0 for k in
-                   ("k_t_mismatch_count", "q_t_mismatch_count", "status_mismatch_count",
+                   ("alpha_t_mismatch_count", "k_t_mismatch_count", "q_t_mismatch_count", "status_mismatch_count",
                     "prediction_set_mismatch_count"))
            for c in grid["configurations"] if c["gamma"] == 0.0):
         raise ValueError("gamma=0 rowwise k_t/q_t/status/prediction-set static parity failed")
@@ -653,14 +726,25 @@ def run_c3(mdm_dir: Path, c2_json_path: Path, archive_path: Path, output_path: P
                         "passed": passed, "metrics": deltas}
                     if not passed:
                         raise ValueError(f"{model}/{partition}/{method}/{alpha}: v1.2 conformal metric parity failed")
+    refit_parity_verified = _refit_parity_gate(
+        fold_rows, parity, conformal_parity, conformal_evaluation_parity
+    )
+    if not refit_parity_verified:
+        raise ValueError("refit_parity_verified gate failed")
+
     result = {
         "specification": "TP-Cause Layer 3 C3 ACI Delayed Feedback v1.5",
+        "refit_parity_verified": True,
         "formal_status": "C3 NOT CLOSED — AUDIT HOLD",
         "source": source_metadata,
         "c2_reference": {
             "artifact_id": C2_ARTIFACT_ID, "workflow_run_id": C2_RUN_ID,
             "artifact_sha256": C2_ARTIFACT_SHA256,
-            "v1_2_json_sha256": EXPECTED_C2_SHA256,
+            "prior_json_sha256": prior_json_sha256,
+            "v1_1_json_sha256": PRIOR_JSON_SHA256["v1_1"],
+            "v1_2_json_sha256": PRIOR_JSON_SHA256["v1_2"],
+            "c1_v1_3_json_sha256": PRIOR_JSON_SHA256["c1_v1_3"],
+            "c2_v1_4_json_sha256": PRIOR_JSON_SHA256["c2_v1_4"],
         },
         "data": {"input_rows": 2071, "target_stream_rows": 709,
                  "partition_counts": {"Test_1": 247, "Test_2": 374, "Partial_2026": 88},
@@ -681,6 +765,8 @@ def run_c3(mdm_dir: Path, c2_json_path: Path, archive_path: Path, output_path: P
                 "Test_2": "metric parity verified",
                 "Partial_2026": "metric parity verified where v1.2 evaluation metrics exist",
             },
+            "refit_parity_verified": True,
+            "provenance_probability_sha256": hashes,
             "probability_fingerprints": hashes,
             "probability_hash_interpretation": "SHA-256 fingerprints only; not a substitute for rowwise parity",
             "tolerances": {"rel_tol": 1e-9, "abs_tol": 1e-10},
@@ -695,7 +781,7 @@ def run_c3(mdm_dir: Path, c2_json_path: Path, archive_path: Path, output_path: P
             "primary_score": "LAC; supplementary deterministic RAPS k_reg=1 lambda=0.01",
             "raps_behavior": "exact v1.2 _raps_score/_raps_prediction_set; APS tie order by ascending locked class index; include threshold-crossing class; comparison score + 1e-15 >= threshold",
             "stream": "continuous Test_1 247 -> Test_2 374 -> Partial_2026 88; no reset",
-            "static_parity_gamma_zero": "rowwise k_t, q_t, and exact prediction-set equality to fixed-anchor marginal Split Conformal",
+            "static_parity_gamma_zero": "rowwise alpha_t, k_t, q_t, status, and exact prediction-set equality to fixed-anchor marginal Split Conformal",
             "zero_delay_calendar_event_bitwise_parity": "PASS",
             "algebraic_bound": "Algebraic Cumulative Miscoverage Bound under Immediate Feedback",
             **grid,

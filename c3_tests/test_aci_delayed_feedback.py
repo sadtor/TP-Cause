@@ -7,7 +7,8 @@ from c3.aci_delayed_feedback import (
     _metrics, _quantile, _rolling50, _run_one, _align_stream_probabilities,
     attach_and_audit_chronology, canonical_probability_sha256,
     CALENDAR_DELAYS, EVENT_DELAYS, GAMMAS,
-    MODELS, ALPHAS,
+    MODELS, ALPHAS, PRIOR_JSON_SHA256, verify_prior_json_hashes,
+    _alpha_t_mismatch_count, _refit_parity_gate,
 )
 
 
@@ -77,6 +78,40 @@ class C3ContractTests(unittest.TestCase):
         self.assertEqual(result["window_count"], 2)
         self.assertTrue(result["full_windows_only"])
         self.assertEqual(result["coverage_mean"], 1.0)
+
+    def test_partial_2026_has_both_39_window_views(self):
+        y = [0] * 709
+        sets = [[0] for _ in y]
+        continuous = _rolling50(y[-88:], sets[-88:], include_windows=True, index_offset=621)
+        reset = _rolling50(y[-88:], sets[-88:], include_windows=True)
+        self.assertEqual(continuous["window_count"], 39)
+        self.assertEqual(reset["window_count"], 39)
+        self.assertEqual(len(continuous["windows"]), 39)
+        self.assertEqual(len(reset["windows"]), 39)
+        self.assertEqual(continuous["windows"][0]["end_index_1based"], 671)
+        self.assertEqual(continuous["windows"][-1]["end_index_1based"], 709)
+        self.assertEqual(reset["windows"][0]["start_index_1based"], 1)
+        self.assertEqual(reset["windows"][-1]["end_index_1based"], 88)
+
+    def test_static_alpha_path_mismatch_counter_and_refit_gate(self):
+        self.assertEqual(_alpha_t_mismatch_count([0.1] * 709, 0.1), 0)
+        self.assertEqual(_alpha_t_mismatch_count([0.1, 0.2], 0.1), 1)
+        folds = {"catboost": {"passed": True}, "random_forest": {"passed": True}}
+        metrics = {"catboost": {"Test_1": {"passed": True}}, "random_forest": {"Test_1": {"passed": True}}}
+        conf = {"catboost": {"LAC:0.1": {"metric_parity": True}}, "random_forest": {"LAC:0.1": {"metric_parity": True}}}
+        static = {"catboost": {"Test_1": {"LAC:0.1": {"passed": True}}}, "random_forest": {"Test_1": {"LAC:0.1": {"passed": True}}}}
+        self.assertTrue(_refit_parity_gate(folds, metrics, conf, static))
+        static["random_forest"]["Test_1"]["LAC:0.1"]["passed"] = False
+        self.assertFalse(_refit_parity_gate(folds, metrics, conf, static))
+
+    def test_all_four_prior_json_sha256_values_fail_closed(self):
+        self.assertEqual(verify_prior_json_hashes(dict(PRIOR_JSON_SHA256)), PRIOR_JSON_SHA256)
+        broken = dict(PRIOR_JSON_SHA256)
+        broken["c1_v1_3"] = "0" * 64
+        with self.assertRaises(ValueError):
+            verify_prior_json_hashes(broken)
+        with self.assertRaises(ValueError):
+            verify_prior_json_hashes({"v1_2": PRIOR_JSON_SHA256["v1_2"]})
 
     def test_locked_chronology_and_tie_counters(self):
         records, stamps = [], {}
