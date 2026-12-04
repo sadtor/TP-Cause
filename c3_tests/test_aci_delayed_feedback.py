@@ -58,7 +58,9 @@ class C3ContractTests(unittest.TestCase):
                      "calendar_day", 0, fake_raps_score, fake_raps_set)
         b = _run_one(stream, y, stamps, cal, cy, "LAC", 0.1, 0.05,
                      "event_lag", 0, fake_raps_score, fake_raps_set)
-        self.assertEqual(a["alpha_path"], [0.1, 0.055, 0.010000000000000002])
+        self.assertAlmostEqual(a["alpha_path"][0], 0.1)
+        self.assertAlmostEqual(a["alpha_path"][1], 0.055)
+        self.assertAlmostEqual(a["alpha_path"][2], 0.01)
         self.assertEqual(a["alpha_path"], b["alpha_path"])
         self.assertEqual(a["prediction_sets"], b["prediction_sets"])
         delayed = _run_one(stream, y, stamps, cal, cy, "LAC", 0.1, 0.05,
