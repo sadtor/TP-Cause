@@ -250,9 +250,8 @@ evaluation samples, and Train temporal folds?
 
 The source is the PHMSA Gas Transmission \& Gathering incident archive,
 covering available report-level records from 2010 through the partial
-2026 reporting period. The locked source archive has SHA-256:
-
-\texttt{\seqsplit{68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782}}
+2026 reporting period. Its exact archive identity is documented in the
+supplementary provenance manifest.
 
 The archived extract contains 2,071 non-blank, unique
 \texttt{REPORT\_NUMBER} records, with eight mapped \texttt{CAUSE} classes.
@@ -276,22 +275,11 @@ C08 & OTHER INCIDENT CAUSE \\
 \end{longtable}
 }
 
-The C1 nested-selection evidence is preserved in GitHub Actions Artifact
-\texttt{15820499875}. Its primary JSON is
-\texttt{layer3\_results/layer3\_c1\_nested\_selection\_v1\_3.json}
-(SHA-256
-\texttt{\seqsplit{6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a}}).
-The corresponding MDM sidecars used for the descriptive tables are
-\texttt{layer2\_mdm\_v1\_1/mdm\_primary\_set\_a.csv}
-(SHA-256
-\texttt{\seqsplit{f25f1779a6d5f7034bc63c389efd94b0cfafb32fd70e3e2a96bd8bb1400d70de}})
-and
-\texttt{layer2\_mdm\_v1\_1/mdm\_missingness.csv}
-(SHA-256
-\texttt{\seqsplit{c713766a823e7772ede991ae0f425a5d6b2e2e880a0d94a7f8d6390997a5f362}}).
-The class counts, partition membership, and missingness summaries in
-Tables~1 and~2 are regenerated from these C1 files; no values are
-carried forward from the earlier diagnostics artifact.
+The C1 nested-selection evidence and the MDM sidecars used for the
+descriptive tables are identified in the supplementary provenance
+manifest. The class counts, partition membership, and missingness
+summaries in Tables~1 and~2 are regenerated from these C1 files; no
+values are carried forward from the earlier diagnostics artifact.
 
 The mapping is one-to-one and preserves the exact raw strings and fixed
 class order. \texttt{CAUSE} is the target. The five temporal partitions
@@ -367,9 +355,8 @@ only, using median imputation and scaling. Categorical values are
 one-hot encoded using the Train-fitted representation; blank or unseen
 categorical values map to an all-zero encoded vector. The C1 matrix
 contains no \texttt{*\_IS\_BLANK} indicators and no separate
-\texttt{\_\_UNSEEN\_OR\_BLANK\_\_} column. The encoded feature-name
-sequence is identified by SHA-256
-\texttt{\seqsplit{6cd42d34e1e6febd90f2399e386949db666cb06e446e84c8af7b88323e905188}}.
+\texttt{\_\_UNSEEN\_OR\_BLANK\_\_} column. The encoded feature-name sequence and its digest are documented in the
+supplementary provenance manifest.
 
 The missingness audit distinguishes raw blank cells from their MDM
 missingness states. Across the 12 model predictors, 8,654 of 24,852
@@ -465,14 +452,11 @@ This is not a claim that they lead on every secondary metric; the
 secondary metrics remain descriptive and may rank another candidate
 more highly.
 
-The nested-selection record is GitHub Actions Artifact
-\texttt{15820499875}, file
-\texttt{layer3\_results/layer3\_c1\_nested\_selection\_v1\_3.json}
-(SHA-256
-\texttt{\seqsplit{6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a}}).
-The artifact records the candidate set, outer and inner fold sizes,
-ranking rule, and model-specific metrics. Test partitions are evaluation
-sets only and do not enter any selection step.
+The nested-selection record, primary result file, and integrity digest
+are identified in the supplementary provenance manifest. The artifact
+records the candidate set, outer and inner fold sizes, ranking rule, and
+model-specific metrics. Test partitions are evaluation sets only and do
+not enter any selection step.
 
 \subsection*{3.2 Train-only temperature scaling and calibration error}\label{train-only-temperature-scaling}
 
@@ -642,14 +626,11 @@ between calibration and future examples; temporal separation and
 distribution shift mean that nominal coverage is not claimed as a
 guarantee for the later partitions.
 
-The C3 implementation and result are recorded in commit
-\texttt{337a9a1d3e348bed8ce16f075d4fcc38026f4912} and GitHub Actions
-Artifact \texttt{15837551928}; the result JSON
-\texttt{layer3\_c3\_aci\_delayed\_feedback\_v1\_5.json} has SHA-256
-\texttt{\seqsplit{588beb3f83699dbbb07e5f7542168df5e5df8c67582fe9e95e4112116b914d93}}.
-Its execution-time JSON status is \texttt{C3 NOT CLOSED --- AUDIT HOLD};
-a later governance-log closure is a separate governance event and is
-not inferred from this result snapshot.
+The C3 implementation, result-file identity, and integrity digest are
+documented in the supplementary provenance manifest. Its execution-time
+JSON status is \texttt{C3 NOT CLOSED --- AUDIT HOLD}; a later
+governance-log closure is a separate governance event and is not inferred
+from this result snapshot.
 
 \subsection*{3.4 TreeSHAP explanation protocol}\label{treeshap-protocol}
 
@@ -696,11 +677,8 @@ describe model attribution under the stated explainer and output-space
 choices; they do not establish causal effects, physical mechanisms, or
 the direction of real-world risk.
 
-The SHAP protocol and checks are recorded in GitHub Actions Artifact
-\texttt{15827310449}, file
-\texttt{layer3\_results/layer3\_c2\_shap\_stability\_v1\_4.json}
-(SHA-256
-\texttt{\seqsplit{d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72}}).
+The SHAP protocol, result-file identity, and integrity digest are
+documented in the supplementary provenance manifest.
 
 
 \section*{4. Empirical Results}\label{empirical-results}
@@ -1038,119 +1016,27 @@ in the public, commercial, or not-for-profit sectors.
 \section*{7. Reproducibility and Governance
 Statement}\label{reproducibility-and-governance-statement}
 
-\subsection*{7.1 Three distinct provenance layers}
+The computational provenance for this retrospective study is maintained
+in a supplementary provenance manifest supplied with the reproducibility
+materials. The manifest records the locked source snapshot, MDM sidecars,
+feature-name sequence, Phase C execution artifacts, workflow and
+governance references, and publication-figure file digests. It keeps
+artifact ZIP digests separate from the digests of primary JSON members;
+these identify different files and are not interchangeable.
 
-The project provenance is reported in three separate layers to avoid
-conflating a historical audit baseline, the current Phase C repository
-state, and the manuscript's branch-local build.
+The C3 execution snapshot retains the status
+\texttt{C3 NOT CLOSED --- AUDIT HOLD}. A later governance record
+documents formal C3 closure and completion of Phase C. These entries
+describe distinct execution-time and subsequent governance events and
+are not contradictory.
 
-\textbf{Historical v1.0 audit baseline.} The lightweight tag
-\texttt{v1.0-retrospective-audit} points to commit
-\texttt{3f0ae550de04fb905252e8eaac692c8290d63edb}. This is the
-historical frozen audit snapshot; it is not the current Phase C
-repository head.
-
-\textbf{Current Phase C repository state.} At this revision, frozen
-\texttt{main} is at commit
-\texttt{6e0b3469d28918664931f6bbb26d42f3f4cff408}. Annotated tag
-\texttt{v1.5-phase-c-closed} resolves to that same commit and records
-\texttt{PHASE C COMPLETE (C1, C2, C3 ALL CLOSED)}. The three
-owner-accepted governance logs on \texttt{main} are:
-\begin{itemize}
-\item \texttt{docs/governance/phase\_c\_c1\_selection\_log.md}
-(blob \texttt{e6b14fb096b54f6d28184540171c0420ff765b3c});
-\item \texttt{docs/governance/phase\_c\_c2\_shap\_stability\_log.md}
-(blob \texttt{9458c6e444a10df83e3aeba4e3ffc0ab60e37cd1}); and
-\item \texttt{docs/governance/phase\_c\_c3\_aci\_delayed\_feedback\_log.md}
-(blob \texttt{c1982de4b1657a123207350ff70830afe7861eb8}).
-\end{itemize}
-The C3 log is the authoritative governance record for formal C3
-closure and completion of Phase C. It is deliberately distinguished
-from the execution-time status stored inside the C3 result JSON,
-\texttt{C3 NOT CLOSED --- AUDIT HOLD}. The JSON preserves the state
-at execution; the later governance log records the subsequent
-independent audit, Reviewer 2 approval, Owner acceptance, and formal
-closure. These records describe different events and are not
-contradictory.
-
-\subsection*{7.2 Computational artifact registry}
-
-The three Phase C artifacts are identified separately by their ZIP
-digest and their primary JSON digest. The two hashes are not
-interchangeable.
-
-{\scriptsize
-\begin{longtable}{@{}p{0.07\linewidth}p{0.12\linewidth}p{0.38\linewidth}p{0.38\linewidth}@{}}
-\toprule
-Package & Artifact ID & Artifact ZIP SHA-256 & Primary JSON SHA-256 \\
-\midrule
-C1 & 15820499875 &
-\texttt{\seqsplit{ffe88e999dce136774da5618c93b79555fcada8ad0a696a9833c678f77341ddc}} &
-\texttt{\seqsplit{6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a}} \\
-C2 & 15827310449 &
-\texttt{\seqsplit{8fd3f41153049338ff40f57f7f355804bc7ebe85a1d8ff0d31bccdc9124b1442}} &
-\texttt{\seqsplit{d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72}} \\
-C3 & 15837551928 &
-\texttt{\seqsplit{775ec20075b8ff79e27678ab70a3bd7b86409effc03ba18bcfd573b9c3e12976}} &
-\texttt{\seqsplit{588beb3f83699dbbb07e5f7542168df5e5df8c67582fe9e95e4112116b914d93}} \\
-\bottomrule
-\end{longtable}
-}
-
-The C1 primary JSON is
-\texttt{layer3\_results/layer3\_c1\_nested\_selection\_v1\_3.json};
-the C2 primary JSON is
-\texttt{layer3\_results/layer3\_c2\_shap\_stability\_v1\_4.json};
-and the C3 primary JSON is
-\texttt{layer3\_c3\_aci\_delayed\_feedback\_v1\_5.json}. The C1,
-C2, and C3 artifact identities and their ZIP/JSON digests are recorded
-in the corresponding governance logs listed above. The raw PHMSA
-source archive SHA-256 is
-\texttt{\seqsplit{68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782}};
-the source identity is governed separately and is not represented as
-a field stored inside each Phase C result JSON.
-
-\subsection*{7.3 Publication-figure provenance}
-
-The five vector PDF figures included in this manuscript branch are
-identified by their file SHA-256 values:
-
-{\scriptsize
-\begin{longtable}{@{}p{0.58\linewidth}p{0.36\linewidth}@{}}
-\toprule
-PDF figure & SHA-256 \\
-\midrule
-\texttt{fig1\_temporal\_drift.pdf} &
-\texttt{\seqsplit{e6532fab93e2494f902b05916c14a6a7b16592a87bf9df68e4717c8d45994430}} \\
-\texttt{fig2\_model\_selection\_temporal\_evaluation.pdf} &
-\texttt{\seqsplit{62dcd2257527649a7e521092c06f9f89e8383287bf6eab98c57d7a203c28a5be}} \\
-\texttt{fig3\_nested\_oof\_reliability.pdf} &
-\texttt{\seqsplit{db42011ebb062f6b1ea5190a15fde4dfd6e8e83b786306d52bdcca95b6e0d3e0}} \\
-\texttt{fig4\_aci\_delayed\_feedback.pdf} &
-\texttt{\seqsplit{3943e3385fc94b6826dfee4ed9b3533e37b094c2ee33d6c19e5db937213474b9}} \\
-\texttt{fig5\_shap\_rank\_stability.pdf} &
-\texttt{\seqsplit{5f00c795f5c0e872ea1865af43bf02951a618afaa4e2a303ccc4880ea5f4c583}} \\
-\bottomrule
-\end{longtable}
-}
-The figure files are stored under
-\texttt{docs/manuscript/figures/}. Their hashes identify the PDF
-contents, not Git blob identifiers.
-
-\subsection*{7.4 Manuscript branch and scope boundary}
-
-The manuscript is maintained separately on
-\texttt{docs/manuscript-ress-v1}. The branch-local manuscript edits do
-not modify \texttt{main}, either frozen tag, the historical
-\texttt{rev3\_source\_candidate}, Phase C computational artifacts, or
-any GitHub Actions workflow. The manuscript branch is not merged into
-\texttt{main} by this revision.
-
-The separate Zenodo \texttt{v1.0.0} release and its version-specific
-DOI \href{https://doi.org/10.5281/zenodo.24693160}{10.5281/zenodo.24693160}
-remain a citable archival software release; it is not a replacement
-for the current repository provenance described above. The Concept DOI
-is \href{https://doi.org/10.5281/zenodo.24693159}{10.5281/zenodo.24693159}.
+Manuscript revisions are maintained separately from the frozen
+computational baseline. The manuscript branch does not modify the
+baseline branch, frozen tags, Phase C execution artifacts, or
+computational workflows. Governance acceptance and closure document
+project authorization and provenance; they do not constitute independent
+scientific review, peer-review acceptance, or evidence of operational
+predictive validity.
 
 \noindent\textbf{Scope and governance boundary.} This manuscript
 reports retrospective evidence only. None of the 13 READY fields is
@@ -1479,105 +1365,21 @@ and takes full responsibility for the content of the published article.
 \section*{Data and Code
 Availability}\label{data-and-code-availability}
 
-The underlying PHMSA Gas Transmission \& Gathering (GTGG) incident data
-are publicly accessible from the
+The underlying PHMSA Gas Transmission \& Gathering (GTGG) incident
+data are publicly accessible from the
 \href{https://www.phmsa.dot.gov/data-and-statistics/pipeline/distribution-transmission-gathering-lng-and-liquid-accident-and-incident-data}{PHMSA
-Pipeline Incident Data portal}; raw PHMSA data are not redistributed in
-the TP-Cause repository. The exact locked source archive SHA-256 is
-\texttt{\seqsplit{68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782}}.
-Researchers can obtain the public source archive from PHMSA, verify its
-digest, and use the repository's locked MDM/feature-governance
-specifications and version-controlled deterministic analysis pipeline to
-reconstruct the reported feature view and analyses, subject to the
-source snapshot and reconstruction requirements documented in the
-project records.
+Pipeline Incident Data portal}; raw PHMSA data are not redistributed.
+The exact source snapshot and its integrity digest are documented in
+the supplementary provenance manifest.
 
-The current scientific and computational project baseline is the
-frozen \texttt{main} commit
-\texttt{6e0b3469d28918664931f6bbb26d42f3f4cff408}, identified by tag
-\texttt{v1.5-phase-c-closed}. This baseline includes the audited Phase C
-integration (C1, C2, and C3). The historical retrospective-audit
-reference remains separately identifiable as tag
-\texttt{v1.0-retrospective-audit}, pointing to commit
-\texttt{3f0ae550de04fb905252e8eaac692c8290d63edb}. The Zenodo
-\texttt{v1.0.0} release (MIT License) is a historical archival snapshot,
-available at the version-specific DOI
-\href{https://doi.org/10.5281/zenodo.24693160}{10.5281/zenodo.24693160};
-the Concept DOI is
-\href{https://doi.org/10.5281/zenodo.24693159}{10.5281/zenodo.24693159}
-\citep{tp_cause_zenodo_2026}. It is not the current v1.5 repository
-baseline. The manuscript is maintained separately on
-\texttt{docs/manuscript-ress-v1}; manuscript revisions do not modify
-the frozen \texttt{main} branch or either retrospective-audit tag.
-
-The code, specifications, governance records, and reproducibility
+The code, feature specifications, governance records, and reproducibility
 workflows are available in the
 \href{https://github.com/sadtor/TP-Cause}{TP-Cause GitHub repository}.
-The Phase C execution artifacts are preserved in GitHub Actions and
-identified by their corresponding governance records. The registry
-below distinguishes each artifact ZIP digest from the SHA-256 digest
-of its primary JSON member.
-
-\begin{itemize}
-\item \textbf{C1 — nested probabilistic model selection.}
-The closure record is
-\href{https://github.com/sadtor/TP-Cause/blob/main/docs/governance/phase_c_c1_selection_log.md}{\path{docs/governance/phase_c_c1_selection_log.md}}
-(Git blob
-\texttt{e6b14fb096b54f6d28184540171c0420ff765b3c}).
-The successful workflow is
-\href{https://github.com/sadtor/TP-Cause/actions/runs/47296079069}{Run 47296079069};
-its artifact is
-\href{https://github.com/sadtor/TP-Cause/actions/runs/47296079069/artifacts/15820499875}{15820499875}.
-Artifact ZIP SHA-256:
-\texttt{\seqsplit{ffe88e999dce136774da5618c93b79555fcada8ad0a696a9833c678f77341ddc}};
-primary JSON SHA-256:
-\texttt{\seqsplit{6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a}}.
-
-\item \textbf{C2 — TreeSHAP rank stability.}
-The closure record is
-\href{https://github.com/sadtor/TP-Cause/blob/main/docs/governance/phase_c_c2_shap_stability_log.md}{\path{docs/governance/phase_c_c2_shap_stability_log.md}}
-(Git blob
-\texttt{9458c6e444a10df83e3aeba4e3ffc0ab60e37cd1}).
-The successful workflow is
-\href{https://github.com/sadtor/TP-Cause/actions/runs/47306519556}{Run 47306519556};
-its artifact is
-\href{https://github.com/sadtor/TP-Cause/actions/runs/47306519556/artifacts/15827310449}{15827310449}.
-Artifact ZIP SHA-256:
-\texttt{\seqsplit{8fd3f41153049338ff40f57f7f355804bc7ebe85a1d8ff0d31bccdc9124b1442}};
-primary JSON SHA-256:
-\texttt{\seqsplit{d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72}}.
-
-\item \textbf{C3 — ACI and delayed-feedback evaluation.}
-The final governance closure record is
-\href{https://github.com/sadtor/TP-Cause/blob/main/docs/governance/phase_c_c3_aci_delayed_feedback_log.md}{\path{docs/governance/phase_c_c3_aci_delayed_feedback_log.md}}
-(Git blob
-\texttt{c1982de4b1657a123207350ff70830afe7861eb8}).
-The successful workflow is
-\href{https://github.com/sadtor/TP-Cause/actions/runs/47327137360}{Run 47327137360};
-its artifact is
-\href{https://github.com/sadtor/TP-Cause/actions/runs/47327137360/artifacts/15837551928}{15837551928}.
-Artifact ZIP SHA-256:
-\texttt{\seqsplit{775ec20075b8ff79e27678ab70a3bd7b86409effc03ba18bcfd573b9c3e12976}};
-primary JSON SHA-256:
-\texttt{\seqsplit{588beb3f83699dbbb07e5f7542168df5e5df8c67582fe9e95e4112116b914d93}}.
-The C3 execution JSON's run-state is distinct from the subsequent
-documentation-only governance closure: the JSON retains
-\texttt{C3 NOT CLOSED -- AUDIT HOLD}, whereas the final governance
-record formally records \texttt{PHASE C3 CLOSED} and
-\texttt{PHASE C COMPLETE}.
-\end{itemize}
-
-The five publication figures are included as PDF files with the
-manuscript source; their individual SHA-256 digests are recorded in
-the Artifact Registry in Section~7. The workflow artifact digests
-above identify the compressed execution packages, while the primary
-JSON digests identify the corresponding uncompressed result files.
-These two digest types are intentionally reported separately. The
-workflow artifacts do not redistribute the raw PHMSA source archive.
-Owner acceptance and governance closure document computational
-provenance and project authorization; they do not constitute
-independent scientific review, peer-review acceptance, or evidence
-of operational predictive validity.
+The current computational baseline and the historical archival release
+are distinguished in the provenance manifest; the historical Zenodo
+v1.0.0 release is not the current Phase C baseline. The manifest also
+records the Phase C workflow artifacts and their separate ZIP and
+primary-JSON digests.
 
 \appendix
 
