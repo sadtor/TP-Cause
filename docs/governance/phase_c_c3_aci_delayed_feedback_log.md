@@ -128,3 +128,125 @@ These definitions avoid conflating tied groups, tied records, and tied pairs. Th
 ### Stage 3 authorization
 
 Stage 3 is cleared to proceed under the existing owner authorization. The chronology tie counts above are mandatory output metadata. The final C3 status remains **C3 NOT CLOSED — AUDIT HOLD** pending independent read-only audit and required sign-offs.
+
+
+## Stage 3 implementation and successful real-data execution
+
+### Implementation boundary
+
+Stage 3 code and tests were added only on `feat/mdm-v1.1-gate-aware-primary-set-a`. The C3 runner is `c3/aci_delayed_feedback.py`; synthetic/contract tests are in `c3_tests/test_aci_delayed_feedback.py`. The registered `.github/workflows/mdm-v1.1-gate-aware-ci.yml` now runs the C3 synthetic contracts and then the C3-only real-data step after the repository test and compile checks. The C3 real-data step downloads the immutable C2 artifact and the owner-pinned PHMSA source; it does not rerun MDM construction or the v1.2 pipeline.
+
+The runner fits only the authorized CatBoost and Random Forest arms. It does not fit other model arms, perform tuning, invoke MC1–MC5, or alter any Layer 2 output. The timestamp join is in-memory by exact `REPORT_NUMBER`; `LOCAL_DATETIME` is not written into MDM files, encoders, predictors, model inputs, or output row records. Timestamp values are not persisted in the C3 JSON.
+
+### Final successful GitHub Actions run
+
+- Workflow run: [47323344654](https://github.com/sadtor/TP-Cause/actions/runs/47323344654)
+- Run conclusion: **success**
+- Executed commit: `f466c7162b583f4b236717f7c8d3e938080a0593`
+- Branch: `feat/mdm-v1.1-gate-aware-primary-set-a`
+- Synthetic/contract tests: **8 tests passed**, including direct checks of v1.2 RAPS tie order, threshold-crossing class inclusion, and the `1e-15` comparison tolerance.
+- Complete repository test suite: **PASS**
+- Python compile check: **PASS**
+- C2 artifact ZIP SHA-256: `8fd3f41153049338ff40f57f7f355804bc7ebe85a1d8ff0d31bccdc9124b1442`
+- C2 v1.2 JSON SHA-256: `1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c`
+- Source mode: `owner_pinned_external`
+- PHMSA archive SHA-256: `68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782`
+- PHMSA member SHA-256: `3dccc17a9c750afc7031e5333437eff325426c35d2d2fe90d3ba9b7f5fc2dc05`
+- Strict cp1252 decode: **PASS**
+- Temporary raw archive cleanup: **SUCCESS**
+- MC1–MC5: **NOT RUN**
+
+### C3 output artifact
+
+- Artifact: [15836625538](https://github.com/sadtor/TP-Cause/actions/runs/47323344654/artifacts/15836625538)
+- Artifact name: `tp-cause-c3-aci-delayed-feedback-v1_5-47323344654`
+- ZIP size: 45,569 bytes
+- ZIP SHA-256 / GitHub artifact digest: `42cad9461d19c66cca6d1e0d1f1fdd9ffb02f12ee516c60ecab582d641f3c052`
+- C3 JSON: `layer3_c3_aci_delayed_feedback_v1_5.json`
+- C3 JSON size: 880,475 bytes
+- C3 JSON SHA-256: `fb443578e332f9b52d3a079ce295e943869076125525f5c3b54404c6bb30246a`
+- ZIP integrity: **PASS**
+- ZIP members: C3 JSON and `run_manifest.json` only
+- Raw ZIP/TXT members: **0**
+- Persisted row-level timestamp values: **0**; `timestamp_values_persisted=false`
+
+### Independent read-only artifact checks
+
+The downloaded Artifact ZIP was independently opened and checked in the audit environment. The GitHub artifact digest matched the locally computed ZIP SHA-256. The JSON parsed successfully, and the following checks passed:
+
+| Check | Result |
+|---|---:|
+| Unique ACI configurations | 320 / 320 |
+| Models | CatBoost and Random Forest only |
+| LAC and RAPS score arms | 2 |
+| Zero-delay calendar/event-lag bitwise checks | 40 / 40 |
+| Gamma=0 static parity configurations | 64; all k, q, status and prediction-set mismatch counts = 0 |
+| Immediate-feedback algebraic-bound configurations | 64 / 64 passed |
+| Rolling-50 full windows | 660 per configuration |
+| Partial-2026 within-partition reset diagnostics | 320 / 320 |
+| Cumulative and partition sample counts | 709 per configuration |
+| Validation probability / Test_1 / Test_2 / Partial_2026 raw and temperature-scaled metric parity | All passed |
+| Validation-Conformal 181 metric parity | All passed |
+| Test_1 / Test_2 / Partial_2026 static conformal metric parity | All passed |
+| Timestamp values in output JSON | 0 |
+
+All classification metric comparisons used `rel_tol=1e-9` and `abs_tol=1e-10`. Macro-F1 and Balanced Accuracy were also checked for exact equality before and after temperature scaling.
+
+#### Train OOF rowwise refit parity
+
+The 513-row OOF arrays were compared rowwise in canonical float64 little-endian class order C01–C08. The observed nonzero element differences are at floating-point roundoff scale; these are not claimed as bitwise identity.
+
+| Model | Max absolute delta | Nonzero element mismatch count | Tolerance result |
+|---|---:|---:|---|
+| CatBoost | `2.220446049250313e-16` | 968 | PASS |
+| Random Forest | `2.220446049250313e-16` | 1,376 | PASS |
+
+Both reference and refit probability SHA-256 fingerprints are recorded in the C3 JSON. Consistent with the addendum, these fingerprints are provenance identifiers and are not represented as a substitute for rowwise parity.
+
+#### Chronology and timestamp handling
+
+The real-data run independently reproduced the locked chronology contract:
+
+- Test_1: 246 descending, 0 equal, 0 ascending adjacent comparisons.
+- Test_2: 369 descending, 4 equal, 0 ascending adjacent comparisons.
+- Partial_2026: 87 descending, 0 equal, 0 ascending adjacent comparisons.
+- Same-timestamp counters: `same_timestamp_tie_count=4`, `records_in_same_timestamp_tie_groups=8`, `same_timestamp_tie_pair_count=4`.
+- Exact join: 709 target records; unmatched=0; duplicate join keys=0; null/unparseable timestamps=0.
+- Sorted stream monotonicity: **PASS**.
+- Interpartition chronology: **PASS**.
+- Sort key: canonical timestamp, ascending canonical `REPORT_NUMBER`, original MDM row index.
+- Source timestamps are tz-naive and remain on a linear naive timeline without artificial DST conversion. The output records the UTC normalization rule for any timezone-aware source values.
+
+The C3 JSON contains tie-group REPORT_NUMBER pairs and a sorted-stream REPORT_NUMBER sequence fingerprint, but no row-level timestamp values.
+
+### Failed attempts and remediation record
+
+The following failed runs were diagnostic attempts only; none is treated as a successful C3 result or as evidence for closure:
+
+- `47321995611`: C3 runner could not import `tp_cause`; the real-data step lacked `PYTHONPATH=src:.`. The workflow environment was corrected.
+- `47322158981` and subsequent pre-correction attempts: the expected v1.2 JSON hash had a one-character transcription error. The verified artifact JSON hash is `1dcefc1e...`; the code pin was corrected.
+- `47322814984` and `47322887587`: static conformal metric parity exposed a partition-concatenation versus MDM-row-order probability alignment error. The runner now aligns probabilities by exact `REPORT_NUMBER`; a synthetic regression test covers interleaved partition order.
+- `47323086395`: a synthetic fixture with three rows exposed a helper that hard-coded the real-data count of 709. The helper now validates against the supplied ordered-key count; the real-data caller still requires exactly 709.
+- The initial standalone workflow-file attempt produced no executable jobs on this branch and was removed. The C3 steps were moved into the already registered gate-aware CI workflow, which is the workflow that produced the successful run above.
+
+### Branch and frozen-reference verification
+
+At the successful execution commit:
+
+- C3 branch HEAD: `f466c7162b583f4b236717f7c8d3e938080a0593`
+- Required C2 base: `f752009be797fc0fafbe7d9dd20d8497a7ad7404`
+- Branch comparison: 25 commits ahead, 0 behind the required base.
+- Net changed paths relative to the required base: the gate-aware CI workflow, the C3 runner, the C3 contract tests, and this governance log only.
+- `main` ref remains `34b8f5646404aa64e5d97269b6447affdd872292`.
+- `v1.0-retrospective-audit` remains `3f0ae550de04fb905252e8eaac692c8290d63edb`.
+- No merge, force-push, or modification of the frozen refs occurred.
+- The prior Layer 3 result JSON files were not modified; the C2 artifact was consumed read-only and its complete ZIP SHA-256 was verified.
+
+## Stage 3 execution status
+
+**Stage 3 implementation and successful real-data computation: COMPLETE.**  
+**Independent artifact integrity and contract checks: PASS.**  
+**Reviewer 1 sign-off: PENDING.**  
+**Reviewer 2 sign-off: PENDING.**  
+**Owner acceptance: PENDING.**  
+**Formal status: C3 NOT CLOSED — AUDIT HOLD.**
