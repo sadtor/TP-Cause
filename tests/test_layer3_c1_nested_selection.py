@@ -10,8 +10,9 @@ class Layer3C1NestedSelectionTests(unittest.TestCase):
     def test_outer_year_labels_do_not_change_inner_temperature(self):
         membership = []
         probabilities = []
-        for year in (2014, 2015):
-            for target in range(8):
+        for year, count in ((2014, 142), (2015, 149)):
+            for i in range(count):
+                target = i % 8
                 membership.append({"IYEAR": year, "CAUSE_INDEX": target})
                 row = [0.01] * 8
                 row[target] = 0.93
@@ -25,7 +26,7 @@ class Layer3C1NestedSelectionTests(unittest.TestCase):
         self.assertEqual(inner_a, inner_b)
         self.assertEqual(outer_a, outer_b)
         self.assertEqual(first["temperature"], second["temperature"])
-        self.assertEqual(first["n"], 8)
+        self.assertEqual(first["n"], 142)
         self.assertFalse(first["upper_grid_boundary_hit"] and first["lower_grid_boundary_hit"])
 
     def test_nested_temperature_uses_only_strictly_earlier_inner_years(self):
@@ -102,12 +103,12 @@ class Layer3C1NestedSelectionTests(unittest.TestCase):
         result = _ece(y, probabilities)
         self.assertEqual(result["bin_count"], 10)
         self.assertEqual(result["n"], 10)
-        self.assertEqual(result["bins"][7]["count"], 5)
         self.assertEqual(result["bins"][8]["count"], 5)
-        self.assertAlmostEqual(result["bins"][7]["accuracy"], 0.8)
-        self.assertAlmostEqual(result["bins"][7]["mean_confidence"], 0.85)
-        self.assertAlmostEqual(result["bins"][8]["accuracy"], 1.0)
-        self.assertAlmostEqual(result["bins"][8]["mean_confidence"], 0.95)
+        self.assertEqual(result["bins"][9]["count"], 5)
+        self.assertAlmostEqual(result["bins"][8]["accuracy"], 0.8)
+        self.assertAlmostEqual(result["bins"][8]["mean_confidence"], 0.85)
+        self.assertAlmostEqual(result["bins"][9]["accuracy"], 1.0)
+        self.assertAlmostEqual(result["bins"][9]["mean_confidence"], 0.95)
         self.assertAlmostEqual(result["ece"], 0.05)
 
     def test_temperature_boundary_flags_are_explicit(self):
