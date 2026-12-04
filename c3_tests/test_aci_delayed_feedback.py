@@ -97,7 +97,7 @@ class C3ContractTests(unittest.TestCase):
         self.assertEqual(_alpha_t_mismatch_count([0.1] * 709, 0.1), 0)
         self.assertEqual(_alpha_t_mismatch_count([0.1, 0.2], 0.1), 1)
         folds = {"catboost": {"passed": True}, "random_forest": {"passed": True}}
-        metrics = {"catboost": {"Test_1": {"passed": True}}, "random_forest": {"Test_1": {"passed": True}}}
+        metrics = {"catboost": {"Test_1": {"unweighted_raw": {"passed": True}, "unweighted_temperature_scaled": {"passed": True}}}, "random_forest": {"Test_1": {"unweighted_raw": {"passed": True}, "unweighted_temperature_scaled": {"passed": True}}}}
         conf = {"catboost": {"LAC:0.1": {"metric_parity": True}}, "random_forest": {"LAC:0.1": {"metric_parity": True}}}
         static = {"catboost": {"Test_1": {"LAC:0.1": {"passed": True}}}, "random_forest": {"Test_1": {"LAC:0.1": {"passed": True}}}}
         self.assertTrue(_refit_parity_gate(folds, metrics, conf, static))

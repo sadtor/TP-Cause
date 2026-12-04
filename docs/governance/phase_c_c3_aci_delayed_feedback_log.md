@@ -265,3 +265,11 @@ No changes are authorized to the model arms, model hyperparameters, temperatures
 **Remediation status at authorization:** implementation pending; clean real-data rerun pending.  
 **Formal status: C3 NOT CLOSED — AUDIT HOLD.**  
 **Reviewer 1: PENDING. Reviewer 2: PENDING. Owner acceptance: PENDING.**
+
+
+### Remediation execution diagnostic
+
+- Run `47326872470` used the exact remediation commit and passed repository tests, compile check, C3 synthetic contracts, C2 ZIP integrity, all four prior-JSON SHA-256 checks, owner-pinned PHMSA archive/member verification, strict cp1252 decoding, and temporary archive cleanup.
+- The real-data computation reached the final aggregate refit-parity gate, which returned false because the gate helper traversed the validation/test metric-parity mapping one level too shallow. The underlying per-dataset/per-branch parity checks had already passed; no model, probability, temperature, or ACI/RAPS calculation was changed by this correction.
+- The aggregate gate traversal and its synthetic fixture are corrected in the follow-up commit. The failed run produced no C3 artifact and is not accepted as a result.
+- Formal status remains **C3 NOT CLOSED — AUDIT HOLD**.

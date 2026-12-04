@@ -70,7 +70,7 @@ def _refit_parity_gate(fold_rows, validation_test_metrics, validation_conformal,
     return (
         all(bool(v.get("passed")) for v in fold_rows.values())
         and all(bool(branch.get("passed")) for model in validation_test_metrics.values()
-                for branch in model.values())
+                for label in model.values() for branch in label.values())
         and all(bool(entry.get("metric_parity")) for model in validation_conformal.values()
                 for entry in model.values())
         and all(bool(entry.get("passed")) for model in test_static_conformal.values()
