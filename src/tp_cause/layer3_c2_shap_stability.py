@@ -12,7 +12,7 @@ from sklearn.ensemble import RandomForestClassifier
 from . import io_guard
 from .layer3_baseline import MODEL_FEATURE_FIELDS, _encode, _fit_encoder, _validation_split, load_dataset
 from .layer3_c1_nested_selection import _assert_metrics_match
-from .layer3_model_upgrade_v1_2 import FOLD_SCHEDULE, _classification_metrics, _fit_new_estimator, _folds
+from .layer3_model_upgrade_v1_2 import FOLD_SCHEDULE, _classification_metrics, _fit_new_estimator, _folds, _predict_new_estimator
 
 SPECIFICATION = "TP-Cause Layer 3 Package C2 TreeSHAP Feature-Importance Stability v1.4"
 LOCKED_MODELS = ("catboost", "random_forest")
