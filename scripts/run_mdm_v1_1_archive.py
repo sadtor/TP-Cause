@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from tp_cause import (io_guard, layer3_baseline, layer3_c1_nested_selection,
-                      layer3_c2_shap_stability, layer3_diagnostics, layer3_model_upgrade,
+                      layer3_c2_shap_stability, layer3_model_upgrade,
                       layer3_model_upgrade_v1_2, mdm_builder)
 from tp_cause.layer3_calibration import TEMPERATURE_GRID
 
@@ -63,7 +63,7 @@ def main() -> int:
         str(output_root / "layer3_results"), repository_root=str(repository_root)
     )
 
-    print("STAGE 1/5: Verify locked archive and build gate-aware MDM v1.1", flush=True)
+    print("STAGE 1/6: Verify locked archive and build gate-aware MDM v1.1", flush=True)
     mdm = mdm_builder.build_option_a_from_archive(
         str(archive), archive_spec=spec, repository_root=str(repository_root),
         class_index_map=class_map,
@@ -94,19 +94,19 @@ def main() -> int:
         "layer2_artifact_count": len(mdm_write_audit),
     }, sort_keys=True), flush=True)
 
-    print("STAGE 2/5: Fit Layer 3 baseline v1.1", flush=True)
+    print("STAGE 2/6: Fit Layer 3 baseline v1.1", flush=True)
     baseline = layer3_baseline.run_baseline(layer2_dir)
     baseline_path = results_dir / "layer3_baseline_v1_1.json"
     layer3_baseline.write_result(baseline, baseline_path, layer2_input_dir=layer2_dir)
 
-    print("STAGE 3/5: Fit Layer 3 model upgrade v1.1", flush=True)
+    print("STAGE 3/6: Fit Layer 3 model upgrade v1.1", flush=True)
     upgrade = layer3_model_upgrade.run_upgrade(layer2_dir)
     upgrade_path = results_dir / "layer3_model_upgrade_v1_1.json"
     layer3_model_upgrade.write_upgrade_result(upgrade, upgrade_path, layer2_input_dir=layer2_dir)
     if hashlib.sha256(upgrade_path.read_bytes()).hexdigest() != "4ac7b12f2903eeaa4d5b6b26f31637afe5bf7b9ef35457519e192f5d010a9668":
         raise SystemExit("v1.1 JSON byte-identity preservation guard failed")
 
-    print("STAGE 4/5: Run Layer 3 Model Upgrade v1.2 (expanding-window OOF + four model families)", flush=True)
+    print("STAGE 4/6: Run Layer 3 Model Upgrade v1.2 (expanding-window OOF + four model families)", flush=True)
     upgrade_v1_2 = layer3_model_upgrade_v1_2.run_upgrade(layer2_dir)
     upgrade_v1_2_path = results_dir / "layer3_model_upgrade_v1_2.json"
     layer3_model_upgrade_v1_2.write_upgrade_result(
@@ -115,7 +115,7 @@ def main() -> int:
     if hashlib.sha256(upgrade_v1_2_path.read_bytes()).hexdigest() != "1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c":
         raise SystemExit("v1.2 JSON byte-identity preservation guard failed")
 
-    print("STAGE 5/7: Run authorized C1 nested selection and ECE", flush=True)
+    print("STAGE 5/6: Run authorized C1 nested selection and ECE", flush=True)
     v1_2_input_sha256 = hashlib.sha256(upgrade_v1_2_path.read_bytes()).hexdigest()
     c1_result = layer3_c1_nested_selection.run_c1(
         layer2_dir, upgrade_v1_2, v1_2_input_sha256=v1_2_input_sha256
@@ -128,7 +128,7 @@ def main() -> int:
     if c1_sha256 != "6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a":
         raise SystemExit("C1 v1.3 JSON byte-identity preservation guard failed")
 
-    print("STAGE 6/7: Run authorized C2 TreeSHAP stability on locked Top-2", flush=True)
+    print("STAGE 6/6: Run authorized C2 TreeSHAP stability on locked Top-2", flush=True)
     c2_result = layer3_c2_shap_stability.run_c2(
         layer2_dir, upgrade_v1_2, c1_result,
         v1_2_input_sha256=v1_2_input_sha256, c1_input_sha256=c1_sha256,
@@ -147,14 +147,7 @@ def main() -> int:
         "ece_partitions": list(c1_result["ece"]["partitions"]),
     }, sort_keys=True), flush=True)
 
-    print("STAGE 7/7: Run MC1-MC5 Layer 3 revision diagnostics v1.1", flush=True)
-    diagnostics = layer3_diagnostics.run_revision_diagnostics(layer2_dir)
-    diagnostics_path = results_dir / "layer3_revision_diagnostics_v1_1.json"
-    layer3_diagnostics.write_revision_diagnostics(
-        diagnostics, diagnostics_path, layer2_input_dir=layer2_dir
-    )
-
-    output_files = [baseline_path, upgrade_path, upgrade_v1_2_path, c1_path, c2_path, diagnostics_path]
+    output_files = [baseline_path, upgrade_path, upgrade_v1_2_path, c1_path, c2_path]
     summary = {
         "status": "COMPLETED",
         "source": {
@@ -186,7 +179,7 @@ def main() -> int:
             "objective": "minimum probability-calibration negative log-likelihood",
             "tie_breaking": "first/lower grid value when losses differ by no more than 1e-14",
             "temperature_transform": "softmax(log(max(1e-15, p)) / T)",
-            "boundary_hits_reported_by": "revision_diagnostics temperature bootstrap diagnostics",
+            "boundary_hits_reported_by": "C1 nested-selection JSON",
         },
         "layer3": {
             "baseline": {
@@ -223,15 +216,6 @@ def main() -> int:
                 "refit_parity_verified": c2_result["refit_parity_verified"],
                 "additivity_passed": c2_result["additivity"]["passed"],
                 "output_sha256": hashlib.sha256(c2_path.read_bytes()).hexdigest(),
-            },
-            "revision_diagnostics": {
-                "specification": diagnostics["specification"],
-                "status": diagnostics["status"],
-                "feature_count": diagnostics["feature_count"],
-                "bootstrap_replicates": diagnostics["bootstrap_replicates"],
-                "validation_split_sensitivity_replicates": diagnostics["validation_split_sensitivity"]["replicates"],
-                "partition_counts": diagnostics["partition_counts"],
-                "sidecar_state_counts_by_partition": diagnostics["raw_missingness_audit"]["sidecar_state_counts_by_partition"],
             },
         },
         "output_sha256": {
