@@ -1,6 +1,6 @@
 # Phase C3 — ACI with Delayed Feedback (v1.5)
 
-**Status: C3 NOT CLOSED — AUDIT HOLD**
+**Status: PHASE C COMPLETE (C1, C2, C3 ALL CLOSED)**
 
 ## Owner authorization
 
@@ -8,7 +8,7 @@
 - Required base: `f752009be797fc0fafbe7d9dd20d8497a7ad7404`
 - Scope: Package C3 only; final Phase C package.
 - Owner's supplemental decision: `C3 PRE-EXECUTION CLEARANCE (TIMESTAMP JOIN & RAPS PARITY)`.
-- This log records execution evidence and does not constitute Reviewer 1, Reviewer 2, Owner closure, or final C3 acceptance.
+- This log is the authoritative final governance record for the owner-authorized Phase C3 closure and completion of Phase C.
 
 ## Immutable boundaries
 
@@ -65,7 +65,7 @@ Use the reference `_raps_score` and `_raps_prediction_set` behavior from v1.2:
 - Inter-partition chronology is strictly increasing across the three partitions.
 - Adjacent raw-order timestamp inversions (nonfatal; corrected by the required deterministic sort) were observed: Test_1 246, Test_2 369, Partial_2026 87. These counts describe adjacent inversions in original partition order, not all pairwise inversions.
 
-### Pending execution stages
+### Execution stages at the initial authorization checkpoint
 
 - Stage 3 — implement timestamp normalization, probability refit parity, canonical probability fingerprints, and chronology guards.
 - Stage 4 — implement all 320 ACI configurations, synthetic contract tests, and CI.
@@ -90,10 +90,7 @@ Use the reference `_raps_score` and `_raps_prediction_set` behavior from v1.2:
 
 ## Sign-off
 
-Reviewer 1: **PENDING**  
-Reviewer 2: **PENDING**  
-Owner acceptance: **PENDING**  
-Formal status: **C3 NOT CLOSED — AUDIT HOLD**
+Historical checkpoint: final independent review and owner acceptance had not yet been recorded. This checkpoint is superseded by the final closure record below.
 
 
 ## Reviewer 2 clearance and raw chronology clarification
@@ -127,7 +124,7 @@ These definitions avoid conflating tied groups, tied records, and tied pairs. Th
 
 ### Stage 3 authorization
 
-Stage 3 is cleared to proceed under the existing owner authorization. The chronology tie counts above are mandatory output metadata. The final C3 status remains **C3 NOT CLOSED — AUDIT HOLD** pending independent read-only audit and required sign-offs.
+Stage 3 is cleared to proceed under the existing owner authorization. The chronology tie counts above are mandatory output metadata. At that historical stage, final independent review and sign-offs remained outstanding; this statement is superseded by the final closure record below.
 
 
 ## Stage 3 implementation and successful real-data execution
@@ -246,10 +243,7 @@ At the successful execution commit:
 
 **Stage 3 implementation and successful real-data computation: COMPLETE.**  
 **Independent artifact integrity and contract checks: PASS.**  
-**Reviewer 1 sign-off: PENDING.**  
-**Reviewer 2 sign-off: PENDING.**  
-**Owner acceptance: PENDING.**  
-**Formal status: C3 NOT CLOSED — AUDIT HOLD.**
+Historical Stage 3 checkpoint: reviewer sign-offs and owner acceptance had not yet been recorded. Superseded by the final closure record below.
 
 
 ## Owner-authorized surgical remediation — three audit blockers only
@@ -262,9 +256,7 @@ Owner authorization received with required base HEAD `78c53a7346f3fbad57d337fedd
 
 No changes are authorized to the model arms, model hyperparameters, temperatures, 12-predictor feature space, ACI/RAPS mathematics, 320-configuration grid, or prior result JSON files. The C2 artifact remains a read-only input. The workflow must remain C3-only, use the exact triggering `GITHUB_SHA`, verify the owner-pinned PHMSA archive/member and strict cp1252 decoding, clean up the temporary archive, and publish no raw ZIP/TXT or row-level timestamps.
 
-**Remediation status at authorization:** implementation pending; clean real-data rerun pending.  
-**Formal status: C3 NOT CLOSED — AUDIT HOLD.**  
-**Reviewer 1: PENDING. Reviewer 2: PENDING. Owner acceptance: PENDING.**
+**Remediation status at authorization:** implementation and clean real-data rerun had not yet occurred at that historical checkpoint. The final execution and closure evidence are recorded below.
 
 
 ### Remediation execution diagnostic
@@ -272,7 +264,7 @@ No changes are authorized to the model arms, model hyperparameters, temperatures
 - Run `47326872470` used the exact remediation commit and passed repository tests, compile check, C3 synthetic contracts, C2 ZIP integrity, all four prior-JSON SHA-256 checks, owner-pinned PHMSA archive/member verification, strict cp1252 decoding, and temporary archive cleanup.
 - The real-data computation reached the final aggregate refit-parity gate, which returned false because the gate helper traversed the validation/test metric-parity mapping one level too shallow. The underlying per-dataset/per-branch parity checks had already passed; no model, probability, temperature, or ACI/RAPS calculation was changed by this correction.
 - The aggregate gate traversal and its synthetic fixture are corrected in the follow-up commit. The failed run produced no C3 artifact and is not accepted as a result.
-- Formal status remains **C3 NOT CLOSED — AUDIT HOLD**.
+- At this diagnostic checkpoint, closure had not yet been authorized; this historical state is superseded by the final closure record below.
 
 
 ## C3 surgical remediation — successful real-data rerun and artifact verification
@@ -343,8 +335,92 @@ No changes are authorized to the model arms, model hyperparameters, temperatures
 - No PR, merge, force-push, or frozen-ref modification occurred.
 - Run `47326872470` failed at the aggregate parity-gate helper due to one-level-shallow traversal of the validation/test metric mapping; it uploaded no artifact and is not accepted. The correction was limited to the aggregate gate traversal and its synthetic fixture. Run `47327137360` is the successful clean real-data execution.
 
-**Remediation result: THREE AUDIT BLOCKERS CLOSED BY EVIDENCE — PENDING INDEPENDENT REVIEW.**  
-**Reviewer 1 sign-off: PENDING.**  
-**Reviewer 2 sign-off: PENDING.**  
-**Owner acceptance: PENDING.**  
-**Formal status: C3 NOT CLOSED — AUDIT HOLD.**
+**Remediation result: THREE AUDIT BLOCKERS CLOSED BY INDEPENDENT EVIDENCE.**  
+**Reviewer 1 / Independent Delta Audit: VERIFIED (PASS — Artifact 15837551928).**  
+**Reviewer 2 sign-off: APPROVED.**  
+**Owner acceptance: ACCEPTED.**  
+**Formal status: PHASE C3 CLOSED.**
+
+
+---
+
+## Final owner-authorized closure — Package C3 and completion of Phase C
+
+**Closure authorization:** Owner decision received after the independent read-only delta audit (PASS, 4/4) and Reviewer 2 final approval.  
+**Required base HEAD:** 6612fa0777b154a91490af22e419f08f1604b24f.  
+**Authorized branch:** feat/mdm-v1.1-gate-aware-primary-set-a.  
+**Permitted change:** this governance log only; one documentation-only commit.  
+**Execution boundary:** no code, tests, workflows, MDM contracts, prior result JSONs, or other documents changed; no new workflow run, PR, merge, force-push, or history rewrite.
+
+### Final provenance and artifact acceptance
+
+The accepted execution chain is:
+
+- Executed commit: 337a9a1d3e348bed8ce16f075d4fcc38026f4912.
+- GitHub Actions run: 47327137360 — success.
+- C3 artifact: 15837551928.
+- Artifact ZIP SHA-256: 775ec20075b8ff79e27678ab70a3bd7b86409effc03ba18bcfd573b9c3e12976.
+- C3 JSON SHA-256: 588beb3f83699dbbb07e5f7542168df5e5df8c67582fe9e95e4112116b914d93.
+- Artifact contains exactly two healthy members: layer3_c3_aci_delayed_feedback_v1_5.json and run_manifest.json.
+- Raw ZIP/TXT members: zero. MC1–MC5: NOT_RUN. timestamp_values_persisted: false.
+- The documentation-only closure commit is a direct child of the executed commit and changes this governance log only.
+
+The four prior JSON members from locked C2 Artifact 15827310449 were independently hash-checked and all values in c2_reference.prior_json_sha256 match:
+
+| Prior result | SHA-256 |
+|---|---|
+| v1.1 | 4ac7b12f2903eeaa4d5b6b26f31637afe5bf7b9ef35457519e192f5d010a9668 |
+| v1.2 | 1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c |
+| C1 v1.3 | 6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a |
+| C2 v1.4 | d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72 |
+
+Owner acceptance includes the dedicated two-member C3 artifact packaging, the four independently checked C2 prior-result hashes, and the intentional exclusion of MC1–MC5.
+
+### Delta-audit evidence and numerical invariance
+
+- Partial_2026 has 39 terminal continuous-stream Rolling-50 windows (t=671..709) and 39 within-partition Reset diagnostic windows for every one of 320 configurations: 12,480 persisted windows per view, 24,960 total across the two Partial_2026 views. Each view retains per-window coverage and mean set size plus min/mean/max summaries.
+- The complete T=709 continuous stream retains 660 Rolling-50 windows per configuration.
+- Across all 64 gamma=0 configurations, all five static parity mismatch counters (alpha_t, k_t, q_t, status, prediction_set) are zero. refit_parity_verified is true; provenance_probability_sha256 is present.
+- Train OOF refit parity is tolerance-based, not bitwise: maximum absolute delta is 2.220446049250313e-16 for each model, within the 1e-10 tolerance. Macro-F1 and Balanced Accuracy invariance checks passed 16/16.
+- Against prior Artifact 15836625538, all 320/320 configurations were compared: 14,400 shared computed numeric values and 1,920 Reset metrics had zero differences; zero shared numeric values were deleted. The authorized additions are diagnostic/control fields only.
+- The immediate-feedback bound is named “Algebraic Cumulative Miscoverage Bound under Immediate Feedback”; it applies only at zero feedback delay and is not extended to positive delays or described as a classical exchangeable finite-sample marginal coverage guarantee.
+- The 100% full-set rate and mean set size 8 observed for gamma=0.05 with 180-day delay are recorded as set-saturation warnings, not recovery of informative prediction sets.
+
+### Partial_2026 — 39-window continuous-stream reference summary
+
+Reference setting: gamma=0.01, delay=0; each entry summarizes the 39 terminal continuous-stream Rolling-50 windows.
+
+| Model | Score | alpha | Coverage min / mean / max | Mean set size min / mean / max |
+|---|---|---:|---|---|
+| CatBoost | LAC | 0.10 | 0.82 / 0.8503 / 0.88 | 4.44 / 4.5682 / 4.74 |
+| CatBoost | LAC | 0.05 | 0.90 / 0.9215 / 0.94 | 5.92 / 6.0677 / 6.16 |
+| CatBoost | RAPS | 0.10 | 0.84 / 0.8697 / 0.90 | 4.74 / 4.8072 / 4.90 |
+| CatBoost | RAPS | 0.05 | 0.84 / 0.8703 / 0.90 | 6.14 / 6.3579 / 6.64 |
+| Random Forest | LAC | 0.10 | 0.86 / 0.8697 / 0.90 | 5.68 / 5.9528 / 6.22 |
+| Random Forest | LAC | 0.05 | 0.90 / 0.9138 / 0.94 | 6.46 / 6.6221 / 6.74 |
+| Random Forest | RAPS | 0.10 | 0.84 / 0.8538 / 0.88 | 5.12 / 5.2097 / 5.30 |
+| Random Forest | RAPS | 0.05 | 0.92 / 0.9267 / 0.94 | 6.44 / 6.5651 / 6.70 |
+
+Interpretation boundary: these are descriptive rolling-window results for the observed Partial_2026 stream. They do not establish nominal marginal coverage under delayed feedback. At alpha=0.10, the mean rolling coverage ranges from 0.8503 to 0.8697 across the listed arms, with mean set sizes from approximately 4.57 to 5.95. At alpha=0.05, mean coverage ranges from 0.8703 to 0.9267, with larger mean sets in the listed arms. The gamma=0.05 / 180-day saturation finding above remains an operational warning.
+
+### Final approvals and closure state
+
+- Reviewer 1 / Independent Delta Audit: VERIFIED (PASS — Artifact 15837551928).
+- Reviewer 2 sign-off: APPROVED.
+- Owner acceptance: ACCEPTED.
+- Package C1: CLOSED.
+- Package C2: CLOSED.
+- Package C3: CLOSED.
+- Locked model pair: catboost and random_forest.
+- Authorized predictor set: 12 READY predictors only.
+
+**Formal Package C3 status: PHASE C3 CLOSED.**  
+**Formal Phase C status: PHASE C COMPLETE (C1, C2, C3 ALL CLOSED).**
+
+### Immutable references and continuing restrictions
+
+- main remains pinned at 34b8f5646404aa64e5d97269b6447affdd872292.
+- v1.0-retrospective-audit remains pinned at 3f0ae550de04fb905252e8eaac692c8290d63edb.
+- The feature branch closure is documentation-only; no other path is in scope.
+- Mondrian corrections, hyperparameter tuning, model reselection, CROSSING promotion, promotion of the 16 DESIGN_CANDIDATE fields, and any merge to main remain NOT AUTHORIZED.
+- No unresolved sign-off placeholders remain in the current governance state.
