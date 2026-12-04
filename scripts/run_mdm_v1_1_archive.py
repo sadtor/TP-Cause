@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from tp_cause import (io_guard, layer3_baseline, layer3_c1_nested_selection,
-                      layer3_diagnostics, layer3_model_upgrade,
+                      layer3_c2_shap_stability, layer3_diagnostics, layer3_model_upgrade,
                       layer3_model_upgrade_v1_2, mdm_builder)
 from tp_cause.layer3_calibration import TEMPERATURE_GRID
 
@@ -103,6 +103,8 @@ def main() -> int:
     upgrade = layer3_model_upgrade.run_upgrade(layer2_dir)
     upgrade_path = results_dir / "layer3_model_upgrade_v1_1.json"
     layer3_model_upgrade.write_upgrade_result(upgrade, upgrade_path, layer2_input_dir=layer2_dir)
+    if hashlib.sha256(upgrade_path.read_bytes()).hexdigest() != "4ac7b12f2903eeaa4d5b6b26f31637afe5bf7b9ef35457519e192f5d010a9668":
+        raise SystemExit("v1.1 JSON byte-identity preservation guard failed")
 
     print("STAGE 4/5: Run Layer 3 Model Upgrade v1.2 (expanding-window OOF + four model families)", flush=True)
     upgrade_v1_2 = layer3_model_upgrade_v1_2.run_upgrade(layer2_dir)
@@ -110,6 +112,8 @@ def main() -> int:
     layer3_model_upgrade_v1_2.write_upgrade_result(
         upgrade_v1_2, upgrade_v1_2_path, layer2_input_dir=layer2_dir
     )
+    if hashlib.sha256(upgrade_v1_2_path.read_bytes()).hexdigest() != "1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c":
+        raise SystemExit("v1.2 JSON byte-identity preservation guard failed")
 
     print("STAGE 5/6: Run authorized C1 nested selection and ECE", flush=True)
     v1_2_input_sha256 = hashlib.sha256(upgrade_v1_2_path.read_bytes()).hexdigest()
@@ -120,6 +124,22 @@ def main() -> int:
     layer3_c1_nested_selection.write_c1_result(
         c1_result, c1_path, layer2_input_dir=layer2_dir
     )
+    c1_sha256 = hashlib.sha256(c1_path.read_bytes()).hexdigest()
+    if c1_sha256 != "6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a":
+        raise SystemExit("C1 v1.3 JSON byte-identity preservation guard failed")
+
+    print("STAGE 6/7: Run authorized C2 TreeSHAP stability on locked Top-2", flush=True)
+    c2_result = layer3_c2_shap_stability.run_c2(
+        layer2_dir, upgrade_v1_2, c1_result,
+        v1_2_input_sha256=v1_2_input_sha256, c1_input_sha256=c1_sha256,
+    )
+    c2_path = results_dir / "layer3_c2_shap_stability_v1_4.json"
+    layer3_c2_shap_stability.write_c2_result(c2_result, c2_path, layer2_input_dir=layer2_dir)
+    print(json.dumps({
+        "stage": "C2_COMPLETED", "locked_top2_models": c2_result["locked_top2_models"],
+        "refit_parity_verified": c2_result["refit_parity_verified"],
+        "additivity_passed": c2_result["additivity"]["passed"],
+    }, sort_keys=True), flush=True)
     print(json.dumps({
         "stage": "C1_COMPLETED",
         "selected_top2_models": c1_result["top2_selection_rule"]["selected_top2_models"],
@@ -134,7 +154,7 @@ def main() -> int:
         diagnostics, diagnostics_path, layer2_input_dir=layer2_dir
     )
 
-    output_files = [baseline_path, upgrade_path, upgrade_v1_2_path, c1_path, diagnostics_path]
+    output_files = [baseline_path, upgrade_path, upgrade_v1_2_path, c1_path, c2_path, diagnostics_path]
     summary = {
         "status": "COMPLETED",
         "source": {
@@ -196,6 +216,13 @@ def main() -> int:
                 "candidate_count": len(c1_result["candidate_models"]),
                 "ece_partition_count": len(c1_result["ece"]["partitions"]),
                 "output_sha256": hashlib.sha256(c1_path.read_bytes()).hexdigest(),
+            },
+            "c2_shap_stability_v1_4": {
+                "specification": c2_result["specification"],
+                "locked_top2_models": c2_result["locked_top2_models"],
+                "refit_parity_verified": c2_result["refit_parity_verified"],
+                "additivity_passed": c2_result["additivity"]["passed"],
+                "output_sha256": hashlib.sha256(c2_path.read_bytes()).hexdigest(),
             },
             "revision_diagnostics": {
                 "specification": diagnostics["specification"],

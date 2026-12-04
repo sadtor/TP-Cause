@@ -101,46 +101,20 @@ jobs:
           }
           trap cleanup EXIT
 
-          downloaded=0
-          if [[ -n "${PHMSA_LOCKED_ARCHIVE_URL:-}" ]]; then
-            echo "Attempting owner-pinned external archive source."
-            if curl --fail --location --retry 2 --retry-delay 2 \
-              --user-agent "TP-Cause-locked-source-fetch/1.0" \
-              "$PHMSA_LOCKED_ARCHIVE_URL" --output "$archive"; then
-              downloaded=1
-              export TP_CAUSE_SOURCE_MODE="owner_pinned_external"
-              echo "OWNER_PINNED_SOURCE_DOWNLOAD=SUCCESS"
-            else
-              rm -f "$archive"
-              echo "OWNER_PINNED_SOURCE_DOWNLOAD=UNAVAILABLE; trying official PHMSA fallback."
-            fi
-          else
-            echo "PHMSA_LOCKED_ARCHIVE_URL is not configured; trying official PHMSA fallback."
-          fi
-
-          if [[ "$downloaded" -ne 1 ]]; then
-            urls=(
-              "https://www.phmsa.dot.gov/sites/phmsa.dot.gov/files/data_statistics/pipeline/incident_gas_transmission_gathering_jan2010_present.zip"
-              "https://phmsa.dot.gov/staticfiles/PHMSA/DownloadableFiles/Pipeline2data/incident_gas_transmission_gathering_jan2010_present.zip"
-            )
-            for url in "${urls[@]}"; do
-              echo "Trying official PHMSA fallback endpoint."
-              if curl --fail --location --retry 2 --retry-delay 2 \
-                --user-agent "TP-Cause-locked-source-fetch/1.0" \
-                --header "Referer: https://www.phmsa.dot.gov/data-and-statistics/pipeline/distribution-transmission-gathering-lng-and-liquid-accident-and-incident-data" \
-                "$url" --output "$archive"; then
-                downloaded=1
-                export TP_CAUSE_SOURCE_MODE="official_phmsa_live_fallback"
-                break
-              fi
-              rm -f "$archive"
-            done
-          fi
-
-          if [[ "$downloaded" -ne 1 ]]; then
-            echo "No permitted source endpoint supplied the archive; fail-closed stop."
+          if [[ -z "${PHMSA_LOCKED_ARCHIVE_URL:-}" ]]; then
+            echo "OWNER_PINNED_SOURCE_URL_MISSING=FAIL"
             exit 22
           fi
+          echo "Attempting owner-pinned external archive source."
+          if ! curl --fail --location --retry 2 --retry-delay 2 \\
+            --user-agent "TP-Cause-locked-source-fetch/1.0" \\
+            "$PHMSA_LOCKED_ARCHIVE_URL" --output "$archive"; then
+            rm -f "$archive"
+            echo "OWNER_PINNED_SOURCE_DOWNLOAD=FAIL"
+            exit 22
+          fi
+          export TP_CAUSE_SOURCE_MODE="owner_pinned_external"
+          echo "OWNER_PINNED_SOURCE_DOWNLOAD=SUCCESS"
 
           python - "$archive" <<'PY'
           import hashlib
