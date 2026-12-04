@@ -46,20 +46,69 @@ Test_1 (247), Test_2 (374), and Partial_2026 (88) are strictly post-hoc transfer
 
 ## 4. Provenance and execution
 
-- C2 implementation commit: **PENDING**
-- Exact checkout SHA == `GITHUB_SHA`: **PENDING**
-- Synthetic/contract CI run: **PENDING**
-- Real-data B1-hardened workflow run: **PENDING**
-- Artifact ID and ZIP SHA-256: **PENDING**
-- C2 JSON path: `layer3_results/layer3_c2_shap_stability_v1_4.json`
-- C2 JSON SHA-256: **PENDING**
-- Source v1.2 JSON SHA-256: **PENDING**
-- Source C1 JSON SHA-256: **PENDING**
-- Owner-pinned external source download and dual-SHA verification: **PENDING**
-- `cp1252/strict` decode: **PENDING**
-- `TEMP_ARCHIVE_CLEANUP=SUCCESS`: **PENDING**
-- Raw ZIP/TXT absent from uploaded artifact: **PENDING**
-- v1.1 / v1.2 / v1.3 byte-identical preservation: **PENDING**
+### 4.1 Final implementation and CI
+
+- C1 one-line erratum commit: `850303c8eb88b161b07d9941d2852cfb83cc16b1`
+- Initial C2 implementation commit: `6122377f4617390161c2e968c5b6aa85f7b222a0`
+- Workflow-shell and governance-markdown correction: `58a4292c1ae0d6481581925938ec6ec61036fdef`
+- Missing model-prediction helper import correction: `5fc67f403e818a46680cea6a243b9babfbb79ace`
+- Per-fold predictor-importance archive correction / final implementation HEAD: `942ea360c3effd8744270fbd6375569f45369296`
+- Final synthetic/contract CI run: `47305710083` — **success**; 256 tests passed, 452 subtests passed; compile check passed.
+- Final real-data B1 workflow run: `47305710334` — **success**.
+- Exact checkout SHA == `GITHUB_SHA`: **PASS** — run checkout matched `942ea360c3effd8744270fbd6375569f45369296`.
+
+### 4.2 Source and artifact provenance
+
+| Item | Verified value |
+|---|---|
+| Artifact ID | `15826237270` |
+| Artifact ZIP SHA-256 | `bf8270f3843647b1a3f827afe1ed2759e580392c55d93b39de7e194bbdbd780d` |
+| Artifact member count | 21 |
+| C2 JSON | `layer3_results/layer3_c2_shap_stability_v1_4.json` |
+| C2 JSON size | 670,431 bytes |
+| C2 JSON SHA-256 | `d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72` |
+| Source v1.2 JSON SHA-256 | `1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c` |
+| Source C1 v1.3 JSON SHA-256 | `6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a` |
+| Source acquisition | **PASS — owner_pinned_external** |
+| Dual archive/member SHA-256 verification | **PASS** |
+| Raw archive | 2,304,737 bytes; SHA-256 `68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782` |
+| Extracted source member | 6,954,199 bytes; SHA-256 `3dccc17a9c750afc7031e5333437eff325426c35d2d2fe90d3ba9b7f5fc2dc05` |
+| Text decoding | **PASS — cp1252 / strict** |
+| Temporary archive cleanup | **TEMP_ARCHIVE_CLEANUP=SUCCESS** |
+| Raw source files in artifact | **Absent** — ZIP inventory contains no `.zip` or `.txt` members |
+
+The v1.1, v1.2, and C1 v1.3 JSON members were independently hashed from the final artifact and match their locked values byte-identically:
+
+- v1.1: `4ac7b12f2903eeaa4d5b6b26f31637afe5bf7b9ef35457519e192f5d010a9668`
+- v1.2: `1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c`
+- C1 v1.3: `6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a`
+
+The final ZIP integrity test passed. The artifact has 21 members and contains the C2 JSON, prior result JSONs, MDM outputs, baseline, diagnostics, and run summary; neither the raw source archive nor extracted PHMSA TXT is present.
+
+### 4.3 C2 computational result checks
+
+- `refit_parity_verified=true` for both locked models against v1.2 raw metrics on Validation probability-evaluation (196), Test_1 (247), and Test_2 (374), using `rel_tol=1e-9`, `abs_tol=1e-10`.
+- `selected_top2_models` remains `["catboost", "random_forest"]`; no model re-selection, temperature change, or hyperparameter change was performed.
+- Exact TreeSHAP metadata: CatBoost native `ShapValues`, CatBoost 1.2.10, RawFormulaVal margin; Random Forest `shap.TreeExplainer`, SHAP 0.50.0, `tree_path_dependent`, `model_output=raw`, class-probability output.
+- Maximum local additivity residual across all matrices: CatBoost **6.67e-15**; Random Forest **4.66e-11**. Both are below the fail-closed tolerance `1e-5`.
+- Full-Train final encoder: 75 encoded features grouped into 12 authorized predictors; signed-child aggregation conservation passed.
+- Expanding-window folds: 2014 (train 472 / OOF 142), 2015 (614 / 149), 2016 (763 / 96), 2017 (859 / 126). Fold-specific fit-only encoders contain 66, 72, 73, and 73 encoded columns respectively; each fold is grouped into the same 12 raw predictors, and all four per-fold predictor rankings are archived in the C2 JSON.
+- Both models include all six pairwise fold comparisons, 12-predictor mean-rank / rank-SD / min–max summaries, and four per-fold global predictor rankings.
+- Bootstrap: 200 fixed-seed replicates for each of Train OOF (513) and Validation probability-evaluation (196), with importance/rank percentile intervals for all 12 predictors.
+- Cross-model agreement:
+  - Train OOF (513): Spearman `rho=0.9580`, Kendall `tau=0.8788`, Top-3 Jaccard 0.50, Top-5 Jaccard 1.00.
+  - Validation (196): Spearman `rho=0.9510`, Kendall `tau=0.8788`, Top-3 Jaccard 0.50, Top-5 Jaccard 1.00.
+- Descriptive global-rank Spearman versus Validation: CatBoost 1.0000 on Test_1, Test_2, Partial_2026; Random Forest 0.9860 on each. Per-class transfer correlations and all global/per-class rankings are in the JSON.
+
+### 4.4 Superseded attempts and workflow execution note
+
+The following attempts are retained as audit history and are not the final C2 artifact:
+
+- Run `47304409873`: failed before source acquisition because the initial workflow shell continuation was malformed; no C2 result was produced.
+- Run `47304566822`: owner-pinned source and dual hashes, cp1252/strict, and prior JSON preservation guards passed; C2 stopped at startup because the prediction-helper import was missing. Its artifact is incomplete and superseded.
+- Run `47304938003`: C2 computation passed, but read-only artifact inspection found that individual per-fold predictor rankings had not been serialized. Its artifact is superseded by final run `47305710334`.
+
+The B1 runner also executed its pre-existing MC1–MC5 revision-diagnostics stage unchanged after C2. No SHAP was run on those diagnostics or their model arms, and their outputs were not used for C2 attribution or model selection. This inherited stage is disclosed for Reviewer 1/Reviewer 2 scope review; no separate C2 compliance conclusion is asserted for it here.
 
 ## 5. Audit hold and closure
 
