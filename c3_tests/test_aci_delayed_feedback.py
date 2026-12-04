@@ -2,8 +2,9 @@ import datetime as dt
 import unittest
 
 from c3.aci_delayed_feedback import (
-    _metrics, _quantile, _rolling50, _run_one, attach_and_audit_chronology,
-    canonical_probability_sha256, CALENDAR_DELAYS, EVENT_DELAYS, GAMMAS,
+    _metrics, _quantile, _rolling50, _run_one, _align_stream_probabilities,
+    attach_and_audit_chronology, canonical_probability_sha256,
+    CALENDAR_DELAYS, EVENT_DELAYS, GAMMAS,
     MODELS, ALPHAS,
 )
 
@@ -104,6 +105,20 @@ class C3ContractTests(unittest.TestCase):
         self.assertEqual(audit["raw_original_order_adjacent_comparisons"]["Test_2"]["descending_adjacent_pairs"], 369)
         self.assertEqual(audit["raw_original_order_adjacent_comparisons"]["Test_2"]["equal_adjacent_timestamps"], 4)
         self.assertEqual(audit["raw_original_order_adjacent_comparisons"]["Partial_2026"]["descending_adjacent_pairs"], 87)
+
+    def test_stream_probabilities_align_by_report_number_not_partition_concat_order(self):
+        records = [
+            {"key": "P-1", "partition": "Partial_2026"},
+            {"key": "T2-1", "partition": "Test_2"},
+            {"key": "T1-1", "partition": "Test_1"},
+        ]
+        partition_probs = {
+            "Test_1": [[1.0, 0.0]],
+            "Test_2": [[0.0, 1.0]],
+            "Partial_2026": [[0.0, 0.0, 1.0]],
+        }
+        aligned = _align_stream_probabilities(records, partition_probs, ["T1-1", "T2-1", "P-1"])
+        self.assertEqual(aligned, [[1.0, 0.0], [0.0, 1.0], [0.0, 0.0, 1.0]])
 
     def test_locked_grid_has_exactly_320_configurations(self):
         self.assertEqual(len(MODELS) * 2 * len(ALPHAS) * len(GAMMAS) *
