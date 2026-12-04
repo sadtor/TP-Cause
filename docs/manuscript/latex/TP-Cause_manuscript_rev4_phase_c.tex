@@ -466,193 +466,272 @@ initial-notification model. This boundary is central to interpretation.
 
 \section*{3. Methodology}\label{methodology}
 
-\subsection*{3.1 Model arms}\label{model-arms}
+\subsection*{3.1 Train-only model comparison and nested selection}\label{nested-model-selection}
 
-Five model arms are evaluated under a common Train-only feature
-representation:
+The candidate set comprises five multiclass probabilistic classifiers:
+CatBoost, Random Forest, XGBoost, LightGBM, and multinomial logistic
+regression. All candidates use the locked 12-predictor C1 feature
+contract and the Train-only preprocessing representation described in
+Section~2.3. The empirical-prior reference is retained as a descriptive
+baseline where reported, but it is not one of the five candidate models
+ranked by the C1 selection rule. No class-prior adjustment is applied
+after model fitting, and no weighted-logistic arm is part of the
+selected primary model procedure.
 
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
-\tightlist
-\item
-  \textbf{Empirical prior:} a prevalence-based reference classifier.
-\item
-  \textbf{Unweighted multinomial logistic regression:} the unweighted
-  probabilistic linear baseline.
-\item
-  \textbf{Class-balanced multinomial logistic regression:} a weighted
-  fit intended to reduce majority-class dominance.
-\item
-  \textbf{Balanced logistic regression with prior correction:} the
-  balanced model's probabilities adjusted using the Train class-prior
-  weighting specified in the locked diagnostics.
-\item
-  \textbf{Nonlinear tree ensemble (\texttt{class\_balanced\_bagged\_cart\_v1}):}
-  a pure-Python deterministic class-balanced bagged CART ensemble (31 trees,
-  maximum depth 5, minimum leaf size 12, up to 16 candidate split thresholds
-  per feature, $\lfloor\sqrt{d}\rfloor$ features sampled without replacement
-  per node, inverse Train class-frequency weighted Gini impurity, and
-  0.5-smoothed weighted leaf probabilities).
-\end{enumerate}
+Model selection is conducted entirely within Train (2010--2017) using
+nested, expanding-window out-of-fold (OOF) predictions. The outer
+evaluation years are 2015, 2016, and 2017, contributing respectively
+149, 96, and 126 predictions ($n=371$ in total). For each outer year
+$t$, the candidate is fitted only on earlier Train years; the
+outer-year labels are not used to fit either the candidate or its
+temperature. The temperature for each outer-year prediction block is
+estimated from the corresponding earlier-year inner OOF predictions.
+The inner OOF sample sizes recorded for outer years 2015, 2016, and
+2017 are 142, 291, and 387, respectively. This construction keeps each
+outer prediction out of both model fitting and temperature fitting.
 
-All model arms are implemented in pure Python without optional external
-machine-learning libraries. Both the unweighted (\texttt{multinomial\_logistic\_sgd\_v1})
-and class-balanced (\texttt{class\_balanced\_multinomial\_logistic\_sgd\_v1})
-multinomial logistic arms are fitted by deterministic gradient descent for
-100 epochs with learning rate $0.035/\sqrt{1+\mathrm{epoch}/20}$ and
-$L_2$ penalty $0.001$.
+The primary selection statistic is aggregate nested calibrated outer
+OOF log-loss over the 371 outer predictions; lower values are preferred.
+Candidates are ranked by that statistic. A tie group is anchored to its
+lowest remaining log-loss, and candidates within 0.005 of that anchor
+are ordered by Macro-F1 (descending), balanced accuracy (descending),
+multiclass Brier score (ascending), and alphabetical display name.
+Validation, Test\_1, Test\_2, and Partial\_2026 are excluded from model
+selection. The locked C1 selection identifies CatBoost and Random Forest
+as the two leading candidates under the primary log-loss criterion.
+This is not a claim that they lead on every secondary metric; the
+secondary metrics remain descriptive and may rank another candidate
+more highly.
 
-The purpose is not to identify a universal winner. The arms represent
-competing approaches to class imbalance and probability estimation. They
-are compared on accuracy, balanced accuracy, macro-F1, log-loss,
-multiclass Brier score, and top-label expected calibration error (ECE).
-Results and 500-replicate bootstrap 95\% confidence intervals are given
-in Table 3 and Figure 2.
+The nested-selection record is GitHub Actions Artifact
+\texttt{15820499875}, file
+\texttt{layer3\_results/layer3\_c1\_nested\_selection\_v1\_3.json}
+(SHA-256
+\texttt{\seqsplit{6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a}}).
+The artifact records the candidate set, outer and inner fold sizes,
+ranking rule, and model-specific metrics. Test partitions are evaluation
+sets only and do not enter any selection step.
 
-In the class-balanced logistic arm, the training loss uses the
-inverse-frequency sample weight
-\(w_c=n_{\mathrm{Train}}/(8n_c)=1/(8\pi_c)\), where \(n_c\) is the Train
-count for class \(c\), \(n_{\mathrm{Train}}=985\), and
-\(\pi_c=n_c/n_{\mathrm{Train}}\). The subsequent code-level prior
-correction is applied to the balanced model's probability vector
-\(\mathbf{p}^{\mathrm{bal}}(x)\) before temperature scaling:
-\[p^{\mathrm{pc}}_c(x)
-=\frac{p^{\mathrm{bal}}_c(x)/w_c}
-{\sum_{j=1}^{8}p^{\mathrm{bal}}_j(x)/w_j}
-=\frac{p^{\mathrm{bal}}_c(x)\,\pi_c}
-{\sum_{j=1}^{8}p^{\mathrm{bal}}_j(x)\,\pi_j}
-=\operatorname{softmax}_c\!\left(\log p^{\mathrm{bal}}(x)+\log\boldsymbol{\pi}\right).\]
-This is the exact implementation in \_prior\_correct, with normalization
-after division by the class weights. It multiplies by the empirical
-Train class prevalence; it does \textbf{not} estimate a new test-period
-prior, use unlabeled target data, or implement the iterative EM
-correction of Saerens et al.~or black-box shift estimation of Lipton et
-al. \citep{saerens2002prior, lipton2018labelshift}. The term
-``prior-corrected'' in this manuscript refers only to this locked
-computational arm.
+\subsection*{3.2 Train-only temperature scaling and calibration error}\label{train-only-temperature-scaling}
 
-\subsection*{3.2 Probability
-calibration}\label{probability-calibration}
+Final model-specific temperatures are estimated from 513 Train-only
+OOF probability predictions, not from Validation or either test
+partition. The deterministic grid contains 22 values:
+\[
+\mathcal{T}=\{0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45,0.50,
+0.60,0.70,0.80,0.90,1.00,1.10,1.25,1.50,1.75,2.00,2.50,3.00,4.00\}.
+\]
+For a raw probability vector $\mathbf{p}_i$, define
+$z_{ic}=\log(\max(10^{-15},p_{ic}))$. Temperature scaling is
+\[
+\widetilde p_{ic}(T)
+=\frac{\exp(z_{ic}/T)}
+{\sum_{r=1}^{8}\exp(z_{ir}/T)}.
+\]
+The selected temperature is the finite-grid minimizer of OOF negative
+log-likelihood:
+\[
+\widehat T
+=\underset{T\in\mathcal{T}}{\arg\min}
+\left\{-\frac{1}{513}\sum_{i=1}^{513}
+\log \widetilde p_{i,y_i}(T)\right\}.
+\]
+The resulting temperatures are CatBoost $1.00$, Random Forest $0.90$,
+XGBoost $1.25$, LightGBM $2.00$, and multinomial logistic regression
+$0.50$. None is a grid-boundary solution. The 513-row OOF temperature
+fit is distinct from the nested outer-year procedure used to compare
+candidates in Section~3.1.
 
-Temperature scaling is fitted using only the 196-record
-probability-calibration portion of Validation. The deterministic
-candidate grid is:
+Calibration error is summarized by top-label expected calibration
+error (ECE) using ten equal-width confidence bins on $[0,1]$. For
+record $i$, let $\widehat c_i=\arg\max_c\widetilde p_{ic}$,
+$s_i=\widetilde p_{i\widehat c_i}$, and
+$a_i=\mathbb{1}\{\widehat c_i=y_i\}$. Assign
+$b_i=\min(9,\lfloor10s_i\rfloor)$. For non-empty bin
+$I_b=\{i:b_i=b\}$, let $\bar s_b$ and $\bar a_b$ denote mean confidence
+and empirical accuracy. Then
+\[
+\operatorname{ECE}_{\mathrm{top}}
+=\sum_{b:|I_b|>0}\frac{|I_b|}{n}
+\left|\bar a_b-\bar s_b\right|.
+\]
+The reported nested outer-OOF ECE is a point estimate over the 371
+outer predictions, using the outer-year-specific temperatures fitted
+without the corresponding outer labels. The C1 values are CatBoost
+0.064783, Random Forest 0.058135, XGBoost 0.084028, LightGBM 0.079445,
+and multinomial logistic regression 0.100865. These are ten-bin
+top-label estimates, not classwise or full-vector calibration
+measures. No bootstrap confidence interval for ECE is asserted.
 
-`0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.60, 0.70, 0.80,
-0.90, 1.00, 1.10, 1.25, 1.50, 1.75, 2.00, 2.50, 3.00, 4.00`.
+\subsection*{3.3 Split conformal prediction and delayed-feedback ACI}\label{conformal-aci}
 
-The fitted temperature and percentile bootstrap 95\% interval are
-reported for each model arm. The interval quantifies row-resampling
-instability on the fixed finite candidate grid; it is not a
-continuous-parameter confidence interval. Boundary-hit diagnostics are
-retained. Reliability diagrams use ten top-label confidence bins,
-displaying bin counts, mean confidence, and empirical accuracy. ECE is
-reported as a point estimate only: the Owner-accepted computational
-diagnostics artifact contains no bootstrap ECE confidence interval, and
-none is imputed. Table 5 and Figure 3 summarize calibration.
-
-For each probability vector \(\mathbf{p}_i\), the implementation first
-forms \(z_{ic}=\log(\max(10^{-15},p_{ic}))\), then applies
-\(p_{ic}(T)=\operatorname{softmax}_c(z_i/T)\). The selected temperature
-is the grid minimizer of negative log-likelihood on the disjoint
-probability-calibration subset: \[\widehat T
-=\underset{T\in\mathcal{T}}{\arg\min}\;
-\left[-\frac{1}{196}\sum_{i=1}^{196}
-\log p_{i,y_i}(T)\right],\] where \(\mathcal{T}\) is the exact 22-value
-grid listed above, from 0.10 to 4.00. This is a finite-grid search, not
-continuous optimization; ties are resolved by the first grid value
-encountered under the implementation's strict improvement tolerance.
-
-For \(n\) evaluation records and eight classes, the reported multiclass
-Brier score is
-\[\operatorname{BS}=\frac{1}{n}\sum_{i=1}^{n}\sum_{c=1}^{8}
-\left(p_{ic}-\mathbb{1}\{y_i=c\}\right)^2.\] The top-label ECE uses
-\(B=10\) equal-width confidence bins. Let
-\(\hat c_i=\arg\max_c p_{ic}\), \(s_i=p_{i\hat c_i}\), and
-\(a_i=\mathbb{1}\{\hat c_i=y_i\}\); assign each record to
-\(b_i=\min(9,\lfloor 10s_i\rfloor)\). For bin \(b\), let
-\(I_b=\{i:b_i=b\}\), \(\bar s_b=|I_b|^{-1}\sum_{i\in I_b}s_i\), and
-\(\bar a_b=|I_b|^{-1}\sum_{i\in I_b}a_i\). Then
-\[\operatorname{ECE}_{\mathrm{top}}=
-\sum_{b:|I_b|>0}\frac{|I_b|}{n}
-\left|\bar a_b-\bar s_b\right|.\] This is a top-label, fixed-bin
-estimate, not a classwise or full-vector calibration metric. ECE remains
-a point estimate only: no ECE bootstrap interval is present in the
-diagnostics artifact.
-
-\subsection*{3.3 Conformal prediction}\label{conformal-prediction}
-
-Conformal quantiles are estimated from the disjoint 181-record
-conformal-calibration subset. The two evaluated nonconformity
-constructions are least ambiguous class (LAC) and adaptive prediction
-set (APS), at nominal miscoverage levels \ensuremath{\alpha}=0.01, 0.05, and 0.10. Test
-summaries include empirical marginal coverage, mean and median set size,
-singleton and empty-set rates, and class-conditional coverage by CAUSE
-category. Table 4 reports detailed results; Figure 4 displays
-coverage--efficiency.
-
-Let \(\tilde p_{ic}\) denote the temperature-scaled probability for
-calibration record \(i\). The LAC nonconformity score is
-\[s_i^{\mathrm{LAC}}=1-\tilde p_{i,y_i},
+Conformal scores are calibrated on the disjoint 181-record
+Validation-Conformal subset, which remains a fixed anchor throughout
+the online evaluation. The primary nonconformity score is least
+ambiguous class (LAC),
+\[
+s_i^{\mathrm{LAC}}=1-\widetilde p_{i,y_i},
 \qquad
-\Gamma_{\mathrm{LAC}}(x)=
-\{c:1-\tilde p_c(x)\leq\widehat q_{1-\alpha}\}.\] For APS, classes are
-ordered by descending probability, with exact ties resolved by ascending
-locked class index. If \(r_i(y_i)\) is the position of the true class in
-this order, the deterministic APS score is the cumulative probability
-through the true class: \[s_i^{\mathrm{APS}}=
-\sum_{j=1}^{r_i(y_i)}\tilde p_{i,(j)}.\] The non-randomized APS prediction set includes the highest-ranked classes
-up to and including the first rank \(m\) whose cumulative probability
-reaches or exceeds \(\widehat q_{1-\alpha}\) (within floating-point
-tolerance \(10^{-15}\)):
-\[\Gamma_{\mathrm{APS}}(x)=\left\{(1),\ldots,(m^*):\; m^*=\min\Big\{m\in\{1,\ldots,8\}:\sum_{j=1}^{m}\tilde p_{(j)}(x)+10^{-15}\geq\widehat q_{1-\alpha}\Big\}\right\},\]
-and returns all eight classes if \(\widehat q_{1-\alpha}=+\infty\).
-This matches the locked calibration score \(s_i^{\mathrm{APS}}\) and
-prediction-set implementation in \texttt{layer3\_model\_upgrade.py}.
+\Gamma_{\mathrm{LAC}}(x)
+=\{c:1-\widetilde p_c(x)\leq\widehat q_{1-\alpha}\}.
+\]
+The second score is regularized adaptive prediction sets (RAPS), with
+$k_{\mathrm{reg}}=1$ and $\lambda_{\mathrm{reg}}=0.01$. If
+$r_i(y_i)$ is the rank of the true class under descending probability
+(with exact ties resolved by ascending locked class index), its score is
+\[
+s_i^{\mathrm{RAPS}}
+=\sum_{j=1}^{r_i(y_i)}\widetilde p_{i,(j)}
++\lambda_{\mathrm{reg}}\max\{0,r_i(y_i)-k_{\mathrm{reg}}\}.
+\]
+The RAPS set adds classes in that same order and stops at the first
+rank $m$ for which
+\[
+\sum_{j=1}^{m}\widetilde p_{(j)}(x)
++\lambda_{\mathrm{reg}}\max\{0,m-k_{\mathrm{reg}}\}
++10^{-15}
+\geq\widehat q_{1-\alpha}.
+\]
+The threshold-crossing class is included. This is the deterministic
+RAPS implementation used by the locked v1.2 score and set functions;
+APS is not treated as a separate evaluated score in C3.
 
-For either score, with sorted conformal-calibration scores
-\(s_{(1)}\leq\cdots\leq s_{(181)}\), the implementation uses
-\[k=\left\lceil(n_{\mathrm{cal}}+1)(1-\alpha)\right\rceil,
-\qquad
+For either score, let
+$s_{(1)}\leq\cdots\leq s_{(181)}$ be the sorted calibration scores.
+At a fixed miscoverage level $\alpha$, the split-conformal order
+statistic is
+\[
+k=\left\lceil(181+1)(1-\alpha)\right\rceil
+=\left\lceil182(1-\alpha)\right\rceil,\qquad
 \widehat q_{1-\alpha}=
 \begin{cases}
-s_{(k)},& k\leq n_{\mathrm{cal}},\\
-+\infty,& k>n_{\mathrm{cal}}.
-\end{cases}\] Here \(n_{\mathrm{cal}}=181\). In particular, at
-\(\alpha=0.01\), \(k=\lceil182\times0.99\rceil=\lceil180.18\rceil=181\),
-so the threshold is the maximum of all 181 calibration scores. At
-\(\alpha=0.05\), \(k=173\); at \(\alpha=0.10\), \(k=164\). The
-finite-sample marginal coverage statement is conditional on
-exchangeability of calibration and future examples. The temporally
-separated test partitions are not assumed exchangeable with Validation,
-so these nominal levels are not asserted as temporal guarantees.
+s_{(k)},&1\leq k\leq181,\\
++\infty,&k>181.
+\end{cases}
+\]
+The C3 evaluation uses $\alpha\in\{0.05,0.10\}$. Under the adaptive
+procedure, the nominal level is replaced at stream step $t$ by
+$\alpha_t$. The implementation's boundary behavior is explicit:
+$\alpha_t\leq0$ yields the full eight-class set; $\alpha_t\geq1$
+yields the empty set; $k_t>181$ yields the full set; and $k_t<1$
+yields the empty set. For $1\leq k_t\leq181$, the threshold is the
+$k_t$-th order statistic of the unchanged 181 calibration scores.
+The calibration anchor is never updated by stream feedback.
 
-At \ensuremath{\alpha}=0.01, the finite-sample quantile is based on order statistic k=181
-of 181 calibration scores, the maximum observed calibration score. Its
-nominal tail resolution is 1/(181+1), approximately 0.00549. The
-quantile is finite but sensitive to individual calibration observations.
-The standard conformal coverage interpretation relies on
-exchangeability; it is not a guarantee under the temporal distribution
-changes observed here.
+For each released feedback index $j$, define the error indicator
+\[
+e_j=\mathbb{1}\{y_j\notin\Gamma_j\}.
+\]
+Let $A_t$ be the set of earlier stream indices whose feedback has
+become available before prediction $t$. The ACI update is
+\[
+\alpha_t
+=\alpha+\gamma\sum_{j\in A_t}(\alpha-e_j)
+=\alpha+\gamma\left(|A_t|\alpha-\sum_{j\in A_t}e_j\right).
+\]
+There is no clipping or clamping of $\alpha_t$ to $[0,1]$. For a
+calendar-day delay $\Delta$, feedback from event $j$ is released only
+when
+\[
+j<t\quad\text{and}\quad\tau_j+\Delta\leq\tau_t,
+\]
+where $\tau_j$ is the source event timestamp. For an event-lag delay
+$L$, the one-based release rule is
+\[
+j<\max(0,t-L).
+\]
+Only feedback released under the relevant rule contributes to $A_t$;
+unreleased errors do not enter the update.
 
-\subsection*{3.4 Uncertainty and split
-sensitivity}\label{uncertainty-and-split-sensitivity}
+The C3 stream is ordered continuously as Test\_1 ($247$ records),
+Test\_2 ($374$ records), and Partial\_2026 ($88$ records), for 709
+records in total; the ACI state is not reset at partition boundaries.
+The evaluated grid comprises two models (CatBoost and Random Forest),
+two scores (LAC and RAPS), two nominal levels (0.05 and 0.10), five
+step sizes ($\gamma\in\{0,0.005,0.01,0.02,0.05\}$), and eight delay
+settings (calendar-day delays 0, 30, 90, and 180; event-lag delays
+0, 5, 15, and 30), yielding 320 configurations. The $\gamma=0$
+configurations are checked for rowwise equality with fixed-anchor
+marginal split conformal, including $\alpha_t$, quantile index,
+threshold, status, and prediction set. Calendar-day and event-lag
+zero-delay trajectories are also checked for exact parity.
 
-Classification metric intervals use 500 deterministic stratified
-percentile bootstrap replicates, with seeds derived from the locked seed
-42. Temperature uncertainty uses 500 bootstrap resamples of the
-probability-calibration subset. The split-sensitivity analysis repeats
-probability/conformal role assignment under 20 fixed deterministic
-SHA-256 salts while keeping the Train-fitted model state fixed. For each
-salt, it records fitted temperature, conformal quantiles, and
-Test\_1/Test\_2 coverage and mean set size. Table 5 reports mean,
-standard deviation, minimum, and maximum across the 20 salts.
+For immediate feedback only (calendar $\Delta=0$ or event lag $L=0$),
+with $\gamma>0$ and stream length $T=709$, the implementation checks the
+finite-sequence algebraic bound
+\[
+\left|\widehat{\mathrm{miscoverage}}-\alpha\right|
+\leq
+\frac{\max\{\alpha,1-\alpha\}+\gamma}{T\gamma}.
+\]
+This bound is restricted to immediate feedback. It is not asserted for
+positive feedback delays and is not a distribution-free temporal
+coverage guarantee. More generally, the usual split-conformal
+marginal-coverage interpretation is conditional on exchangeability
+between calibration and future examples; temporal separation and
+distribution shift mean that nominal coverage is not claimed as a
+guarantee for the later partitions.
 
-Top-label ECE confidence intervals are unavailable in the Owner-accepted
-computational diagnostics artifact (internal status
-\texttt{DIAGNOSTICS\_PENDING\_SCIENTIFIC\_REVIEW}) and are not reported.
-Partial\_2026 is descriptive and unpooled; its sample size does not
-support treating it as a stable annual performance estimate.
+The C3 implementation and result are recorded in commit
+\texttt{337a9a1d3e348bed8ce16f075d4fcc38026f4912} and GitHub Actions
+Artifact \texttt{15837551928}; the result JSON
+\texttt{layer3\_c3\_aci\_delayed\_feedback\_v1\_5.json} has SHA-256
+\texttt{\seqsplit{588beb3f83699dbbb07e5f7542168df5e5df8c67582fe9e95e4112116b914d93}}.
+Its execution-time JSON status is \texttt{C3 NOT CLOSED --- AUDIT HOLD};
+a later governance-log closure is a separate governance event and is
+not inferred from this result snapshot.
+
+\subsection*{3.4 TreeSHAP explanation protocol}\label{treeshap-protocol}
+
+Explanation analysis is restricted to the two C1-selected models,
+CatBoost and Random Forest, and to the same 12 raw predictors and
+75-column encoded feature contract. CatBoost explanations use native
+CatBoost \texttt{ShapValues} in the \texttt{RawFormulaVal margin}
+output space, with exact tree-path-dependent TreeSHAP. Random Forest
+explanations use \texttt{shap.TreeExplainer} with
+\texttt{tree\_path\_dependent} perturbation and
+\texttt{model\_output=raw}; the resulting explanation output is in
+class-probability space. These output spaces differ and absolute SHAP
+magnitudes are therefore not compared directly across the two models.
+
+Encoded child-feature contributions are aggregated to their raw
+predictor parent by summing signed SHAP values first and taking the
+absolute value only after that sum. For raw predictor $g$, with encoded
+children $\mathcal{K}(g)$ and row-level encoded SHAP values
+$\phi_{ik}$, the grouped contribution and global importance are
+\[
+\phi_{ig}^{\mathrm{group}}
+=\sum_{k\in\mathcal{K}(g)}\phi_{ik},
+\qquad
+I_g=\frac{1}{n}\sum_{i=1}^{n}
+\left|\phi_{ig}^{\mathrm{group}}\right|.
+\]
+This order preserves cancellation between signed child contributions;
+summing child absolute values would define a different quantity and is
+not used. Grouped signed-sum conservation is verified in C2.
+
+Additivity is checked against the corresponding model output with
+tolerance $10^{-5}$. The maximum absolute residual recorded for
+CatBoost is $6.661338147750939\times10^{-15}$; for Random Forest it is
+$4.653354784833752\times10^{-11}$. Explanation stability is assessed
+using Train OOF predictions ($n=513$), the disjoint Validation
+probability-evaluation subset ($n=196$), and temporal fold comparisons.
+Cross-model comparisons use rank association and top-$k$ overlap, not
+cross-model magnitude comparisons. The C2 artifact reports Train-OOF
+Spearman $\rho=0.9580$, Kendall $\tau=0.8788$, and top-five Jaccard
+similarity $1.00$; corresponding Validation values are
+$\rho=0.9510$, $\tau=0.8788$, and top-five Jaccard $1.00$. These
+diagnostics assess explanation-ranking consistency only. SHAP values
+describe model attribution under the stated explainer and output-space
+choices; they do not establish causal effects, physical mechanisms, or
+the direction of real-world risk.
+
+The SHAP protocol and checks are recorded in GitHub Actions Artifact
+\texttt{15827310449}, file
+\texttt{layer3\_results/layer3\_c2\_shap\_stability\_v1\_4.json}
+(SHA-256
+\texttt{\seqsplit{d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72}}).
+
 
 \section*{4. Empirical Results}\label{empirical-results}
 
