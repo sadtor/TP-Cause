@@ -94,3 +94,37 @@ Reviewer 1: **PENDING**
 Reviewer 2: **PENDING**  
 Owner acceptance: **PENDING**  
 Formal status: **C3 NOT CLOSED — AUDIT HOLD**
+
+
+## Reviewer 2 clearance and raw chronology clarification
+
+Reviewer 2 has verified the pre-execution log and the 709/709 in-memory timestamp join and cleared progression to Stage 3. The owner authorization remains in force; no additional authorization is required.
+
+### Adjacent raw-order chronology
+
+The previously reported inversion counts are adjacent comparisons in original source/MDM row order, defined strictly as `timestamp[i+1] < timestamp[i]`:
+
+| Partition | Rows | Adjacent pairs | Descending adjacent pairs | Equal adjacent timestamps | Ascending adjacent pairs |
+|---|---:|---:|---:|---:|---:|
+| Test_1 | 247 | 246 | 246 (100.0%) | 0 | 0 |
+| Test_2 | 374 | 373 | 369 (98.9%) | 4 | 0 |
+| Partial_2026 | 88 | 87 | 87 (100.0%) | 0 | 0 |
+
+Thus Test_1 and Partial_2026 are strictly descending in original row order. Test_2 has 369 descending adjacent pairs and four equal-minute adjacent pairs; it has no ascending adjacent pair. The four equal-minute pairs occur at:
+- 2025-08-02 15:30 — REPORT_NUMBER 20250092 / 20250093
+- 2025-04-20 08:56 — REPORT_NUMBER 20250055 / 20250054
+- 2025-03-05 23:39 — REPORT_NUMBER 20250032 / 20250031
+- 2024-04-20 15:30 — REPORT_NUMBER 20240057 / 20240058
+
+### Same-minute timestamp ties
+
+The C3 JSON chronology block must report:
+- `same_timestamp_tie_count = 4`: number of distinct timestamp groups containing more than one target record across all 709 records.
+- `records_in_same_timestamp_tie_groups = 8`: number of records participating in those groups.
+- `same_timestamp_tie_pair_count = 4`: sum of pairwise ties within each group, `sum(n_g * (n_g - 1) / 2)`.
+
+These definitions avoid conflating tied groups, tied records, and tied pairs. The deterministic secondary ordering is ascending canonical `REPORT_NUMBER`, followed by original MDM row index. The final stream sort remains (canonical timestamp, canonical REPORT_NUMBER, original MDM row index).
+
+### Stage 3 authorization
+
+Stage 3 is cleared to proceed under the existing owner authorization. The chronology tie counts above are mandatory output metadata. The final C3 status remains **C3 NOT CLOSED — AUDIT HOLD** pending independent read-only audit and required sign-offs.
