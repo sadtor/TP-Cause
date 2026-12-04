@@ -1,4 +1,4 @@
-"""Deterministic Layer 3 Model Upgrade v1.1 (13 READY fields only).
+"""Deterministic Layer 3 Model Upgrade v1.1 (13 READY audit fields; 12 predictors).
 
 Pure-Python implementation: no optional scientific packages are required.
 The v1.0 baseline remains a separate, immutable reference artifact.
@@ -14,12 +14,13 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from .layer3_baseline import (
-    ALPHAS, READY_FIELDS, SEED, Layer3Error, CalibrationError,
-    _encode, _fit_encoder, _fit_logistic, _fit_prior, _fit_temperature,
+    ALPHAS, READY_FIELDS, MODEL_FEATURE_FIELDS, SEED, Layer3Error, CalibrationError,
+    _encode, _fit_encoder, _fit_logistic, _fit_prior,
     _metrics as _unused_metrics, _nll, _partition_for_year,
-    _prediction_set, _read_csv, _temperature_scale, _validation_split,
+    _prediction_set, _read_csv, _validation_split,
     load_dataset, _conformal_quantile,
 )
+from .layer3_calibration import fit_temperature as _shared_fit_temperature, temperature_scale as _temperature_scale_core
 
 FOREST_TREES = 31
 FOREST_MAX_DEPTH = 5
@@ -28,6 +29,14 @@ FOREST_MAX_THRESHOLDS = 16
 UPGRADE_SPEC = "TP-Cause Layer 3 Model Upgrade v1.1"
 BALANCED_LOGISTIC_ID = "class_balanced_multinomial_logistic_sgd_v1"
 TREE_ENSEMBLE_ID = "class_balanced_bagged_cart_v1"
+
+
+def _fit_temperature(y: Sequence[int], probabilities: Sequence[Sequence[float]]) -> float:
+    return _shared_fit_temperature(y, probabilities, error_type=CalibrationError)
+
+
+def _temperature_scale(probabilities: Sequence[float], temperature: float) -> list[float]:
+    return _temperature_scale_core(probabilities, temperature, error_type=CalibrationError)
 
 
 def _fit_weighted_logistic(x: Sequence[Sequence[float]], y: Sequence[int],
@@ -296,10 +305,10 @@ def run_upgrade(input_dir: str | Path, class_map_path: str | Path | None = None)
     encoder, feature_names = _fit_encoder(train)
     if len(feature_names) != len(set(feature_names)):
         raise Layer3Error("encoded feature names are not unique")
-    if not all(field + "_IS_BLANK" in feature_names for field in READY_FIELDS):
-        raise Layer3Error("one or more explicit READY blank indicators are missing")
-    if any(name.endswith("_IS_UNKNOWN") for name in feature_names):
-        raise Layer3Error("out-of-scope unknown indicators are prohibited")
+    if any(name.endswith("_IS_BLANK") or "__UNSEEN_OR_BLANK__" in name for name in feature_names):
+        raise Layer3Error("v1.1 encoder emitted a retired blank/unseen feature")
+    if any(name == "CROSSING" or name.startswith("CROSSING==") for name in feature_names):
+        raise Layer3Error("CROSSING gate-parent features are prohibited without separate allowlist authorization")
 
     x_train = [_encode(row, encoder, feature_names) for row in train]
     y_train = [row["y"] for row in train]
@@ -361,8 +370,9 @@ def run_upgrade(input_dir: str | Path, class_map_path: str | Path | None = None)
         "seed": SEED,
         "input_rows": data["input_row_count"],
         "partition_counts": data["partition_counts"],
-        "feature_fields": list(READY_FIELDS),
-        "feature_count_including_blank_indicators": len(feature_names),
+        "ready_fields": list(READY_FIELDS),
+        "feature_fields": list(MODEL_FEATURE_FIELDS),
+        "feature_count": len(feature_names),
         "feature_names": feature_names,
         "training_class_counts": {f"C{i + 1:02d}": train_counts[i] for i in range(8)},
         "models": {

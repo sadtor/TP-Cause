@@ -1,0 +1,171 @@
+name: TP-Cause MDM v1.1 + Layer 3 v1.2 Locked Real-Data Rerun
+
+on:
+  push:
+    branches:
+      - feat/mdm-v1.1-gate-aware-primary-set-a
+    paths:
+      - "scripts/run_mdm_v1_1_archive.py"
+      - "src/tp_cause/**"
+      - "tests/**"
+      - "requirements-layer3-models.txt"
+      - "docs/governance/phase_b_b3_model_upgrade_design.md"
+      - ".github/workflows/mdm-v1.1-real-data-rerun.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tp-cause-mdm-v1-1-real-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  real-data-rerun:
+    name: Exact-identity MDM v1.1 and Layer 3 rerun
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout isolated v1.1 development branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (Node.js 24)
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Verify exact triggering checkout SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual_checkout_sha="$(git rev-parse HEAD)"
+          echo "EXPECTED_GITHUB_SHA=$GITHUB_SHA"
+          echo "ACTUAL_CHECKOUT_SHA=$actual_checkout_sha"
+          if [[ "$actual_checkout_sha" != "$GITHUB_SHA" ]]; then
+            echo "CHECKOUT_SHA_MISMATCH=FAIL"
+            exit 23
+          fi
+          echo "CHECKOUT_SHA_MATCH=PASS"
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 (Node.js 24)
+        with:
+          python-version: "3.11"
+
+      - name: Install pinned Layer 3 v1.2 CPU model stack
+        run: |
+          set -euo pipefail
+          python -m pip install --only-binary=:all: -r requirements-layer3-models.txt
+          python -m pip check
+          python - <<'PY'
+          import importlib.metadata as m
+          for package in ("numpy", "scipy", "scikit-learn", "xgboost-cpu", "lightgbm", "catboost"):
+              print(f"{package}=={m.version(package)}")
+          PY
+
+      - name: Syntax-check active source and run full unit suite
+        shell: bash
+        env:
+          PYTHONPATH: src
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          NUMEXPR_NUM_THREADS: "1"
+        run: |
+          set -euo pipefail
+          python -m compileall -q src/tp_cause scripts
+          python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Fetch and verify locked source, then run the authorized pipeline
+        shell: bash
+        env:
+          PHMSA_LOCKED_ARCHIVE_URL: ${{ secrets.PHMSA_LOCKED_ARCHIVE_URL }}
+          PYTHONPATH: src
+          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONHASHSEED: "0"
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          NUMEXPR_NUM_THREADS: "1"
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/incident_gas_transmission_gathering_jan2010_present.zip"
+          output_root="$RUNNER_TEMP/tp-cause-mdm-v1_1-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          cleanup() {
+            status=$?
+            rm -f "$archive"
+            if [[ ! -e "$archive" ]]; then
+              echo "TEMP_ARCHIVE_CLEANUP=SUCCESS"
+            else
+              echo "TEMP_ARCHIVE_CLEANUP=FAIL"
+              status=1
+            fi
+            exit "$status"
+          }
+          trap cleanup EXIT
+
+          if [[ -z "${PHMSA_LOCKED_ARCHIVE_URL:-}" ]]; then
+            echo "OWNER_PINNED_SOURCE_URL_MISSING=FAIL"
+            exit 22
+          fi
+          echo "Attempting owner-pinned external archive source."
+          if ! curl --fail --location --retry 2 --retry-delay 2 \
+            --user-agent "TP-Cause-locked-source-fetch/1.0" \
+            "$PHMSA_LOCKED_ARCHIVE_URL" --output "$archive"; then
+            rm -f "$archive"
+            echo "OWNER_PINNED_SOURCE_DOWNLOAD=FAIL"
+            exit 22
+          fi
+          export TP_CAUSE_SOURCE_MODE="owner_pinned_external"
+          echo "OWNER_PINNED_SOURCE_DOWNLOAD=SUCCESS"
+
+          python - "$archive" <<'PY'
+          import hashlib
+          import pathlib
+          import sys
+          import zipfile
+
+          path = pathlib.Path(sys.argv[1])
+          expected_archive_size = 2304737
+          expected_archive_sha256 = "68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782"
+          member_name = "incident_gas_transmission_gathering_jan2010_present.txt"
+          expected_member_size = 6954199
+          expected_member_sha256 = "3dccc17a9c750afc7031e5333437eff325426c35d2d2fe90d3ba9b7f5fc2dc05"
+
+          archive_bytes = path.read_bytes()
+          archive_size = len(archive_bytes)
+          archive_sha = hashlib.sha256(archive_bytes).hexdigest()
+          print("ARCHIVE_SIZE_BYTES:", archive_size)
+          print("ARCHIVE_SHA256:", archive_sha)
+          if archive_size != expected_archive_size or archive_sha != expected_archive_sha256:
+              raise SystemExit("Exact locked PHMSA archive identity mismatch; fail-closed stop.")
+
+          with zipfile.ZipFile(path, "r") as zf:
+              names = zf.namelist()
+              if names.count(member_name) != 1:
+                  raise SystemExit("Expected PHMSA member is missing or duplicated.")
+              info = zf.getinfo(member_name)
+              if info.file_size != expected_member_size:
+                  raise SystemExit("PHMSA member size mismatch; fail-closed stop.")
+              member = zf.read(member_name)
+          member_sha = hashlib.sha256(member).hexdigest()
+          print("MEMBER_SIZE_BYTES:", len(member))
+          print("MEMBER_SHA256:", member_sha)
+          if len(member) != expected_member_size or member_sha != expected_member_sha256:
+              raise SystemExit("Exact locked PHMSA member identity mismatch; fail-closed stop.")
+          try:
+              member.decode("cp1252", errors="strict")
+          except UnicodeDecodeError as exc:
+              raise SystemExit(f"Strict cp1252 decode failed: {exc}") from exc
+          print("CP1252_STRICT_DECODE=PASS")
+          PY
+
+          python -B scripts/run_mdm_v1_1_archive.py \
+            --archive "$archive" \
+            --output-root "$output_root"
+
+      - name: Upload MDM v1.1 and Layer 3 outputs only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (Node.js 24)
+        with:
+          name: tp-cause-mdm-v1_1-layer3-v1_2-real-data-rerun-${{ github.run_id }}
+          path: ${{ runner.temp }}/tp-cause-mdm-v1_1-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: warn
+          retention-days: 90

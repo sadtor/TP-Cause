@@ -19,3 +19,6 @@ Thumbs.db
 # TP-Cause local raw PHMSA data — never commit
 /01_Raw_Data/incident_gas_transmission_gathering_jan2010_present.zip
 /01_Raw_Data/incident_gas_transmission_gathering_jan2010_present.txt
+
+# All private-source ZIP archives are external inputs/evidence; never commit them.
+data/private_source/*.zip

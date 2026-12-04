@@ -1,0 +1,8 @@
+# Directly pinned CPU model stack for Layer 3 v1.2 (Python 3.11).
+numpy==2.3.5
+scipy==1.17.0
+scikit-learn==1.9.1
+xgboost-cpu==3.2.0
+lightgbm==4.7.0
+catboost==1.2.10
+shap==0.50.0

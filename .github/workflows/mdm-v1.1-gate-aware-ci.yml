@@ -1,0 +1,257 @@
+name: TP-Cause MDM v1.1 Gate-aware Pytest CI
+
+on:
+  push:
+    branches:
+      - feat/mdm-v1.1-gate-aware-primary-set-a
+    paths:
+      - "src/tp_cause/**"
+      - "tests/**"
+      - "config/class_index_map.json"
+      - "requirements-layer3-models.txt"
+      - "docs/governance/phase_b_b3_model_upgrade_design.md"
+      - ".github/workflows/mdm-v1.1-gate-aware-ci.yml"
+      - "c3/**"
+      - "c3_tests/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: tp-cause-mdm-v1-1-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pytest:
+    name: Synthetic and contract pytest suite (no PHMSA archive)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout authorized development branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (Node.js 24)
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0 (Node.js 24)
+        with:
+          python-version: "3.11"
+
+      - name: Verify exact triggering checkout SHA
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual_checkout_sha="$(git rev-parse HEAD)"
+          echo "EXPECTED_GITHUB_SHA=$GITHUB_SHA"
+          echo "ACTUAL_CHECKOUT_SHA=$actual_checkout_sha"
+          test "$actual_checkout_sha" = "$GITHUB_SHA"
+          echo "CHECKOUT_SHA_MATCH=PASS"
+
+      - name: Install pinned Layer 3 CPU model stack and pytest
+        run: |
+          python -m pip install --only-binary=:all: -r requirements-layer3-models.txt pytest
+          python -m pip check
+
+      - name: Run complete repository test suite
+        env:
+          PYTHONPATH: src
+          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONHASHSEED: "0"
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          NUMEXPR_NUM_THREADS: "1"
+        run: python -m pytest -q tests
+
+      - name: Compile-check Python source and tests
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          for root in (Path("src"), Path("tests")):
+              for path in root.rglob("*.py"):
+                  compile(path.read_text(encoding="utf-8"), str(path), "exec")
+          print("PYTHON_COMPILE_CHECK: PASS")
+          PY
+
+      - name: Run C3 synthetic chronology and ACI contracts
+        env:
+          PYTHONPATH: src:.
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -B -m unittest discover -s c3_tests -p "test_*.py" -v
+
+      - name: Fetch and verify immutable C2 artifact; extract approved inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          c2_zip="$RUNNER_TEMP/tp-cause-c2-final-15827310449.zip"
+          c2_root="$RUNNER_TEMP/tp-cause-c2-input"
+          mkdir -p "$c2_root"
+          curl --fail --location --retry 2 --retry-delay 2 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15827310449/zip" \
+            --output "$c2_zip"
+          observed="$(sha256sum "$c2_zip" | awk '{print $1}')"
+          echo "C2_ARTIFACT_ID=15827310449"
+          echo "C2_ARTIFACT_SHA256=$observed"
+          test "$observed" = "8fd3f41153049338ff40f57f7f355804bc7ebe85a1d8ff0d31bccdc9124b1442"
+          python - "$c2_zip" "$c2_root" <<'PY'
+          import pathlib, sys, zipfile
+          archive, root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          required = {
+              "layer2_mdm_v1_1/mdm_primary_set_a.csv",
+              "layer2_mdm_v1_1/mdm_row_manifest.csv",
+              "layer2_mdm_v1_1/mdm_missingness.csv",
+              "layer2_mdm_v1_1/mdm_gate_parent_context.csv",
+              "layer3_results/layer3_model_upgrade_v1_1.json",
+              "layer3_results/layer3_model_upgrade_v1_2.json",
+              "layer3_results/layer3_c1_nested_selection_v1_3.json",
+              "layer3_results/layer3_c2_shap_stability_v1_4.json",
+          }
+          with zipfile.ZipFile(archive) as zf:
+              bad = zf.testzip()
+              if bad:
+                  raise SystemExit(f"C2 ZIP integrity failure: {bad}")
+              names = set(zf.namelist())
+              if not required.issubset(names):
+                  raise SystemExit(f"C2 artifact missing required members: {sorted(required-names)}")
+              forbidden = [n for n in names if n.lower().endswith((".zip", ".txt"))]
+              if forbidden:
+                  raise SystemExit(f"raw or text source members prohibited: {forbidden}")
+              locked_jsons = {
+                  "layer3_model_upgrade_v1_1.json": "4ac7b12f2903eeaa4d5b6b26f31637afe5bf7b9ef35457519e192f5d010a9668",
+                  "layer3_model_upgrade_v1_2.json": "1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c",
+                  "layer3_c1_nested_selection_v1_3.json": "6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a",
+                  "layer3_c2_shap_stability_v1_4.json": "d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72",
+              }
+              for filename, expected in locked_jsons.items():
+                  member = "layer3_results/" + filename
+                  observed = __import__("hashlib").sha256(zf.read(member)).hexdigest()
+                  if observed != expected:
+                      raise SystemExit(f"{filename}: locked SHA-256 mismatch: {observed}")
+                  print(f"LOCKED_PRIOR_JSON_SHA256[{filename}]={observed}")
+              for name in sorted(required):
+                  (root / pathlib.Path(name).name).write_bytes(zf.read(name))
+          print("C2_ZIP_INTEGRITY=PASS")
+          print("C2_APPROVED_INPUTS_EXTRACTED=8")
+          print("C2_ALL_FOUR_PRIOR_JSON_SHA256=PASS")
+          print("C2_RAW_ZIP_OR_TXT_MEMBERS=0")
+          PY
+          rm -f "$c2_zip"
+
+      - name: Fetch owner-pinned PHMSA source and run C3 only
+        env:
+          PHMSA_LOCKED_ARCHIVE_URL: ${{ secrets.PHMSA_LOCKED_ARCHIVE_URL }}
+          PYTHONPATH: src:.
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/incident_gas_transmission_gathering_jan2010_present.zip"
+          cleanup() {
+            status=$?
+            rm -f "$archive"
+            if [[ ! -e "$archive" ]]; then echo "TEMP_ARCHIVE_CLEANUP=SUCCESS"; else echo "TEMP_ARCHIVE_CLEANUP=FAIL"; status=1; fi
+            exit "$status"
+          }
+          trap cleanup EXIT
+          if [[ -z "${PHMSA_LOCKED_ARCHIVE_URL:-}" ]]; then
+            echo "OWNER_PINNED_SOURCE_URL_MISSING=FAIL"
+            exit 22
+          fi
+          curl --fail --location --retry 2 --retry-delay 2 \
+            --user-agent "TP-Cause-C3-locked-source-fetch/1.0" \
+            "$PHMSA_LOCKED_ARCHIVE_URL" --output "$archive"
+          echo "SOURCE_MODE=owner_pinned_external"
+          python - "$archive" <<'PY'
+          import hashlib, pathlib, sys, zipfile
+          p = pathlib.Path(sys.argv[1]); raw = p.read_bytes()
+          if len(raw) != 2304737 or hashlib.sha256(raw).hexdigest() != "68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782":
+              raise SystemExit("locked PHMSA archive identity mismatch")
+          member_name = "incident_gas_transmission_gathering_jan2010_present.txt"
+          with zipfile.ZipFile(p) as z:
+              if z.namelist().count(member_name) != 1:
+                  raise SystemExit("locked PHMSA member missing/duplicated")
+              info = z.getinfo(member_name); member = z.read(member_name)
+          if info.file_size != 6954199 or len(member) != 6954199:
+              raise SystemExit("locked PHMSA member size mismatch")
+          if hashlib.sha256(member).hexdigest() != "3dccc17a9c750afc7031e5333437eff325426c35d2d2fe90d3ba9b7f5fc2dc05":
+              raise SystemExit("locked PHMSA member SHA mismatch")
+          member.decode("cp1252", errors="strict")
+          print("ARCHIVE_DUAL_SHA256=PASS")
+          print("MEMBER_DUAL_SHA256=PASS")
+          print("CP1252_STRICT_DECODE=PASS")
+          PY
+          output="$RUNNER_TEMP/tp-cause-c3-output/layer3_results/layer3_c3_aci_delayed_feedback_v1_5.json"
+          python -B c3/aci_delayed_feedback.py \
+            --mdm-dir "$RUNNER_TEMP/tp-cause-c2-input" \
+            --c2-json "$RUNNER_TEMP/tp-cause-c2-input/layer3_model_upgrade_v1_2.json" \
+            --archive "$archive" \
+            --output "$output"
+          python - "$output" "$GITHUB_SHA" <<'PY'
+          import hashlib, json, pathlib, sys
+          p = pathlib.Path(sys.argv[1]); d = json.loads(p.read_text())
+          assert d["formal_status"] == "C3 NOT CLOSED — AUDIT HOLD"
+          assert d["aci"]["configuration_count"] == 320
+          assert d["aci"]["zero_delay_bitwise_equivalence_checks"] == 40
+          assert d["refit_parity_verified"] is True
+          assert d["refit_parity"]["refit_parity_verified"] is True
+          assert "provenance_probability_sha256" in d["refit_parity"]
+          prior = d["c2_reference"]["prior_json_sha256"]
+          assert len(prior) == 4
+          assert prior["v1_1"] == "4ac7b12f2903eeaa4d5b6b26f31637afe5bf7b9ef35457519e192f5d010a9668"
+          assert prior["v1_2"] == "1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c"
+          assert prior["c1_v1_3"] == "6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a"
+          assert prior["c2_v1_4"] == "d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72"
+          static = [c["static_parity"] for c in d["aci"]["configurations"] if c["gamma"] == 0.0]
+          assert len(static) == 64
+          assert all(x["alpha_t_mismatch_count"] == 0 for x in static)
+          for c in d["aci"]["configurations"]:
+              r = c["partial_2026_continuous_stream_within_partition_rolling_50"]
+              assert r["window_count"] == 39 and len(r["windows"]) == 39
+              assert r["windows"][0]["end_index_1based"] == 671
+              assert r["windows"][-1]["end_index_1based"] == 709
+          for model in d["aci"]["partial_2026_within_partition_reset_diagnostic"].values():
+              for method in model.values():
+                  for alpha in method.values():
+                      for gamma in alpha.values():
+                          for delay in gamma.values():
+                              assert delay["rolling_50"]["window_count"] == 39
+                              assert len(delay["rolling_50"]["windows"]) == 39
+          assert d["chronology"]["same_timestamp_tie_count"] == 4
+          assert d["chronology"]["records_in_same_timestamp_tie_groups"] == 8
+          assert d["chronology"]["same_timestamp_tie_pair_count"] == 4
+          print("C3_OUTPUT_SHA256=" + hashlib.sha256(p.read_bytes()).hexdigest())
+          print("C3_COMMIT_SHA=" + sys.argv[2])
+          print("C3_CONFIGURATION_COUNT=320")
+          print("C3_STATUS=C3 NOT CLOSED — AUDIT HOLD")
+          PY
+          mkdir -p "$RUNNER_TEMP/tp-cause-c3-output"
+          cat > "$RUNNER_TEMP/tp-cause-c3-output/run_manifest.json" <<EOF
+          {
+            "workflow_run_id": "$GITHUB_RUN_ID",
+            "workflow_attempt": "$GITHUB_RUN_ATTEMPT",
+            "commit_sha": "$GITHUB_SHA",
+            "ref": "$GITHUB_REF",
+            "source_mode": "owner_pinned_external",
+            "c2_artifact_id": 15827310449,
+            "c2_workflow_run_id": 47306519556,
+            "mc1_mc5": "NOT_RUN",
+            "formal_status": "C3 NOT CLOSED — AUDIT HOLD"
+          }
+          EOF
+          cp "$output" "$RUNNER_TEMP/tp-cause-c3-output/layer3_c3_aci_delayed_feedback_v1_5.json"
+
+      - name: Upload C3 output only
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tp-cause-c3-aci-delayed-feedback-v1_5-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/tp-cause-c3-output/layer3_c3_aci_delayed_feedback_v1_5.json
+            ${{ runner.temp }}/tp-cause-c3-output/run_manifest.json
+          if-no-files-found: error
+          retention-days: 90

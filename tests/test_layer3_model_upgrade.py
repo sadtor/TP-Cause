@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from tp_cause.layer3_model_upgrade import (
-    READY_FIELDS, _aps_order, _aps_prediction_set, _aps_score,
+    READY_FIELDS, MODEL_FEATURE_FIELDS, _aps_order, _aps_prediction_set, _aps_score,
     _conformal_summary, _conformal_quantile, _fit_tree_ensemble,
     _fit_weighted_logistic, _predict_ensemble, _predict_linear,
     run_upgrade, write_upgrade_result,
@@ -15,7 +15,7 @@ from test_layer3_baseline import _fixture
 
 
 class Layer3UpgradeUnitTests(unittest.TestCase):
-    def test_exact_ready_fields_and_blank_indicator_scope(self):
+    def test_thirteen_ready_audit_fields_and_twelve_predictors_have_no_blank_flags(self):
         self.assertEqual(len(READY_FIELDS), 13)
         self.assertEqual(len(set(READY_FIELDS)), 13)
         with tempfile.TemporaryDirectory() as temp:
@@ -27,10 +27,13 @@ class Layer3UpgradeUnitTests(unittest.TestCase):
             data = load_dataset(root, class_map, enforce_locked_counts=False)
             train = [row for row in data["records"] if row["partition"] == "Train"]
             encoder, names = _fit_encoder(train)
-            self.assertEqual(set(row for row in data["records"][0]["features"]), set(READY_FIELDS))
-            self.assertTrue(all(field + "_IS_BLANK" in names for field in READY_FIELDS))
-            self.assertFalse(any(name.endswith("_IS_UNKNOWN") for name in names))
-            self.assertTrue(all(f"{field}==__UNSEEN_OR_BLANK__" in names for field in CATEGORICAL_FIELDS))
+            self.assertEqual(set(data["records"][0]["features"]), set(MODEL_FEATURE_FIELDS))
+            self.assertEqual(len(MODEL_FEATURE_FIELDS), 12)
+            self.assertNotIn("CROSSING", MODEL_FEATURE_FIELDS)
+            self.assertFalse(any(name.endswith("_IS_BLANK") for name in names))
+            self.assertFalse(any("__UNSEEN_OR_BLANK__" in name for name in names))
+            self.assertFalse(any(name == "CROSSING" or name.startswith("CROSSING==") for name in names))
+            self.assertTrue(CATEGORICAL_FIELDS)
 
     def test_weighted_logistic_executes_deterministically(self):
         x = [[float(i % 3), float(i % 2)] for i in range(32)]

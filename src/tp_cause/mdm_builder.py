@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Callable, Iterable, Mapping, Sequence
 
 from . import io_guard
+from .gate_policy import (GATE_PARENT_FIELDS, MDM_V1_1_STATES,
+                          classify_blank_target_state, collect_parent_anomalies)
 
 
 PRIMARY_SET_A = (
@@ -711,8 +713,8 @@ def build_option_a_from_rows(
     if len(columns) != 621 or len(set(columns)) != 621:
         raise SchemaLockError("Option A requires 621 unique named source columns")
     _validate_feature_lock(columns)
-    if not (set(REQUIRED_METADATA) | set(PRIMARY_SET_A)).issubset(columns):
-        raise SchemaLockError("Option A source schema lacks required fields")
+    if not (set(REQUIRED_METADATA) | set(PRIMARY_SET_A) | set(GATE_PARENT_FIELDS)).issubset(columns):
+        raise SchemaLockError("Option A source schema lacks required fields, including all five gate parents")
     identity = dict(source_identity)
     checks = {
         "artifact_name": PHMSA_SOURCE_PROFILE["artifact_name"],
@@ -757,8 +759,13 @@ def build_option_a_from_rows(
         raise RowIntegrityError("Option A requires exactly 2,071 rows")
     seen, partitions = set(), {name: 0 for name in PARTITIONS}
     targets = {raw: 0 for raw in class_lookup}
-    miss = {field: {state: 0 for state in MISSINGNESS_STATES} for field in PRIMARY_SET_A}
+    miss = {field: {state: 0 for state in MDM_V1_1_STATES} for field in PRIMARY_SET_A}
     primary, row_manifest, missing, sidecar = [], [], [], []
+    gate_parent_context, gate_consistency, noncanonical_parents = [], [], []
+    state_counts_by_partition = {
+        part: {field: {state: 0 for state in MDM_V1_1_STATES} for field in OPTION_A_READY_FIELDS}
+        for part in PARTITIONS
+    }
     for number, row in enumerate(materialized, 1):
         if set(row) != set(columns) or None in row or None in row.values():
             raise RowIntegrityError("Option A row %d is ragged or differs from schema" % number)
@@ -775,13 +782,22 @@ def build_option_a_from_rows(
             raise TargetMappingError("Option A blank or unmapped CAUSE at row %d" % number)
         cid, cidx = class_lookup[target]
         targets[target] += 1
+        parents = {field: row.get(field) for field in GATE_PARENT_FIELDS}
+        gate_parent_context.append((key, part, *(("" if parents[field] is None else parents[field])
+                                                   for field in GATE_PARENT_FIELDS)))
+        consistency_rows, noncanonical_rows = collect_parent_anomalies(key, part, parents)
+        gate_consistency.extend(consistency_rows)
+        noncanonical_parents.extend(noncanonical_rows)
         raw_values = [row[field] for field in PRIMARY_SET_A]
         for field in PRIMARY_SET_A:
             value = row[field]
             blank = value is None or (isinstance(value, str) and value.strip() == "")
             if field in OPTION_A_READY_FIELDS:
-                state = classify_missingness(value, validator=validators[field])
+                # Nonblank target-cell validation has precedence over all parent gates.
+                state = (classify_blank_target_state(field, parents) if blank
+                         else classify_missingness(value, validator=validators[field]))
                 miss[field][state] += 1
+                state_counts_by_partition[part][field][state] += 1
                 missing.append((key, field, "" if value is None else value, state))
             elif blank:
                 miss[field]["ELIGIBLE_BUT_BLANK"] += 1
@@ -814,14 +830,22 @@ def build_option_a_from_rows(
     artifacts["mdm_validation_sidecar.csv"] = _csv_bytes(
         ["REPORT_NUMBER", "SOURCE_FIELD", "RAW_VALUE", "READINESS_STATE", "VALIDATION_OUTCOME",
          "REASON_CODE", "RULE_ID_VERSION", "EVIDENCE_REFERENCE", "CONTEXT_REFERENCE"], sidecar)
+    artifacts["mdm_gate_parent_context.csv"] = _csv_bytes(
+        ["REPORT_NUMBER", "PARTITION", *GATE_PARENT_FIELDS], gate_parent_context)
+    artifacts["mdm_gate_consistency_anomalies.csv"] = _csv_bytes(
+        ["REPORT_NUMBER", "PARTITION", "RULE_ID", "PARENT_FIELDS"], gate_consistency)
+    artifacts["mdm_noncanonical_parent_values.csv"] = _csv_bytes(
+        ["REPORT_NUMBER", "PARTITION", "PARENT_FIELD", "RAW_VALUE", "ANOMALY_TYPE"], noncanonical_parents)
     readiness = {**{f: "READY_FOR_IMPLEMENTATION" for f in OPTION_A_READY_FIELDS},
         **{f: "DESIGN_CANDIDATE" for f in OPTION_A_DESIGN_CANDIDATE_FIELDS},
         **{f: "BLOCKED" for f in OPTION_A_BLOCKED_FIELDS}}
     artifacts["mdm_feature_dictionary.csv"] = _csv_bytes(
         ["feature", "feature_set", "temporal_class", "source_type", "gate_policy",
          "missingness_states", "eligibility", "transformed_lineage"],
-        [(f, "Primary Set A v1.0", "PRE_EVENT", "SOURCE_TYPE_NOT_INFERRED",
-          "NO_PRIMARY_GATE_RULE_ASSUMED", "|".join(MISSINGNESS_STATES), readiness[f],
+        [(f, "Primary Set A v1.1", "PRE_EVENT", "SOURCE_TYPE_NOT_INFERRED",
+          ("GATE_PARENT_METADATA_ONLY_NOT_PREDICTIVE" if f in GATE_PARENT_FIELDS
+           else "NO_GATE_PARENT_FEATURE_AUTHORIZATION"),
+          "|".join(MDM_V1_1_STATES), readiness[f],
           "identity_raw_value; audit-only; predictive use not authorized") for f in PRIMARY_SET_A])
     exclusions = []
     for field in columns:
@@ -842,10 +866,15 @@ def build_option_a_from_rows(
     artifacts["mdm_gate_audit.csv"] = _csv_bytes(
         ["field", "candidate_parent", "set", "gate_status", "primary_disposition"], gate)
     quality = {
-        "build_mode": "option_a_strict_13_ready_20_unresolved", "row_count": 2071,
+        "build_mode": "option_a_mdm_v1_1_gate_aware_13_ready_20_unresolved", "row_count": 2071,
         "source_named_column_count": 621, "row_key": "REPORT_NUMBER", "row_key_unique": True,
         "target_field": "CAUSE", "target_mapping_counts": targets, "partition_counts": partitions,
+        "missingness_states": list(MDM_V1_1_STATES),
         "missingness_counts": miss,
+        "sidecar_state_counts_by_partition": state_counts_by_partition,
+        "gate_parent_fields_excluded_from_predictors": list(GATE_PARENT_FIELDS),
+        "gate_consistency_anomaly_count": len(gate_consistency),
+        "non_canonical_parent_value_count": len(noncanonical_parents),
         "option_a_readiness_counts": {"READY_FOR_IMPLEMENTATION": 13,
             "DESIGN_CANDIDATE": 16, "BLOCKED": 4, "EXCLUDED": 0},
         "validation_sidecar_rows": len(sidecar),
@@ -868,12 +897,14 @@ def build_option_a_from_rows(
         "positional_header_contract": dict(header),
         "feature_sets": {"Primary_Set_A_raw_audit": list(PRIMARY_SET_A),
             "Option_A_READY": sorted(OPTION_A_READY_FIELDS),
+            "model_feature_fields": sorted(f for f in OPTION_A_READY_FIELDS if f not in GATE_PARENT_FIELDS),
+            "gate_parent_fields": list(GATE_PARENT_FIELDS),
             "DESIGN_CANDIDATE_unresolved": sorted(OPTION_A_DESIGN_CANDIDATE_FIELDS),
             "BLOCKED_unresolved": sorted(OPTION_A_BLOCKED_FIELDS)},
         "target": {"field": "CAUSE", "mapping_version": class_index_map["mapping_version"],
             "class_index_map_sha256": _sha256(class_bytes)},
         "temporal_partitions": {k: {"start_year": v[0], "end_year": v[1]} for k, v in PARTITIONS.items()},
-        "missingness_states": list(MISSINGNESS_STATES), "artifact_sha256": hashes,
+        "missingness_states": list(MDM_V1_1_STATES), "artifact_sha256": hashes,
         "io_policy": "IO Guard v1.1; external output; no overwrite; manifest last",
         "limitations": ["All 33 fields are raw audit data, not an authorized predictive projection.",
             "No form revision inference, preprocessing, model fitting, CV, calibration, conformal, SHAP, or training."]
