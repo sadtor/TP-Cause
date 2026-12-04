@@ -127,6 +127,8 @@ def attach_and_audit_chronology(records: list[dict[str, Any]], timestamp_by_key:
     same_timestamp_tie_count = len(tied)
     records_in_ties = sum(len(group) for group in tied)
     pair_count = sum(len(group) * (len(group) - 1) // 2 for group in tied)
+    if (same_timestamp_tie_count, records_in_ties, pair_count) != (4, 8, 4):
+        raise ValueError("locked same-timestamp tie counters changed")
     ordered = sorted(targets, key=lambda r: (r["timestamp"], str(r["key"]), int(r["mdm_row_index"])))
     if any(ordered[i]["timestamp"] > ordered[i + 1]["timestamp"] for i in range(len(ordered) - 1)):
         raise ValueError("sorted stream is not monotone")
@@ -346,22 +348,16 @@ def run_aci_grid(ordered_records: list[dict[str, Any]], probabilities_by_model: 
                                     "applicable": False,
                                     "reason": "gamma_zero_or_feedback_not_immediate",
                                 }
-                            if method == "LAC" and gamma == 0.0:
-                                # Direct static Split-CP parity is checked rowwise below for both score types.
-                                static = _static_reference(probs, conf_probs, calibration_y, method, alpha,
-                                                           _raps_score, _raps_prediction_set)
+                            if gamma == 0.0:
+                                static, ref_k, ref_q, ref_status = _static_reference_state(
+                                    probs, conf_probs, calibration_y, method, alpha,
+                                    _raps_score, _raps_prediction_set)
                                 config["static_parity"] = {
-                                    "reference": "v1.2 fixed-anchor marginal Split Conformal",
+                                    "reference": "v1.2 exact fixed-anchor marginal Split Conformal",
                                     "row_count": len(y),
-                                    "prediction_set_mismatch_count": sum(a != b for a, b in zip(sets, static)),
-                                    "prediction_set_sha256": hashlib.sha256(json.dumps(sets, separators=(",", ":")).encode()).hexdigest(),
-                                }
-                            elif method == "RAPS" and gamma == 0.0:
-                                static = _static_reference(probs, conf_probs, calibration_y, method, alpha,
-                                                           _raps_score, _raps_prediction_set)
-                                config["static_parity"] = {
-                                    "reference": "v1.2 exact RAPS fixed-anchor marginal Split Conformal",
-                                    "row_count": len(y),
+                                    "k_t_mismatch_count": sum(value != ref_k for value in k_path),
+                                    "q_t_mismatch_count": sum(value != ref_q for value in q_path),
+                                    "status_mismatch_count": sum(value != ref_status for value in status_path),
                                     "prediction_set_mismatch_count": sum(a != b for a, b in zip(sets, static)),
                                     "prediction_set_sha256": hashlib.sha256(json.dumps(sets, separators=(",", ":")).encode()).hexdigest(),
                                 }
@@ -414,15 +410,22 @@ def run_aci_grid(ordered_records: list[dict[str, Any]], probabilities_by_model: 
     }
 
 
-def _static_reference(probabilities, calibration_probabilities, calibration_y, method, alpha,
-                      raps_score, raps_prediction_set):
+def _static_reference_state(probabilities, calibration_probabilities, calibration_y, method, alpha,
+                            raps_score, raps_prediction_set):
     if method == "LAC":
         scores = [1.0 - float(p[int(t)]) for p, t in zip(calibration_probabilities, calibration_y)]
     else:
         scores = [raps_score(p, int(t), k_reg=1, lambda_reg=0.01)
                   for p, t in zip(calibration_probabilities, calibration_y)]
     k, q, status = _quantile(scores, alpha)
-    return [_prediction_set(p, method, k, q, status, raps_prediction_set) for p in probabilities]
+    sets = [_prediction_set(p, method, k, q, status, raps_prediction_set) for p in probabilities]
+    return sets, k, q, status
+
+
+def _static_reference(probabilities, calibration_probabilities, calibration_y, method, alpha,
+                      raps_score, raps_prediction_set):
+    return _static_reference_state(probabilities, calibration_probabilities, calibration_y,
+                                   method, alpha, raps_score, raps_prediction_set)[0]
 
 
 def _metric_parity(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
@@ -490,7 +493,10 @@ def run_c3(mdm_dir: Path, c2_json_path: Path, archive_path: Path, output_path: P
             "refit_sha256": canonical_probability_sha256(arr_new),
             "max_abs_delta": float(delta.max()),
             "mismatch_count": int(np.count_nonzero(delta != 0.0)),
+            "passed": bool(float(delta.max()) <= 1e-10),
         }
+        if not fold_rows[model]["passed"]:
+            raise ValueError(f"{model}: Train OOF rowwise refit parity exceeded 1e-10")
     final_encoder, feature_names = _fit_encoder(train)
     if feature_names != old["final_feature_names"] or _feature_hash(feature_names) != old["final_feature_names_sha256"]:
         raise ValueError("final encoder feature-name parity failed")
@@ -584,9 +590,40 @@ def run_c3(mdm_dir: Path, c2_json_path: Path, archive_path: Path, output_path: P
         calibration_probabilities[model] = probabilities[model]["Validation_conformal_181"]
     grid = run_aci_grid(ordered, ordered_probabilities, calibration_probabilities,
                         calibration_y, source_metadata)
-    if any(c.get("static_parity", {}).get("prediction_set_mismatch_count", 0) != 0
+    if any(any(c.get("static_parity", {}).get(k, 0) != 0 for k in
+                   ("k_t_mismatch_count", "q_t_mismatch_count", "status_mismatch_count",
+                    "prediction_set_mismatch_count"))
            for c in grid["configurations"] if c["gamma"] == 0.0):
-        raise ValueError("gamma=0 rowwise static Split-CP parity failed")
+        raise ValueError("gamma=0 rowwise k_t/q_t/status/prediction-set static parity failed")
+    conformal_evaluation_parity = {}
+    for model in MODELS:
+        conformal_evaluation_parity[model] = {}
+        for partition in ("Test_1", "Test_2", "Partial_2026"):
+            conformal_evaluation_parity[model][partition] = {}
+            for alpha in ALPHAS:
+                for method in ("LAC", "RAPS"):
+                    config = next(c for c in grid["configurations"]
+                                  if c["model"] == model and c["score"] == method
+                                  and c["alpha"] == alpha and c["gamma"] == 0.0
+                                  and c["delay_kind"] == "calendar_day" and c["delay"] == 0)
+                    new_metrics = config["partition_metrics"][partition]
+                    old_metrics = old["conformal_evaluation"][partition][model][
+                        "unweighted_temperature_scaled"][str(alpha)]["marginal"][method]
+                    fields = (("coverage", "empirical_coverage"),
+                              ("mean_set_size", "mean_set_size"),
+                              ("singleton_rate", "singleton_rate"),
+                              ("empty_rate", "empty_rate"))
+                    deltas = {}
+                    passed = True
+                    for new_key, old_key in fields:
+                        a, b = float(new_metrics[new_key]), float(old_metrics[old_key])
+                        deltas[new_key] = {"refit": a, "v1_2": b, "absolute_delta": abs(a-b)}
+                        if not math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-10):
+                            passed = False
+                    conformal_evaluation_parity[model][partition][f"{method}:{alpha}"] = {
+                        "passed": passed, "metrics": deltas}
+                    if not passed:
+                        raise ValueError(f"{model}/{partition}/{method}/{alpha}: v1.2 conformal metric parity failed")
     result = {
         "specification": "TP-Cause Layer 3 C3 ACI Delayed Feedback v1.5",
         "formal_status": "C3 NOT CLOSED — AUDIT HOLD",
@@ -607,6 +644,14 @@ def run_c3(mdm_dir: Path, c2_json_path: Path, archive_path: Path, output_path: P
             "train_oof_513_rowwise": fold_rows,
             "validation_test_metrics": parity,
             "validation_conformal_181": conformal_parity,
+            "test_and_partial_2026_static_conformal_metrics": conformal_evaluation_parity,
+            "metric_parity_scope": {
+                "Validation_probability_eval_196": "metric parity verified",
+                "Validation_conformal_181": "metric parity verified against v1.2 calibration diagnostics",
+                "Test_1": "metric parity verified",
+                "Test_2": "metric parity verified",
+                "Partial_2026": "metric parity verified where v1.2 evaluation metrics exist",
+            },
             "probability_fingerprints": hashes,
             "probability_hash_interpretation": "SHA-256 fingerprints only; not a substitute for rowwise parity",
             "tolerances": {"rel_tol": 1e-9, "abs_tol": 1e-10},
