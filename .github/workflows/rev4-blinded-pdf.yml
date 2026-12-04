@@ -1,0 +1,72 @@
+name: TP-Cause Rev4 Blinded PDF Build
+
+on:
+  push:
+    branches:
+      - docs/manuscript-ress-v1-blinded
+    paths:
+      - 'docs/manuscript/latex/TP-Cause_manuscript_rev4_phase_c.tex'
+      - 'docs/manuscript/figures/**'
+      - '.github/workflows/rev4-blinded-pdf.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-rev4-blinded:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact blinded-manuscript branch
+        uses: actions/checkout@v4
+        with:
+          ref: docs/manuscript-ress-v1-blinded
+
+      - name: Install LaTeX and PDF audit tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y texlive-latex-recommended texlive-publishers texlive-latex-extra texlive-fonts-recommended poppler-utils
+
+      - name: Compile the committed blinded Rev4 standalone source twice
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/build"
+          cd docs/manuscript/latex
+          for pass in 1 2; do
+            pdflatex -interaction=nonstopmode -halt-on-error -file-line-error \
+              -output-directory="$GITHUB_WORKSPACE/build" \
+              TP-Cause_manuscript_rev4_phase_c.tex \
+              2>&1 | tee "$GITHUB_WORKSPACE/build/pdflatex-pass-${pass}.log"
+          done
+          test -s "$GITHUB_WORKSPACE/build/TP-Cause_manuscript_rev4_phase_c.pdf"
+
+      - name: Audit blinded metadata, identity strings, references, and layout
+        shell: bash
+        run: |
+          set -euo pipefail
+          PDF="$GITHUB_WORKSPACE/build/TP-Cause_manuscript_rev4_phase_c.pdf"
+          pdfinfo "$PDF" | tee "$GITHUB_WORKSPACE/build/pdfinfo.txt"
+          grep -Fq 'Author:          Anonymous' "$GITHUB_WORKSPACE/build/pdfinfo.txt"
+          pdftotext "$PDF" "$GITHUB_WORKSPACE/build/manuscript.txt"
+          if grep -Eiq 'Sadegh|Torfi|storfi|National Iranian Gas Company|github\.com/sadtor|zenodo\.24693160|zenodo\.24693159|tp_cause_zenodo_2026' "$GITHUB_WORKSPACE/build/manuscript.txt"; then
+            echo "FAIL: specified identity string found in blinded PDF text"
+            exit 1
+          fi
+          if grep -E 'Overfull \\hbox|undefined references|Citation .* undefined|Package hyperref Warning: Option .bookmarks.' "$GITHUB_WORKSPACE"/build/pdflatex-pass-*.log; then
+            echo "FAIL: targeted LaTeX warning/error detected"
+            exit 1
+          fi
+          sha256sum "$PDF" | tee "$GITHUB_WORKSPACE/build/SHA256SUMS.txt"
+          printf 'PASS: blinded Rev4 PDF built; metadata and specified identity scan passed.\n' | tee "$GITHUB_WORKSPACE/build/audit.txt"
+
+      - name: Upload blinded Rev4 PDF artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tp-cause-rev4-blinded-pdf
+          path: |
+            build/TP-Cause_manuscript_rev4_phase_c.pdf
+            build/SHA256SUMS.txt
+            build/pdfinfo.txt
+            build/audit.txt
+          if-no-files-found: error
+          retention-days: 30
