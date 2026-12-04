@@ -77,7 +77,7 @@ jobs:
 
       - name: Run C3 synthetic chronology and ACI contracts
         env:
-          PYTHONPATH: .
+          PYTHONPATH: src:.
           PYTHONDONTWRITEBYTECODE: "1"
         run: python -B -m unittest discover -s c3_tests -p "test_*.py" -v
 
