@@ -13,7 +13,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Sequence
 
-EXPECTED_C2_SHA256 = "1dcefc1c897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c"
+EXPECTED_C2_SHA256 = "1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c"
 EXPECTED_ARCHIVE_SHA256 = "68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782"
 EXPECTED_MEMBER_SHA256 = "3dccc17a9c750afc7031e5333437eff325426c35d2d2fe90d3ba9b7f5fc2dc05"
 EXPECTED_ARCHIVE_SIZE = 2304737
@@ -83,8 +83,10 @@ def parse_locked_source(archive_path: Path) -> tuple[dict[str, dt.datetime], dic
         "member_sha256": hashlib.sha256(member).hexdigest(),
         "encoding": "cp1252 strict", "delimiter": "TAB", "quoting": "QUOTE_NONE",
         "timestamp_source_column": "LOCAL_DATETIME",
+        "timestamp_source_column_zero_based_index": 11,
         "timestamp_parse_format": "%m/%d/%Y %H:%M",
         "timestamp_timezone": "tz-naive; interpreted as a linear naive timeline without artificial DST conversion",
+        "timezone_normalization_rule": "timezone-aware values convert to UTC; observed source is tz-naive and remains on a linear naive timeline without artificial DST conversion",
         "timestamp_join": "locked_raw_phmsa_archive:LOCAL_DATETIME via REPORT_NUMBER in-memory join",
     }
 
@@ -534,6 +536,7 @@ def run_c3(mdm_dir: Path, c2_json_path: Path, archive_path: Path, output_path: P
                 "temperature_scaled": canonical_probability_sha256(scaled),
                 "rows": len(rows), "shape": [len(rows), 8],
                 "canonical_dtype": "float64 little-endian C-contiguous",
+                "class_order": list(CLASS_IDS),
             }
             if label in ("Validation_probability_eval_196", "Test_1", "Test_2", "Partial_2026"):
                 old_block = (old["validation_probability_evaluation"][model] if label.startswith("Validation")
