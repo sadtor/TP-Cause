@@ -442,6 +442,25 @@ def _metric_parity(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     return {"passed": passed, "metrics": deltas}
 
 
+def _align_stream_probabilities(records: list[dict[str, Any]],
+                                probabilities_by_partition: dict[str, list[list[float]]],
+                                ordered_keys: list[str]) -> list[list[float]]:
+    by_key: dict[str, list[float]] = {}
+    for partition in ("Test_1", "Test_2", "Partial_2026"):
+        part_rows = [row for row in records if row["partition"] == partition]
+        part_probs = probabilities_by_partition[partition]
+        if len(part_rows) != len(part_probs):
+            raise ValueError(f"{partition}: probability/record row count mismatch")
+        for row, probs in zip(part_rows, part_probs):
+            key = str(row["key"])
+            if key in by_key:
+                raise ValueError(f"duplicate target REPORT_NUMBER while aligning stream probabilities: {key}")
+            by_key[key] = probs
+    if len(by_key) != 709 or set(by_key) != set(ordered_keys):
+        raise ValueError("stream probability REPORT_NUMBER membership mismatch")
+    return [by_key[key] for key in ordered_keys]
+
+
 def run_c3(mdm_dir: Path, c2_json_path: Path, archive_path: Path, output_path: Path) -> dict[str, Any]:
     import numpy as np
     from tp_cause.layer3_baseline import _encode, _fit_encoder, _validation_split, load_dataset
@@ -591,12 +610,12 @@ def run_c3(mdm_dir: Path, c2_json_path: Path, archive_path: Path, output_path: P
     calibration_probabilities = {}
     calibration_y = [int(r["y"]) for r in conformal_cal]
     for model in MODELS:
-        by_key = {str(r["key"]): p for r, p in zip(
-            [r for r in records if r["partition"] in ("Test_1", "Test_2", "Partial_2026")],
-            # evaluation prediction arrays are in the same partition-concatenated record order
-            probabilities[model]["Test_1"] + probabilities[model]["Test_2"] + probabilities[model]["Partial_2026"]
-        )}
-        ordered_probabilities[model] = [by_key[key] for key in ordered_keys]
+        ordered_probabilities[model] = _align_stream_probabilities(
+            records,
+            {partition: probabilities[model][partition]
+             for partition in ("Test_1", "Test_2", "Partial_2026")},
+            ordered_keys,
+        )
         calibration_probabilities[model] = probabilities[model]["Validation_conformal_181"]
     grid = run_aci_grid(ordered, ordered_probabilities, calibration_probabilities,
                         calibration_y, source_metadata)
