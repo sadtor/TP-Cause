@@ -77,6 +77,7 @@ def parse_locked_source(archive_path: Path) -> tuple[dict[str, dt.datetime], dic
     if len(by_key) != 2071:
         raise ValueError("source REPORT_NUMBER count is not 2,071")
     return by_key, raw_order, {
+        "source_mode": "owner_pinned_external",
         "archive_size_bytes": len(raw), "archive_sha256": hashlib.sha256(raw).hexdigest(),
         "member_name": MEMBER_NAME, "member_size_bytes": len(member),
         "member_sha256": hashlib.sha256(member).hexdigest(),
