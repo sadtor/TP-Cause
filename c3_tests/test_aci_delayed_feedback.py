@@ -1,0 +1,112 @@
+import datetime as dt
+import unittest
+
+from c3.aci_delayed_feedback import (
+    _metrics, _quantile, _rolling50, _run_one, attach_and_audit_chronology,
+    canonical_probability_sha256, CALENDAR_DELAYS, EVENT_DELAYS, GAMMAS,
+    MODELS, ALPHAS,
+)
+
+
+def fake_raps_score(probabilities, true_class, *, k_reg=1, lambda_reg=0.01):
+    order = sorted(range(8), key=lambda i: (-probabilities[i], i))
+    total = 0.0
+    for rank, cls in enumerate(order, 1):
+        total += probabilities[cls]
+        if cls == true_class:
+            return total + lambda_reg * max(0, rank-k_reg)
+    raise AssertionError
+
+
+def fake_raps_set(probabilities, threshold, *, k_reg=1, lambda_reg=0.01):
+    order = sorted(range(8), key=lambda i: (-probabilities[i], i))
+    chosen, total = [], 0.0
+    for rank, cls in enumerate(order, 1):
+        chosen.append(cls)
+        total += probabilities[cls]
+        if total + lambda_reg * max(0, rank-k_reg) + 1e-15 >= threshold:
+            break
+    return chosen
+
+
+class C3ContractTests(unittest.TestCase):
+    def test_canonical_probability_hash_is_stable_and_fail_closed(self):
+        rows = [[0.5, 0.5, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0]]
+        self.assertEqual(canonical_probability_sha256(rows), canonical_probability_sha256(rows))
+        with self.assertRaises(ValueError):
+            canonical_probability_sha256([[1.0, 0.0]])
+        with self.assertRaises(ValueError):
+            canonical_probability_sha256([[0.5, 0.4, 0, 0, 0, 0, 0, 0]])
+        with self.assertRaises(ValueError):
+            canonical_probability_sha256([[float("nan"), 0, 0, 0, 0, 0, 0, 0]])
+
+    def test_quantile_saturation_and_finite_sample_index(self):
+        scores = [0.1] * 181
+        self.assertEqual(_quantile(scores, 0.0), (None, None, "FULL_SET_ALPHA_NONPOSITIVE"))
+        self.assertEqual(_quantile(scores, 1.0), (0, None, "EMPTY_SET_ALPHA_GE_ONE"))
+        k, q, status = _quantile(scores, 0.10)
+        self.assertEqual((k, q, status), (164, 0.1, "FINITE_THRESHOLD"))
+        self.assertEqual(_quantile(scores, 0.001)[2], "FULL_SET_FINITE_SAMPLE_INDEX")
+
+    def test_immediate_feedback_uses_only_prior_observations(self):
+        cal = [[0.9, 0.1, 0, 0, 0, 0, 0, 0] for _ in range(181)]
+        cy = [0] * 181
+        stream = [[0.8, 0.2, 0, 0, 0, 0, 0, 0] for _ in range(3)]
+        y = [0, 0, 0]
+        stamps = [dt.datetime(2024, 1, 1) + dt.timedelta(days=i) for i in range(3)]
+        a = _run_one(stream, y, stamps, cal, cy, "LAC", 0.1, 0.05,
+                     "calendar_day", 0, fake_raps_score, fake_raps_set)
+        b = _run_one(stream, y, stamps, cal, cy, "LAC", 0.1, 0.05,
+                     "event_lag", 0, fake_raps_score, fake_raps_set)
+        self.assertEqual(a["alpha_path"], [0.1, 0.055, 0.010000000000000002])
+        self.assertEqual(a["alpha_path"], b["alpha_path"])
+        self.assertEqual(a["prediction_sets"], b["prediction_sets"])
+        delayed = _run_one(stream, y, stamps, cal, cy, "LAC", 0.1, 0.05,
+                           "event_lag", 5, fake_raps_score, fake_raps_set)
+        self.assertEqual(delayed["alpha_path"], [0.1, 0.1, 0.1])
+
+    def test_rolling_50_uses_complete_windows_only(self):
+        y = [0] * 51
+        sets = [[0] for _ in y]
+        result = _rolling50(y, sets)
+        self.assertEqual(result["window_count"], 2)
+        self.assertTrue(result["full_windows_only"])
+        self.assertEqual(result["coverage_mean"], 1.0)
+
+    def test_locked_chronology_and_tie_counters(self):
+        records, stamps = [], {}
+        for partition, count in (("Train", 985), ("Validation", 377),
+                                 ("Test_1", 247), ("Test_2", 374),
+                                 ("Partial_2026", 88)):
+            for i in range(count):
+                key = f"{partition}-{i:04d}"
+                records.append({"key": key, "partition": partition, "y": 0})
+                if partition == "Test_1":
+                    stamp = dt.datetime(2022, 12, 30) - dt.timedelta(days=i)
+                elif partition == "Test_2":
+                    day = (i // 2) * 2 if i < 8 else 8 + (i - 8)
+                    stamp = dt.datetime(2025, 12, 27) - dt.timedelta(days=day)
+                elif partition == "Partial_2026":
+                    stamp = dt.datetime(2026, 10, 3) - dt.timedelta(days=i)
+                elif partition == "Validation":
+                    stamp = dt.datetime(2020, 12, 31) - dt.timedelta(days=i)
+                else:
+                    stamp = dt.datetime(2017, 12, 31) - dt.timedelta(days=i)
+                stamps[key] = stamp
+        ordered, audit = attach_and_audit_chronology(records, stamps)
+        self.assertEqual(len(ordered), 709)
+        self.assertEqual(audit["same_timestamp_tie_count"], 4)
+        self.assertEqual(audit["records_in_same_timestamp_tie_groups"], 8)
+        self.assertEqual(audit["same_timestamp_tie_pair_count"], 4)
+        self.assertEqual(audit["raw_original_order_adjacent_comparisons"]["Test_1"]["descending_adjacent_pairs"], 246)
+        self.assertEqual(audit["raw_original_order_adjacent_comparisons"]["Test_2"]["descending_adjacent_pairs"], 369)
+        self.assertEqual(audit["raw_original_order_adjacent_comparisons"]["Test_2"]["equal_adjacent_timestamps"], 4)
+        self.assertEqual(audit["raw_original_order_adjacent_comparisons"]["Partial_2026"]["descending_adjacent_pairs"], 87)
+
+    def test_locked_grid_has_exactly_320_configurations(self):
+        self.assertEqual(len(MODELS) * 2 * len(ALPHAS) * len(GAMMAS) *
+                         (len(CALENDAR_DELAYS) + len(EVENT_DELAYS)), 320)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
