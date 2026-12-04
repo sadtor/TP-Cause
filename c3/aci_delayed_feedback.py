@@ -153,11 +153,7 @@ def attach_and_audit_chronology(records: list[dict[str, Any]], timestamp_by_key:
         "raw_original_order_is_nonincreasing_all_partitions": True,
         "sorted_stream_monotonicity": "PASS",
         "interpartition_chronology": "PASS",
-        "interpartition_ranges": {
-            name: {"n": len(rows), "min": min(r["timestamp"] for r in rows).isoformat(sep=" "),
-                   "max": max(r["timestamp"] for r in rows).isoformat(sep=" ")}
-            for name, rows in by_part.items()
-        },
+        "interpartition_chronology": "PASS",
         "same_timestamp_tie_count": same_timestamp_tie_count,
         "records_in_same_timestamp_tie_groups": records_in_ties,
         "same_timestamp_tie_pair_count": pair_count,
@@ -166,15 +162,16 @@ def attach_and_audit_chronology(records: list[dict[str, Any]], timestamp_by_key:
             "records_in_same_timestamp_tie_groups": "records participating in those groups",
             "same_timestamp_tie_pair_count": "sum(n_g*(n_g-1)/2) across tied groups",
         },
-        "same_timestamp_tie_groups": [
-            {"timestamp": group[0]["timestamp"].isoformat(sep=" "),
-             "report_numbers": sorted(str(r["key"]) for r in group)}
+        "same_timestamp_tie_group_report_numbers": [
+            sorted(str(r["key"]) for r in group)
             for group in sorted(tied, key=lambda g: g[0]["timestamp"])
         ],
         "stream_sort": ["canonical_LOCAL_DATETIME", "ascending_canonical_REPORT_NUMBER", "original_MDM_row_index"],
-        "stream_records": [{"REPORT_NUMBER": r["key"], "PARTITION": r["partition"],
-                            "timestamp": r["timestamp"].isoformat(sep=" "),
-                            "mdm_row_index": r["mdm_row_index"]} for r in ordered],
+        "sorted_stream_record_count": len(ordered),
+        "sorted_stream_report_number_sha256": hashlib.sha256(
+            json.dumps([str(r["key"]) for r in ordered], separators=(",", ":")).encode("utf-8")
+        ).hexdigest(),
+        "timestamp_values_persisted": False,
     }
     return ordered, chronology
 
