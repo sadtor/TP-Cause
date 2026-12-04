@@ -456,7 +456,7 @@ def _align_stream_probabilities(records: list[dict[str, Any]],
             if key in by_key:
                 raise ValueError(f"duplicate target REPORT_NUMBER while aligning stream probabilities: {key}")
             by_key[key] = probs
-    if len(by_key) != 709 or set(by_key) != set(ordered_keys):
+    if len(by_key) != len(ordered_keys) or set(by_key) != set(ordered_keys):
         raise ValueError("stream probability REPORT_NUMBER membership mismatch")
     return [by_key[key] for key in ordered_keys]
 
