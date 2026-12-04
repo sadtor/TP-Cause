@@ -134,7 +134,8 @@ def attach_and_audit_chronology(records: list[dict[str, Any]], timestamp_by_key:
         raise ValueError("sorted stream is not monotone")
     by_part = {name: [r for r in ordered if r["partition"] == name] for name in partition_order}
     if not (max(r["timestamp"] for r in by_part["Test_1"]) <
-            min(r["timestamp"] for r in by_part["Test_2"]) <
+            min(r["timestamp"] for r in by_part["Test_2"]) and
+            max(r["timestamp"] for r in by_part["Test_2"]) <
             min(r["timestamp"] for r in by_part["Partial_2026"])):
         raise ValueError("interpartition chronology violation")
     if sum(v["ascending_adjacent_pairs"] for v in raw_adjacent.values()) != 0:
@@ -335,7 +336,7 @@ def run_aci_grid(ordered_records: list[dict[str, Any]], probabilities_by_model: 
                                 "alpha_trajectory": result["alpha_trajectory"],
                                 "rolling_50": result["rolling_50"],
                             }
-                            if delay_kind == "calendar_day" and delay == 0 and gamma > 0:
+                            if delay == 0 and gamma > 0:
                                 observed = abs(sum(errors) / len(errors) - alpha)
                                 bound = (max(alpha, 1.0 - alpha) + gamma) / (len(y) * gamma)
                                 config["algebraic_cumulative_miscoverage_bound_under_immediate_feedback"] = {
