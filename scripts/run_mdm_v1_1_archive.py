@@ -13,8 +13,9 @@ import os
 from pathlib import Path
 from typing import Any
 
-from tp_cause import (io_guard, layer3_baseline, layer3_diagnostics,
-                      layer3_model_upgrade, layer3_model_upgrade_v1_2, mdm_builder)
+from tp_cause import (io_guard, layer3_baseline, layer3_c1_nested_selection,
+                      layer3_diagnostics, layer3_model_upgrade,
+                      layer3_model_upgrade_v1_2, mdm_builder)
 from tp_cause.layer3_calibration import TEMPERATURE_GRID
 
 
@@ -110,14 +111,30 @@ def main() -> int:
         upgrade_v1_2, upgrade_v1_2_path, layer2_input_dir=layer2_dir
     )
 
-    print("STAGE 5/5: Run MC1-MC5 Layer 3 revision diagnostics v1.1", flush=True)
+    print("STAGE 5/6: Run authorized C1 nested selection and ECE", flush=True)
+    v1_2_input_sha256 = hashlib.sha256(upgrade_v1_2_path.read_bytes()).hexdigest()
+    c1_result = layer3_c1_nested_selection.run_c1(
+        layer2_dir, upgrade_v1_2, v1_2_input_sha256=v1_2_input_sha256
+    )
+    c1_path = results_dir / "layer3_c1_nested_selection_v1_3.json"
+    layer3_c1_nested_selection.write_c1_result(
+        c1_result, c1_path, layer2_input_dir=layer2_dir
+    )
+    print(json.dumps({
+        "stage": "C1_COMPLETED",
+        "selected_top2_models": c1_result["top2_selection_rule"]["selected_top2_models"],
+        "nested_outer_oof_n": c1_result["nested_design"]["outer_oof_total"],
+        "ece_partitions": list(c1_result["ece"]["partitions"]),
+    }, sort_keys=True), flush=True)
+
+    print("STAGE 6/6: Run MC1-MC5 Layer 3 revision diagnostics v1.1", flush=True)
     diagnostics = layer3_diagnostics.run_revision_diagnostics(layer2_dir)
     diagnostics_path = results_dir / "layer3_revision_diagnostics_v1_1.json"
     layer3_diagnostics.write_revision_diagnostics(
         diagnostics, diagnostics_path, layer2_input_dir=layer2_dir
     )
 
-    output_files = [baseline_path, upgrade_path, upgrade_v1_2_path, diagnostics_path]
+    output_files = [baseline_path, upgrade_path, upgrade_v1_2_path, c1_path, diagnostics_path]
     summary = {
         "status": "COMPLETED",
         "source": {
@@ -171,6 +188,14 @@ def main() -> int:
                 "oof_n": upgrade_v1_2["oof"]["observed_n"],
                 "fold_count": len(upgrade_v1_2["fold_summaries"]),
                 "partition_counts": upgrade_v1_2["partition_counts"],
+            },
+            "c1_nested_selection_v1_3": {
+                "specification": c1_result["specification"],
+                "selected_top2_models": c1_result["top2_selection_rule"]["selected_top2_models"],
+                "nested_outer_oof_n": c1_result["nested_design"]["outer_oof_total"],
+                "candidate_count": len(c1_result["candidate_models"]),
+                "ece_partition_count": len(c1_result["ece"]["partitions"]),
+                "output_sha256": hashlib.sha256(c1_path.read_bytes()).hexdigest(),
             },
             "revision_diagnostics": {
                 "specification": diagnostics["specification"],
