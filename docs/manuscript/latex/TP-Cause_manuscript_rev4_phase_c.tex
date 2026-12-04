@@ -474,9 +474,10 @@ regression. All candidates use the locked 12-predictor C1 feature
 contract and the Train-only preprocessing representation described in
 Section~2.3. The empirical-prior reference is retained as a descriptive
 baseline where reported, but it is not one of the five candidate models
-ranked by the C1 selection rule. The primary procedure uses no post-fit probability adjustment, and
-no weighted-logistic arm is part of the
-selected primary model procedure.
+ranked by the C1 selection rule. The primary procedure uses no class-reweighting probability
+correction; its only post-fit probability calibration is the Train-only
+temperature scaling described in Section~3.2. No weighted-logistic arm
+is included.
 
 Model selection is conducted entirely within Train (2010--2017) using
 nested, expanding-window out-of-fold (OOF) predictions. The outer
