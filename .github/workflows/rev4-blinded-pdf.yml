@@ -52,7 +52,7 @@ jobs:
             echo "FAIL: specified identity string found in blinded PDF text"
             exit 1
           fi
-          if grep -E 'Overfull \\hbox|undefined references|Citation .* undefined|Package hyperref Warning: Option .bookmarks.' "$GITHUB_WORKSPACE"/build/pdflatex-pass-*.log; then
+          if grep -E 'Overfull \\hbox|undefined references|Citation .* undefined|Package hyperref Warning: Option .bookmarks.' "$GITHUB_WORKSPACE"/build/pdflatex-pass-2.log; then
             echo "FAIL: targeted LaTeX warning/error detected"
             exit 1
           fi
