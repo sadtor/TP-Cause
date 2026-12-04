@@ -92,7 +92,7 @@ This is the leakage-free nested Train-only Top-2 pair selected under the pre-reg
 | LightGBM | 2.00 |
 | CatBoost | 1.00 |
 
-All five final Train-OOF temperatures match the v1.2 final temperatures exactly (numerical difference = 0 for each model). All 20 outer-year fitted temperatures and all five final temperatures carry explicit lower/upper grid-boundary flags: **all 40 `lower_grid_boundary_hit` / `upper_grid_boundary_hit` flags are false**.
+All five final Train-OOF temperatures match the v1.2 final temperatures exactly (numerical difference = 0 for each model). The 15 outer-year temperatures plus five final Train-OOF temperatures (20 fitted temperatures total; 40 boundary flags, all `false`) carry explicit lower/upper grid-boundary flags.
 
 ## 5. Top-label ECE audit
 
