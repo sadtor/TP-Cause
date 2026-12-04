@@ -229,7 +229,8 @@ def run_c2(input_dir, v12, c1, *, v1_2_input_sha256, c1_input_sha256):
         temporal[m]={"fold_years":[int(y) for y in years],"pairwise_six_fold_comparisons":pairs,
           "predictor_rank_summary":{f:{"mean_rank":float(rr[:,j].mean()),"rank_std":float(rr[:,j].std(ddof=1)),
              "min_rank":float(rr[:,j].min()),"max_rank":float(rr[:,j].max())}
-             for j,f in enumerate(MODEL_FEATURE_FIELDS)}}
+             for j,f in enumerate(MODEL_FEATURE_FIELDS)},
+          "fold_importance_by_year":fold_summ[m]}
     boot = {m:{
         "Validation_probability_eval_196":_boot(full_grouped[m]["Validation_probability_eval_196"],42001,"Validation_probability_eval_196"),
         "Train_OOF_513":_boot(pooled[m],42002,"Train_OOF_513")} for m in LOCKED_MODELS}
