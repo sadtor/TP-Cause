@@ -153,7 +153,6 @@ def attach_and_audit_chronology(records: list[dict[str, Any]], timestamp_by_key:
         "raw_original_order_is_nonincreasing_all_partitions": True,
         "sorted_stream_monotonicity": "PASS",
         "interpartition_chronology": "PASS",
-        "interpartition_chronology": "PASS",
         "same_timestamp_tie_count": same_timestamp_tie_count,
         "records_in_same_timestamp_tie_groups": records_in_ties,
         "same_timestamp_tie_pair_count": pair_count,
@@ -339,6 +338,7 @@ def run_aci_grid(ordered_records: list[dict[str, Any]], probabilities_by_model: 
                                 bound = (max(alpha, 1.0 - alpha) + gamma) / (len(y) * gamma)
                                 config["algebraic_cumulative_miscoverage_bound_under_immediate_feedback"] = {
                                     "name": "Algebraic Cumulative Miscoverage Bound under Immediate Feedback",
+                                    "T": len(y), "alpha_1": alpha, "gamma": gamma,
                                     "observed_absolute_miscoverage_gap": observed,
                                     "bound": bound, "passed": observed <= bound + 1e-15,
                                 }
