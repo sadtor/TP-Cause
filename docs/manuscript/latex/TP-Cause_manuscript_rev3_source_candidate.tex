@@ -1,0 +1,2210 @@
+\documentclass[preprint,11pt]{elsarticle}
+\journal{Reliability Engineering \& System Safety}
+
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,margin=1.8cm]{geometry}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,longtable,array,tabularx}
+\usepackage{adjustbox}
+\usepackage{pdflscape}
+\usepackage{microtype}
+\usepackage{etoolbox}
+\usepackage{enumitem}
+\usepackage{url}
+\usepackage{xurl}
+\usepackage{seqsplit}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  bookmarks=true,
+  bookmarksopen=true,
+  pdftitle={Temporal Generalization, Prior-Correction Trade-offs, and Conformal Prediction Limits in PHMSA Gas Transmission and Gathering Incident Cause Classification: A Retrospective Empirical Audit},
+  pdfauthor={Sadegh Torfi}
+}
+\usepackage{natbib}
+\usepackage{caption}
+\usepackage{float}
+\setlength{\LTleft}{0pt}
+\setlength{\LTright}{0pt}
+\setlength{\tabcolsep}{1.5pt}
+\emergencystretch=4em
+\AtBeginEnvironment{longtable}{\scriptsize\raggedright\emergencystretch=4em}
+\sloppy
+\renewcommand{\arraystretch}{1.08}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\pandocbounded}[1]{#1}
+\graphicspath{{figures/}}
+
+\usepackage{calc}
+% Compatibility with Pandoc longtables without captions
+\newcounter{none}
+
+\let\origincludegraphics\includegraphics
+\renewcommand{\includegraphics}[2][]{\origincludegraphics[width=0.92\linewidth,height=0.40\textheight,keepaspectratio]{#2}}
+\renewcommand{\pandocbounded}[1]{#1}
+
+\begin{document}
+\begin{frontmatter}
+\title{Temporal Generalization, Prior-Correction Trade-offs, and Conformal Prediction Limits in PHMSA Gas Transmission and Gathering Incident Cause Classification: A Retrospective Empirical Audit}
+\author[1]{Sadegh Torfi\corref{cor1}}
+\ead{storfi@gmail.com}
+\cortext[cor1]{Corresponding author}
+\affiliation[1]{organization={National Iranian Gas Company}}
+\begin{abstract}
+This retrospective audit evaluated eight-category CAUSE classification
+in 2,071 PHMSA Gas Transmission and Gathering (GTGG) incidents reported
+from 2010 through the available portion of 2026, using five
+chronological partitions. Relative to Train, class-prevalence
+total-variation distance was 0.1679, 0.0794 and 0.1767 in Test\_1,
+Test\_2 and Partial\_2026; nine of 13 READY fields contained raw blanks
+(8,885 cells), with maximum absolute missingness-rate drift reaching
+13.77 percentage points. On Test\_1, unweighted logistic regression
+achieved 0.498 accuracy and 1.544 log-loss; class-balanced logistic
+regression reduced accuracy to 0.368 and increased log-loss to 1.802,
+while improving balanced accuracy (0.300) and macro-F1 (0.237).
+Train-prevalence prior reweighting restored accuracy to 0.498 but not
+minority-class discrimination, and its log-loss (1.594) remained higher
+than the unweighted arm. Conformal sets were often six to eight classes;
+class-balanced APS returned all eight classes at nominal \ensuremath{\alpha}=0.05 on
+Test\_1. In preliminary Partial\_2026 (n=88), prior-corrected LAC
+coverage was 82.95\% at \ensuremath{\alpha}=0.05. These findings are retrospective: none
+of the 13 READY fields is verified as available at initial notification,
+so operational deployment readiness is not established.
+
+\end{abstract}
+\begin{keyword}
+gas transmission pipelines \sep incident cause classification \sep temporal distribution shift \sep class imbalance \sep probability calibration \sep conformal prediction \sep pipeline integrity management
+\end{keyword}
+\end{frontmatter}
+
+\section*{Nomenclature and
+Abbreviations}\label{nomenclature-and-abbreviations}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Term
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Definition
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+APS & Adaptive prediction sets; the cumulative-probability nonconformity
+construction used here. \\
+CAUSE & PHMSA incident-cause target field, mapped to the fixed
+eight-class label set. \\
+CI & Confidence interval. \\
+ECE & Expected calibration error; here, the ten-bin top-label
+estimate. \\
+GTGG & Gas Transmission \& Gathering. \\
+JSD & Jensen--Shannon divergence; reported with base-2 logarithms
+(bits). \\
+LAC & Least ambiguous class nonconformity score and associated
+prediction-set method. \\
+MDM & Model Design Matrix, the project's Layer 2 model-feature design
+contract. \\
+NLL & Negative log-likelihood. \\
+PHMSA & Pipeline and Hazardous Materials Safety Administration (United
+States). \\
+PIM & Pipeline integrity management. \\
+READY & Project-defined field-readiness status for the locked feature
+view; not evidence of initial-notification availability. \\
+SHA-256 & Secure Hash Algorithm with a 256-bit digest. \\
+TVD & Total-variation distance. \\
+\end{longtable}
+}
+
+\textbf{Mathematical symbols.} \(c,j\in\{1,\ldots,8\}\) index cause
+classes; \(i\) indexes records; \(n\) is the number of evaluation
+records; \(n_c\) and \(n_{\mathrm{Train}}\) are the Train count for
+class \(c\) and total Train count; \(\pi_c=n_c/n_{\mathrm{Train}}\) is
+the Train class prevalence; \(w_c=1/(8\pi_c)\) is the class-balanced
+training weight. \(\mathbf p^{\mathrm{bal}}(x)\) and
+\(\mathbf p^{\mathrm{pc}}(x)\) are balanced-model and prior-reweighted
+probability vectors; \(\mathbf p_i\) is a record's class-probability
+vector; \(p_{ic}\) is its probability for class \(c\); \(\tilde p_{ic}\)
+and \(\tilde p_c(x)\) are temperature-scaled probabilities. \(T\) is the
+temperature, \(\mathcal T\) its finite candidate grid, \(\widehat T\)
+the selected grid value, and \(z_{ic}=\log(\max(10^{-15},p_{ic}))\) the
+clipped log probability. \(y_i\) is the true class;
+\(\mathbb 1\{\cdot\}\) is the indicator function; \(\operatorname{BS}\)
+is the multiclass Brier score. For top-label ECE, \(\hat c_i\) is the
+predicted class, \(s_i\) the top-label confidence, \(a_i\) its
+correctness indicator, \(b_i\) its bin index, \(B\) the number of bins,
+\(I_b\) the records in bin \(b\), and \(\bar s_b,\bar a_b\) the bin mean
+confidence and accuracy. \(s_i^{\mathrm{LAC}}\) and
+\(s_i^{\mathrm{APS}}\) are the LAC and APS nonconformity scores;
+\(r_i(y_i)\) is the rank of the true class in descending-probability
+order. \(\alpha\) is the nominal miscoverage level; \(n_{\mathrm{cal}}\)
+is the conformal-calibration sample size;
+\(k=\lceil(n_{\mathrm{cal}}+1)(1-\alpha)\rceil\) is the conformal
+order-statistic index; \(s_{(k)}\) is the \(k\)-th ordered calibration
+score; \(\widehat q_{1-\alpha}\) is the resulting threshold; and
+\(\Gamma_{\mathrm{LAC}}(x)\) and \(\Gamma_{\mathrm{APS}}(x)\) denote the
+LAC and APS prediction sets. For prevalence comparison,
+\(\mathbf p,\mathbf q\) are class-prevalence vectors,
+\(\mathbf m=(\mathbf p+\mathbf q)/2\), and \(D_{\mathrm{KL},2}\) is
+base-2 Kullback--Leibler divergence. For raw missingness, \(r_j^{(t)}\)
+is the blank rate for field \(j\) in partition \(t\), and
+\(\Delta_j^{(t)}\) is its difference from Train. The symbols
+\(\lceil\cdot\rceil\), \(\lfloor\cdot\rfloor\), \(\arg\max\), and
+\(\arg\min\) denote ceiling, floor, maximizer, and minimizer,
+respectively.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\section*{1. Introduction}\label{introduction}
+
+Natural-gas transmission and gathering pipelines are safety-critical
+lifeline assets. Incident-cause information is used retrospectively to
+understand threats, support pipeline integrity management (PIM),
+prioritize threat assessment and inspection, and inform regulatory
+safety oversight. PHMSA incident studies have examined causal factors,
+consequences, failure likelihood, and machine-learning classification
+using historical pipeline records
+\citep{manan2021failure, xiao2023factors, xiao2024dynamic, xiao2024corroded, xiao2025predictive}.
+Recent work includes supervised cause classification from PHMSA records
+and ensemble prediction of transmission-pipeline failure causes, while
+other studies focus on time-varying risk estimation and risk-informed
+integrity planning. These studies establish the engineering relevance of
+incident data, but their estimands and evaluation designs differ: cause
+classification, failure-risk estimation, and consequence analysis are
+not interchangeable tasks.
+
+For PHMSA-based machine learning, a reported holdout accuracy is not by
+itself evidence of temporal transportability. For example, a prior
+natural-gas pipeline classification study used PHMSA incidents and a
+holdout evaluation, while subsequent transmission-pipeline studies have
+applied ensemble learning, interpolation, and other predictive
+approaches \citep{manan2021failure, xiao2025predictive}. The published
+descriptions of these studies do not establish the same locked
+chronological train/validation/test protocol used here, nor do they
+jointly report leakage-boundary auditing, calibration uncertainty, and
+conformal set efficiency on later time periods. This is a limitation of
+the evidence documented in those studies, not a claim that their
+implementations necessarily contain leakage. Temporal dependence and
+concept drift are well-established concerns in non-stationary learning,
+and dataset shift can arise through changes in covariates, class priors,
+or the conditional relationship between predictors and outcomes
+\citep{gama2014drift, webb2016drift, moreno2012shift}. Label-shift
+methods, including black-box shift estimation, rely on assumptions that
+must be distinguished from simple reweighting of a class-balanced
+classifier \citep{lipton2018labelshift}.
+
+A second methodological issue is the interaction between class imbalance
+and probability quality. Inverse-frequency weighting can change the
+decision boundary and improve minority-sensitive metrics, but the
+resulting scores need not retain the natural training prevalence as
+their implicit prior. Prior-probability adjustment is a separate
+operation, and its direction and assumptions matter
+\citep{he2009imbalance, buda2018imbalance, cui2019classbalanced, saerens2002prior, menon2021logit}.
+A defensible reliability audit therefore compares accuracy with balanced
+accuracy, macro-F1, proper probability scores, and calibration
+diagnostics rather than selecting a model from accuracy alone. Log-loss
+and the Brier score are proper scoring rules, but neither should be
+mistaken for a pure calibration statistic; reliability,
+discrimination/resolution, and sharpness are related but distinct
+properties
+\citep{gneiting2007proper, gneiting2007sharpness, brocker2009decomposition}.
+Temperature scaling is a widely used post-hoc method, while calibration
+evaluation itself depends on the calibration notion, sample size, and
+binning design
+\citep{guo2017calibration, silvafilho2023calibration, huang2020calibration}.
+
+A third issue is whether uncertainty sets are both statistically
+defensible and useful to engineers. Split conformal prediction provides
+finite-sample marginal coverage under exchangeability, but marginal
+coverage does not guarantee class-conditional protection, and exact
+distribution-free conditional coverage is generally impossible without
+additional structure
+\citep{shafer2008conformal, sadinle2019leastambiguous, barber2021conditional, fontana2023conformal, angelopoulos2023conformal}.
+Adaptive prediction sets and class-conditional approaches address
+aspects of efficiency or subgroup protection, while non-exchangeability
+and temporal shift require separate analysis rather than automatic
+transfer of the standard guarantee
+\citep{vovk2019predictive, ding2023classconditional, gibbs2025conditional}.
+In a pipeline safety context, a set containing six to eight of the eight
+PHMSA cause categories may be statistically inclusive but offer little
+practical discrimination for incident screening or threat-specific
+follow-up.
+
+Missingness is another temporal signal, not merely a preprocessing
+nuisance. A changing pattern of blank asset, location, or operating
+fields can reflect changes in reporting completeness, extraction, or the
+composition of incidents; it may also alter the information available to
+a model even when the nominal feature list is unchanged. The distinction
+between covariate drift, prior shift, concept drift, and missingness
+shift is therefore important when interpreting a temporal audit
+\citep{moreno2012shift, gama2014drift, webb2016drift, zhou2023missingness}.
+In addition, later report completeness must not be conflated with the
+information available to an operator at initial notification.
+
+This study addresses these issues through a retrospective, temporally
+ordered audit of eight-category PHMSA Gas Transmission \& Gathering
+(GTGG) CAUSE classification. Its contribution is not a new operational
+classifier or a claim of superior failure prediction. It is the joint
+empirical evaluation of (i) class-prevalence and raw-field-missingness
+drift, (ii) the trade-off between unweighted and class-balanced learning
+and the exact prior correction implemented in the locked code, (iii)
+finite-sample temperature and calibration uncertainty, and (iv) LAC/APS
+conformal coverage together with class-conditional coverage and set
+size. The analysis uses a frozen feature view, strict temporal
+partitions, and immutable computational provenance. It does not certify
+any feature as available at initial notification and does not authorize
+deployment.
+
+The study addresses four questions:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  How much do eight-class CAUSE prevalence and raw READY-field
+  missingness vary across temporally separated partitions?
+\item
+  How do unweighted, class-balanced, and prior-corrected model arms
+  trade aggregate accuracy against minority-class discrimination and
+  probability loss?
+\item
+  How sensitive are fitted temperatures and conformal outcomes to finite
+  Validation calibration samples and alternative deterministic splits?
+\item
+  Do LAC and APS achieve useful coverage--efficiency behavior on later
+  temporal partitions, including a preliminary 2026 slice?
+\end{enumerate}
+
+\section*{2. Data, Provenance, and Operational Availability Boundary}
+
+\subsection*{2.1 PHMSA GTGG incident
+records}\label{phmsa-gtgg-incident-records}
+
+The source is the PHMSA Gas Transmission \& Gathering incident archive,
+covering available records from 2010 through the partial 2026 reporting
+period. The locked source archive has SHA-256:
+
+\texttt{\seqsplit{68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782}}
+
+This archive identity is recorded in the locked Layer 1 v4.9 source
+record, Layer 2 source-profile/I/O Guard records, ENV-01 evidence, G04
+temporal descriptive re-audit, and the Governance Records Index. The
+Layer 3 diagnostics JSON does not contain this archive SHA as an
+internal field; the source identity is linked through those separate
+provenance records and the pinned-source workflow check.
+
+The Owner-accepted computational Layer 3 diagnostics artifact (Artifact
+\texttt{15394815837}; internal status
+\texttt{DIAGNOSTICS\_PENDING\_SCIENTIFIC\_REVIEW}) comprises 2,071
+incident records and eight CAUSE categories. The canonical fixed
+mapping, taken directly from \texttt{config/class\_index\_map.json} and
+Governance Methodology Decisions Section 2.1 at the frozen repository
+revision, is:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Internal class & Exact raw PHMSA \texttt{CAUSE} value \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+C01 & EQUIPMENT FAILURE \\
+C02 & CORROSION FAILURE \\
+C03 & MATERIAL FAILURE OF PIPE OR WELD \\
+C04 & EXCAVATION DAMAGE \\
+C05 & NATURAL FORCE DAMAGE \\
+C06 & INCORRECT OPERATION \\
+C07 & OTHER OUTSIDE FORCE DAMAGE \\
+C08 & OTHER INCIDENT CAUSE \\
+\end{longtable}
+}
+
+The mapping is one-to-one and preserves the exact raw strings and fixed
+class order. CAUSE is the target. The five temporal partitions are
+retained as locked; Partial\_2026 represents the available 2026 records at the archived source
+snapshot; it is not treated as a complete annual cohort and is not pooled
+with either test partition.
+
+\subsection*{2.2 Temporal partitions and analysis roles}
+
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2143}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2857}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2857}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2143}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Partition
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Years
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Role
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Train & 2010--2017 & 985 & Model and encoder fitting \\
+Validation & 2018--2020 & 377 & Disjoint probability and conformal
+calibration \\
+Test\_1 & 2021--2022 & 247 & Frozen temporal evaluation \\
+Test\_2 & 2023--2025 & 374 & Frozen temporal evaluation \\
+Partial\_2026 & Available 2026 records & 88 & Preliminary, unpooled
+reporting only \\
+\end{longtable}
+}
+
+Validation is split deterministically into 196 probability-calibration
+records and 181 conformal-calibration records. The roles are disjoint.
+Record selection operates directly at the report level over the frozen PHMSA source extract (2,071 report records, 623 physical columns, 0 missing or unmapped \texttt{CAUSE} labels, and 2,071 unique non-blank \texttt{REPORT\_NUMBER} keys). Under the locked Layer~2 governance contract, records are not deleted, merged, or deduplicated based on matching operator identifiers, event timestamps, NRC references, or narrative similarity, and \texttt{REPORT\_TYPE} or \texttt{REPORT\_RECEIVED\_DATE} are not used to infer reporting-form revisions or filter out supplemental/final filings.
+
+The canonical split is fixed by the locked v1.0 SHA-256 rule (assigning
+records with digest byte~0~$<128$ to probability calibration and $\geq 128$
+to conformal calibration); 20 additional deterministic SHA-256 salts are
+used for split-sensitivity analysis. Neither test partition nor Partial\_2026 contributes to model
+fitting, feature encoding, probability calibration, or
+conformal-quantile estimation.
+
+The class counts, proportions, and temporal prevalence distances are
+reported in Table 1. Figure 1 visualizes class prevalence and raw missingness drift.
+
+\subsection*{2.3 Feature view and leakage
+boundary}\label{feature-view-and-leakage-boundary}
+
+The locked Layer 3 experiment uses 13 READY fields: `MOP\_PSIG`,
+`PIR\_RADIUS`, `OFF\_WATER\_DEPTH`, `WATER\_DEPTH`,
+`ONSHORE\_STATE\_ABBREVIATION`, `OFFSHORE\_STATE\_ABBREVIATION`,
+`OFFSHORE\_COUNTY\_NAME`, `FEDERAL`, `LOCATION\_TYPE`, `CROSSING`,
+`PIPE\_FACILITY\_TYPE`, `CLASS\_LOCATION\_TYPE`, and
+`PRESSURE\_RESTRICTION\_IND`. Deterministic `*\_IS\_BLANK` indicators accompany all 13 fields.
+The four numeric fields (`MOP\_PSIG`, `PIR\_RADIUS`, `OFF\_WATER\_DEPTH`,
+`WATER\_DEPTH`) are median-imputed and standardized using Train observed
+medians, means, and population standard deviations (fallback 1.0), yielding
+8 numeric/blank columns. The nine categorical fields are one-hot encoded over
+their Train non-blank vocabularies, each accompanied by an explicit
+`\_\_UNSEEN\_OR\_BLANK\_\_` indicator and a `*\_IS\_BLANK` indicator, yielding
+the locked 99-dimensional feature matrix. All imputation statistics, category
+vocabularies, and scaling parameters are fitted on Train only.
+
+The Layer 1/2 feature-governance boundary remains locked.
+Candidate-only, blocked, and conditional fields are not promoted into
+the primary view. Target-derived fields (including CAUSE details and
+root-cause categories), post-event outcomes, investigation conclusions,
+incident-stage fields, report identifiers and administrative dates,
+narratives, free text, and other prohibited leakage families remain
+excluded. The diagnostics consume the existing READY\_FIELDS contract;
+they do not widen it. See
+\href{https://github.com/sadtor/TP-Cause/blob/3f0ae550de04fb905252e8eaac692c8290d63edb/docs/layer3_feature_availability_audit.md}{the operational feature-availability audit} and Supplementary Table 6.
+
+Raw blank is defined as a missing value or a string whose stripped value
+is empty. The corrected raw-cell audit reconciles each READY field
+against the Layer 2 missingness sidecar. Nine fields have non-zero raw
+blanks; the total is 8,885 field-level blank cells, not 8,885 distinct
+incident records. Four READY fields have zero raw blanks in this
+extract. Changes in raw missingness across partitions may reflect reporting completeness,
+extraction differences, incident composition, or structural field applicability
+(for example, offshore-specific fields in onshore incidents); the source extract
+does not establish the reason for individual blanks. Field-specific rates and
+signed drift versus Train are shown in Table 2 and Figure 1b.
+
+\subsection*{2.4 Initial-notification availability is not
+established}\label{initial-notification-availability-is-not-established}
+
+The intended operational prediction time considered in the availability
+audit is the operator's initial notification, before investigation,
+root-cause determination, or post-event engineering assessment. A
+field's appearance in a later PHMSA incident report does not demonstrate
+that the same value was present in the initial notification or
+retrievable from an operator system at that time.
+
+Several READY fields have plausible pre-event asset, regulatory, or
+geographic referents. That semantic property is not evidence of actual
+notification-time availability. The project does not currently have
+timestamped operator-system extracts or original initial-notification
+snapshots proving field-by-field availability. None of the 13 READY
+fields is certified as notification-available. The experiment must
+therefore be interpreted as a retrospective proxy analysis under
+explicit availability assumptions, not as a validated
+initial-notification model. This boundary is central to interpretation.
+
+\section*{3. Methodology}\label{methodology}
+
+\subsection*{3.1 Model arms}\label{model-arms}
+
+Five model arms are evaluated under a common Train-only feature
+representation:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Empirical prior:} a prevalence-based reference classifier.
+\item
+  \textbf{Unweighted multinomial logistic regression:} the unweighted
+  probabilistic linear baseline.
+\item
+  \textbf{Class-balanced multinomial logistic regression:} a weighted
+  fit intended to reduce majority-class dominance.
+\item
+  \textbf{Balanced logistic regression with prior correction:} the
+  balanced model's probabilities adjusted using the Train class-prior
+  weighting specified in the locked diagnostics.
+\item
+  \textbf{Nonlinear tree ensemble (\texttt{class\_balanced\_bagged\_cart\_v1}):}
+  a pure-Python deterministic class-balanced bagged CART ensemble (31 trees,
+  maximum depth 5, minimum leaf size 12, up to 16 candidate split thresholds
+  per feature, $\lfloor\sqrt{d}\rfloor$ features sampled without replacement
+  per node, inverse Train class-frequency weighted Gini impurity, and
+  0.5-smoothed weighted leaf probabilities).
+\end{enumerate}
+
+All model arms are implemented in pure Python without optional external
+machine-learning libraries. Both the unweighted (\texttt{multinomial\_logistic\_sgd\_v1})
+and class-balanced (\texttt{class\_balanced\_multinomial\_logistic\_sgd\_v1})
+multinomial logistic arms are fitted by deterministic gradient descent for
+100 epochs with learning rate $0.035/\sqrt{1+\mathrm{epoch}/20}$ and
+$L_2$ penalty $0.001$.
+
+The purpose is not to identify a universal winner. The arms represent
+competing approaches to class imbalance and probability estimation. They
+are compared on accuracy, balanced accuracy, macro-F1, log-loss,
+multiclass Brier score, and top-label expected calibration error (ECE).
+Results and 500-replicate bootstrap 95\% confidence intervals are given
+in Table 3 and Figure 2.
+
+In the class-balanced logistic arm, the training loss uses the
+inverse-frequency sample weight
+\(w_c=n_{\mathrm{Train}}/(8n_c)=1/(8\pi_c)\), where \(n_c\) is the Train
+count for class \(c\), \(n_{\mathrm{Train}}=985\), and
+\(\pi_c=n_c/n_{\mathrm{Train}}\). The subsequent code-level prior
+correction is applied to the balanced model's probability vector
+\(\mathbf{p}^{\mathrm{bal}}(x)\) before temperature scaling:
+\[p^{\mathrm{pc}}_c(x)
+=\frac{p^{\mathrm{bal}}_c(x)/w_c}
+{\sum_{j=1}^{8}p^{\mathrm{bal}}_j(x)/w_j}
+=\frac{p^{\mathrm{bal}}_c(x)\,\pi_c}
+{\sum_{j=1}^{8}p^{\mathrm{bal}}_j(x)\,\pi_j}
+=\operatorname{softmax}_c\!\left(\log p^{\mathrm{bal}}(x)+\log\boldsymbol{\pi}\right).\]
+This is the exact implementation in \_prior\_correct, with normalization
+after division by the class weights. It multiplies by the empirical
+Train class prevalence; it does \textbf{not} estimate a new test-period
+prior, use unlabeled target data, or implement the iterative EM
+correction of Saerens et al.~or black-box shift estimation of Lipton et
+al. \citep{saerens2002prior, lipton2018labelshift}. The term
+``prior-corrected'' in this manuscript refers only to this locked
+computational arm.
+
+\subsection*{3.2 Probability
+calibration}\label{probability-calibration}
+
+Temperature scaling is fitted using only the 196-record
+probability-calibration portion of Validation. The deterministic
+candidate grid is:
+
+`0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.60, 0.70, 0.80,
+0.90, 1.00, 1.10, 1.25, 1.50, 1.75, 2.00, 2.50, 3.00, 4.00`.
+
+The fitted temperature and percentile bootstrap 95\% interval are
+reported for each model arm. The interval quantifies row-resampling
+instability on the fixed finite candidate grid; it is not a
+continuous-parameter confidence interval. Boundary-hit diagnostics are
+retained. Reliability diagrams use ten top-label confidence bins,
+displaying bin counts, mean confidence, and empirical accuracy. ECE is
+reported as a point estimate only: the Owner-accepted computational
+diagnostics artifact contains no bootstrap ECE confidence interval, and
+none is imputed. Table 5 and Figure 3 summarize calibration.
+
+For each probability vector \(\mathbf{p}_i\), the implementation first
+forms \(z_{ic}=\log(\max(10^{-15},p_{ic}))\), then applies
+\(p_{ic}(T)=\operatorname{softmax}_c(z_i/T)\). The selected temperature
+is the grid minimizer of negative log-likelihood on the disjoint
+probability-calibration subset: \[\widehat T
+=\underset{T\in\mathcal{T}}{\arg\min}\;
+\left[-\frac{1}{196}\sum_{i=1}^{196}
+\log p_{i,y_i}(T)\right],\] where \(\mathcal{T}\) is the exact 22-value
+grid listed above, from 0.10 to 4.00. This is a finite-grid search, not
+continuous optimization; ties are resolved by the first grid value
+encountered under the implementation's strict improvement tolerance.
+
+For \(n\) evaluation records and eight classes, the reported multiclass
+Brier score is
+\[\operatorname{BS}=\frac{1}{n}\sum_{i=1}^{n}\sum_{c=1}^{8}
+\left(p_{ic}-\mathbb{1}\{y_i=c\}\right)^2.\] The top-label ECE uses
+\(B=10\) equal-width confidence bins. Let
+\(\hat c_i=\arg\max_c p_{ic}\), \(s_i=p_{i\hat c_i}\), and
+\(a_i=\mathbb{1}\{\hat c_i=y_i\}\); assign each record to
+\(b_i=\min(9,\lfloor 10s_i\rfloor)\). For bin \(b\), let
+\(I_b=\{i:b_i=b\}\), \(\bar s_b=|I_b|^{-1}\sum_{i\in I_b}s_i\), and
+\(\bar a_b=|I_b|^{-1}\sum_{i\in I_b}a_i\). Then
+\[\operatorname{ECE}_{\mathrm{top}}=
+\sum_{b:|I_b|>0}\frac{|I_b|}{n}
+\left|\bar a_b-\bar s_b\right|.\] This is a top-label, fixed-bin
+estimate, not a classwise or full-vector calibration metric. ECE remains
+a point estimate only: no ECE bootstrap interval is present in the
+diagnostics artifact.
+
+\subsection*{3.3 Conformal prediction}\label{conformal-prediction}
+
+Conformal quantiles are estimated from the disjoint 181-record
+conformal-calibration subset. The two evaluated nonconformity
+constructions are least ambiguous class (LAC) and adaptive prediction
+set (APS), at nominal miscoverage levels \ensuremath{\alpha}=0.01, 0.05, and 0.10. Test
+summaries include empirical marginal coverage, mean and median set size,
+singleton and empty-set rates, and class-conditional coverage by CAUSE
+category. Table 4 reports detailed results; Figure 4 displays
+coverage--efficiency.
+
+Let \(\tilde p_{ic}\) denote the temperature-scaled probability for
+calibration record \(i\). The LAC nonconformity score is
+\[s_i^{\mathrm{LAC}}=1-\tilde p_{i,y_i},
+\qquad
+\Gamma_{\mathrm{LAC}}(x)=
+\{c:1-\tilde p_c(x)\leq\widehat q_{1-\alpha}\}.\] For APS, classes are
+ordered by descending probability, with exact ties resolved by ascending
+locked class index. If \(r_i(y_i)\) is the position of the true class in
+this order, the deterministic APS score is the cumulative probability
+through the true class: \[s_i^{\mathrm{APS}}=
+\sum_{j=1}^{r_i(y_i)}\tilde p_{i,(j)}.\] The non-randomized APS prediction set includes the highest-ranked classes
+up to and including the first rank \(m\) whose cumulative probability
+reaches or exceeds \(\widehat q_{1-\alpha}\) (within floating-point
+tolerance \(10^{-15}\)):
+\[\Gamma_{\mathrm{APS}}(x)=\left\{(1),\ldots,(m^*):\; m^*=\min\Big\{m\in\{1,\ldots,8\}:\sum_{j=1}^{m}\tilde p_{(j)}(x)+10^{-15}\geq\widehat q_{1-\alpha}\Big\}\right\},\]
+and returns all eight classes if \(\widehat q_{1-\alpha}=+\infty\).
+This matches the locked calibration score \(s_i^{\mathrm{APS}}\) and
+prediction-set implementation in \texttt{layer3\_model\_upgrade.py}.
+
+For either score, with sorted conformal-calibration scores
+\(s_{(1)}\leq\cdots\leq s_{(181)}\), the implementation uses
+\[k=\left\lceil(n_{\mathrm{cal}}+1)(1-\alpha)\right\rceil,
+\qquad
+\widehat q_{1-\alpha}=
+\begin{cases}
+s_{(k)},& k\leq n_{\mathrm{cal}},\\
++\infty,& k>n_{\mathrm{cal}}.
+\end{cases}\] Here \(n_{\mathrm{cal}}=181\). In particular, at
+\(\alpha=0.01\), \(k=\lceil182\times0.99\rceil=\lceil180.18\rceil=181\),
+so the threshold is the maximum of all 181 calibration scores. At
+\(\alpha=0.05\), \(k=173\); at \(\alpha=0.10\), \(k=164\). The
+finite-sample marginal coverage statement is conditional on
+exchangeability of calibration and future examples. The temporally
+separated test partitions are not assumed exchangeable with Validation,
+so these nominal levels are not asserted as temporal guarantees.
+
+At \ensuremath{\alpha}=0.01, the finite-sample quantile is based on order statistic k=181
+of 181 calibration scores, the maximum observed calibration score. Its
+nominal tail resolution is 1/(181+1), approximately 0.00549. The
+quantile is finite but sensitive to individual calibration observations.
+The standard conformal coverage interpretation relies on
+exchangeability; it is not a guarantee under the temporal distribution
+changes observed here.
+
+\subsection*{3.4 Uncertainty and split
+sensitivity}\label{uncertainty-and-split-sensitivity}
+
+Classification metric intervals use 500 deterministic stratified
+percentile bootstrap replicates, with seeds derived from the locked seed
+42. Temperature uncertainty uses 500 bootstrap resamples of the
+probability-calibration subset. The split-sensitivity analysis repeats
+probability/conformal role assignment under 20 fixed deterministic
+SHA-256 salts while keeping the Train-fitted model state fixed. For each
+salt, it records fitted temperature, conformal quantiles, and
+Test\_1/Test\_2 coverage and mean set size. Table 5 reports mean,
+standard deviation, minimum, and maximum across the 20 salts.
+
+Top-label ECE confidence intervals are unavailable in the Owner-accepted
+computational diagnostics artifact (internal status
+\texttt{DIAGNOSTICS\_PENDING\_SCIENTIFIC\_REVIEW}) and are not reported.
+Partial\_2026 is descriptive and unpooled; its sample size does not
+support treating it as a stable annual performance estimate.
+
+\section*{4. Empirical Results}\label{empirical-results}
+
+\subsection*{4.1 Temporal prevalence and missingness
+drift}\label{temporal-prevalence-and-missingness-drift}
+
+CAUSE prevalence is not stationary across the temporal partitions.
+Relative to Train, Test\_1 has total-variation distance 0.1679 and
+Jensen--Shannon divergence 0.0246 bits; Test\_2 has 0.0794 and 0.0073
+bits; Partial\_2026 has 0.1767 and 0.0510 bits. Validation has 0.1166
+and 0.0142 bits. The largest observed distance among evaluation slices
+is in Partial\_2026, but this slice is preliminary and unpooled.
+Class-level composition is provided in Table 1.
+
+For two eight-class empirical prevalence vectors,
+\(\mathbf{p}^{(\mathrm{Train})}\) and \(\mathbf{p}^{(t)}\), the
+diagnostics calculate total-variation distance and base-2
+Jensen--Shannon divergence as
+\[\operatorname{TVD}(\mathbf{p},\mathbf{q})=\frac{1}{2}\sum_{c=1}^{8}|p_c-q_c|,
+\qquad
+\operatorname{JSD}_2(\mathbf{p},\mathbf{q})
+=\frac{1}{2}D_{\mathrm{KL},2}(\mathbf{p}\|\mathbf{m})
++\frac{1}{2}D_{\mathrm{KL},2}(\mathbf{q}\|\mathbf{m}),\] where
+\(\mathbf{m}=(\mathbf{p}+\mathbf{q})/2\) and
+\(D_{\mathrm{KL},2}(\mathbf{p}\|\mathbf{m})=\sum_{c:p_c>0}p_c\log_2(p_c/m_c)\),
+with zero-probability terms defined as zero. Thus JSD is expressed in
+bits. For each READY field \(j\), the raw missingness drift is the
+partition-specific blank-rate difference
+\(\Delta_j^{(t)}=r_j^{(t)}-r_j^{(\mathrm{Train})}\); the reported
+maximum absolute drift is \(\max_j|\Delta_j^{(t)}|\).
+
+Raw feature missingness also changes. Across the 13 READY fields, nine
+have non-zero raw blanks and together account for 8,885 field-level
+blank cells. Maximum absolute missingness-rate drift versus Train is
+10.21 percentage points in Validation, 7.44 in Test\_1, 8.82 in Test\_2,
+and 13.77 in Partial\_2026. These field-level patterns describe the
+retrospective MDM extract; they are not a notification-time availability
+assessment. Field-specific rates and signed changes are in Table 2;
+Figure 1 presents both forms of drift.
+
+\subsection*{4.2 Classification and prior-correction
+sensitivity}\label{classification-and-prior-correction-sensitivity}
+
+No model arm dominates across all metrics. On Test\_1, unweighted
+multinomial logistic regression has accuracy 0.498 (95\% CI
+0.472--0.526), balanced accuracy 0.169 (0.152--0.188), and macro-F1
+0.142 (0.121--0.162). Class-balanced logistic regression lowers accuracy
+to 0.368 (0.312--0.417), while increasing balanced accuracy to 0.300
+(0.249--0.344) and macro-F1 to 0.237 (0.193--0.270). Its log-loss is
+higher (1.802; 1.701--1.913) than the unweighted arm (1.544;
+1.498--1.588).
+
+Prior correction restores the balanced model's Test\_1 accuracy to 0.498
+(0.470--0.524), but balanced accuracy remains 0.169 and macro-F1 0.142;
+log-loss is 1.594 (1.560--1.627), worse than the unweighted logistic
+comparator. On Test\_2, unweighted logistic and prior-corrected balanced
+logistic both have accuracy 0.401 to three decimals, while
+class-balanced logistic has lower accuracy (0.364) but higher balanced
+accuracy (0.312) and macro-F1 (0.251). The unweighted model has lower
+log-loss (1.642) than the corrected model (1.695) and balanced model
+(1.819). These comparisons illustrate the central trade-off: class
+balancing can improve minority-sensitive metrics while reducing
+aggregate accuracy and worsening probability loss; prior correction can
+recover aggregate accuracy without necessarily improving minority
+discrimination or log-loss.
+
+The nonlinear tree ensemble does not dominate these comparators on the
+reported aggregate metrics. Full results, including multiclass Brier
+score, ECE point estimates, and 500-replicate confidence intervals, are
+in Table 3. Figure 2 visualizes accuracy, balanced accuracy, macro-F1,
+and log-loss intervals. No post hoc single-model winner is selected.
+
+\subsection*{4.3 Calibration
+uncertainty}\label{calibration-uncertainty}
+
+The fitted temperatures differ across model arms: empirical prior T=0.70
+(95\% bootstrap CI 0.60--0.90); unweighted logistic T=0.60 (0.50--0.70);
+class-balanced logistic T=0.20 (0.15--0.25); prior-corrected balanced
+logistic T=0.60 (0.50--0.70); and nonlinear tree ensemble T=0.25
+(0.15--0.60). The intervals reflect finite-sample resampling variability
+over the expanded grid. They do not establish that a single scalar
+temperature resolves all calibration deficiencies.
+
+The reliability diagrams show differences between mean top-label
+confidence and empirical accuracy across populated bins. ECE is
+presented only as a point estimate because its bootstrap interval is not
+available in the Owner-accepted computational diagnostics artifact
+(internal status \texttt{DIAGNOSTICS\_PENDING\_SCIENTIFIC\_REVIEW}).
+Figure 3 pairs reliability curves with fitted temperatures and bootstrap
+intervals; Table 5 provides numerical calibration and split-sensitivity
+summaries.
+
+\subsection*{4.4 Conformal coverage and set-size
+limitations}\label{conformal-coverage-and-set-size-limitations}
+
+Conformal coverage must be interpreted together with set size and
+class-conditional behavior. At \ensuremath{\alpha}=0.05, class-balanced logistic APS
+returns all eight classes for every Test\_1 record, yielding mean set
+size 8.000 and no singleton predictions. Its LAC mean set size is 7.279,
+with 97.2\% marginal coverage. For the same arm at \ensuremath{\alpha}=0.10, APS still
+returns all eight classes, while LAC mean set size is 6.680 and marginal
+coverage 93.1\%. These sets provide broad inclusion but little
+class-specific resolution.
+
+The prior-corrected balanced arm also produces large sets. On Test\_1,
+LAC coverage is 97.2\% at \ensuremath{\alpha}=0.05 with mean set size 6.437; at \ensuremath{\alpha}=0.10,
+coverage is 88.3\% with mean set size 5.121. On Test\_2, the same arm's
+LAC coverage at \ensuremath{\alpha}=0.05 is 95.2\% with mean set size 6.447.
+Class-conditional results can be substantially worse than marginal
+coverage; for example, C08 has zero coverage in several Test\_1/Test\_2
+model-method-alpha combinations despite apparently high marginal
+coverage.
+
+At \ensuremath{\alpha}=0.01, the maximum-order-statistic calibration threshold based on
+n=181 makes the procedure highly sensitive to individual calibration
+scores and often yields sets close to all eight classes. This is a
+finite-sample limitation, not evidence of superior operational safety.
+On Partial\_2026, under-coverage is visible despite the same frozen
+calibration thresholds: for the prior-corrected balanced model, LAC
+coverage is 82.95\% at \ensuremath{\alpha}=0.05 and 76.14\% at \ensuremath{\alpha}=0.10; APS coverage is
+88.64\% and 84.09\%, respectively. Given n=88 and temporal shift, these
+are descriptive warnings rather than stable estimates of long-run
+coverage. Full LAC/APS results are in Table 4 and Figure 4.
+
+\subsection*{4.5 Validation split
+sensitivity}\label{validation-split-sensitivity}
+
+The 20-salt analysis demonstrates that calibration and conformal
+summaries should not be treated as deterministic properties of the model
+alone. Alternative deterministic splits change the composition of the
+probability- and conformal-calibration roles and can change fitted
+temperatures, conformal quantiles, empirical coverage, and mean set
+size. Table 5 reports the prespecified mean, standard deviation,
+minimum, and maximum across the 20 salts for each model arm, method, \ensuremath{\alpha},
+and test partition. These are sensitivity diagnostics, not additional
+independent test evaluations. They do not replace the canonical disjoint
+196/181 split.
+
+\section*{5. Discussion, Operational Limitations, and Future
+Work}\label{discussion-operational-limitations-and-future-work}
+
+\subsection*{5.1 Interpretation for pipeline reliability and safety
+engineering}\label{interpretation-for-pipeline-reliability-and-safety-engineering}
+
+Three findings matter for pipeline reliability engineering. First, cause
+prevalence and raw READY-field missingness are not temporally stable in
+the analyzed extract. A PIM organization that uses incident histories
+for threat prioritization should therefore monitor both the cause mix
+and the completeness profile of the underlying records; a static class
+prior or an apparently stable feature schema can conceal a changing
+evidence base. The observed shifts are descriptive indicators, not proof
+of a particular physical degradation mechanism or of a causal change in
+pipeline risk.
+
+Second, class balancing improves minority-sensitive metrics in this
+retrospective experiment but reduces aggregate accuracy and worsens
+log-loss; the implemented Train-prior adjustment restores aggregate
+accuracy without restoring the minority-class gains. The
+class-conditional results are especially consequential: C08,
+\textbf{OTHER INCIDENT CAUSE}, has zero empirical coverage in several
+Test\_1/Test\_2 model--method--alpha combinations, even where marginal
+coverage appears high. This is a direct warning against treating
+aggregate coverage or accuracy as adequate evidence for every physical
+cause category. Similar concerns apply to less frequent but
+engineering-significant classes such as C03, \textbf{MATERIAL FAILURE OF
+PIPE OR WELD}, whose low frequency does not make the consequences of
+missed recognition negligible.
+
+Third, conformal sets often contain six to eight of the eight PHMSA
+cause categories, and class-balanced APS returns all eight classes for
+every Test\_1 case at \ensuremath{\alpha}=0.05 and \ensuremath{\alpha}=0.10. Such a set can communicate
+uncertainty but does not provide fine-grained threat discrimination for
+regulatory incident screening, PIM prioritization, or cause-specific
+safety governance. A broad set should not be converted into a confident
+maintenance, inspection, or enforcement action without independent
+engineering evidence and a separately validated decision protocol.
+
+These findings are consistent with the distinction in pipeline
+engineering between incident learning, failure-likelihood estimation,
+consequence analysis, and risk-informed integrity decisions
+\citep{xiao2023factors, xiao2024dynamic, xiao2024corroded, xiao2025predictive, liu2026interpretable}.
+This study contributes an audit of whether an eight-class statistical
+cause classifier can retain useful temporal discrimination and
+uncertainty information---not a validated PIM risk model.
+
+\subsection*{5.2 Initial-notification availability and temporal
+leakage}\label{initial-notification-availability-and-temporal-leakage}
+
+The most important operational limitation is the absence of
+field-by-field evidence that the 13 READY fields were actually available
+at initial notification. Several fields have plausible pre-event asset
+or geographic meanings, but the PHMSA export may reflect later
+completion or correction. The availability audit specifies the evidence
+required: timestamped notification payloads or contemporaneous
+operator-system snapshots, source-system provenance, effective-time
+semantics, historical revisions, and reproducible asset/location joins.
+
+Until those records are collected, the current feature view is a
+retrospective proxy. It must not be described as a model validated for
+initial-notification decision support. A future study should re-run the
+temporal evaluation using only values shown to have been accessible at
+the actual prediction time, and separately quantify
+unavailable-at-notification rates rather than treating later PHMSA
+blanks as equivalent.
+
+\subsection*{5.3 Conformal limitations under temporal
+change}\label{conformal-limitations-under-temporal-change}
+
+The split-conformal construction uses a disjoint 181-record calibration
+sample and the standard finite-sample order statistic. Its conventional
+marginal-coverage interpretation depends on exchangeability. The
+observed temporal prevalence and missingness changes, and the empirical
+under-coverage in Partial\_2026, do not support treating the nominal \ensuremath{\alpha}
+values as guaranteed future coverage. Recent work studies
+non-exchangeable conformal inference, covariate shift, and conditional
+coverage, but those methods require their own assumptions and
+procedures; they do not retroactively validate the present unweighted
+split-conformal thresholds
+\citep{vovk2019predictive, barber2021conditional, gibbs2025conditional}.
+
+Class-conditional coverage is a separate safety concern. A high marginal
+coverage can coexist with poor or zero coverage for a particular
+failure-cause class, as seen for C08 (\textbf{OTHER INCIDENT CAUSE}) in
+several test combinations. Label-conditional or class-conditional
+conformal approaches are relevant research directions, but finite
+per-class sample sizes can make their thresholds unstable or their sets
+inefficient \citep{sadinle2019leastambiguous, ding2023classconditional}.
+The present results should therefore be read as a diagnostic of coverage
+disparities and set efficiency, not as evidence that the system protects
+every failure mechanism.
+
+Even where marginal coverage is near nominal, sets often approach the
+full eight-class label space. This limits their value as a
+selective-classification or incident-triage aid. In pipeline integrity
+and regulatory settings, an inclusive but non-discriminating set may
+support a request for further investigation, but it cannot independently
+justify threat-specific inspection, repair, or enforcement. The present
+feature view also lacks verified initial-notification availability; no
+operational workflow should be inferred from these retrospective
+results.
+
+\subsection*{5.4 Calibration and
+uncertainty}\label{calibration-and-uncertainty}
+
+Temperature estimates differ by model arm, and the 20-salt summaries
+show that calibration choices depend on the finite Validation split. The
+reported bootstrap intervals quantify a particular resampling design,
+not all sources of uncertainty, and the finite candidate grid limits
+interpretation to evaluated values. ECE is reported without a confidence
+interval because the artifact does not contain one. Future analysis
+could prespecify uncertainty estimation for calibration summaries,
+evaluate alternative calibration methods, and assess temporal robustness
+without reusing test data for tuning.
+
+\subsection*{5.5 Explanation analysis and future
+work}\label{explanation-analysis-and-future-work}
+
+MC7 SHAP/explanation-stability analysis is explicitly descoped from
+manuscript v1 under Governance Section 65. No SHAP stability result is
+claimed here. Explanation analysis may be reconsidered as future work
+after the predictive estimand, operational availability boundary,
+calibration, and temporal evaluation are strengthened.
+
+Priority future work is to obtain timestamped initial-notification and
+operator-system evidence; repeat the analysis with only demonstrably
+available features; enlarge and temporally align calibration samples;
+evaluate prospective or rolling-origin monitoring under delayed labels;
+assess class-conditional coverage and set efficiency under distribution
+shift; and only then reconsider explanation stability and operational
+integration.
+
+\section*{6. Conclusions}\label{conclusions}
+
+This retrospective audit empirically established that the eight-class
+PHMSA GTGG incident-cause distribution and raw missingness of the locked
+READY feature view varied across the five chronological partitions. Nine
+of 13 READY fields contained raw blanks, and the maximum absolute
+field-level missingness-rate drift reached 13.77 percentage points in
+Partial\_2026. On the later test partitions, class balancing improved
+minority-sensitive metrics at the cost of aggregate accuracy and
+probability loss; the implemented Train-prevalence prior reweighting
+restored aggregate accuracy in the reported Test\_1 comparison but did
+not restore minority-class discrimination or the unweighted model's
+log-loss. Conformal prediction sets were frequently broad, and the
+preliminary Partial\_2026 results included under-coverage.
+
+The audit does not establish reliable class-conditional protection,
+temporal conformal guarantees, or initial-notification feature
+availability. ECE is reported only as a point estimate because bootstrap
+ECE confidence intervals are absent from the accepted diagnostics
+artifact. MC7/SHAP explanation-stability analysis was descoped and no
+SHAP stability finding is claimed. Partial\_2026 is a small,
+preliminary, unpooled slice; its results are descriptive rather than
+stable annual estimates.
+
+For pipeline integrity management and safety/risk governance, these
+results support monitoring both cause prevalence and data completeness,
+and evaluating aggregate and class-specific performance together. High
+marginal coverage must not be interpreted as useful cause discrimination
+when sets include most or all eight categories; neither classifier
+outputs nor broad conformal sets independently justify inspection,
+repair, enforcement, or other safety-critical actions.
+
+Most importantly, none of the 13 READY fields has been empirically
+verified as available in the operator's information system at initial
+notification. The study uses retrospective PHMSA report data and does
+not possess the timestamped notification payloads or contemporaneous
+operator-system snapshots needed to establish that boundary.
+Accordingly, the evidence does not establish initial-notification
+operational deployment readiness or authorize operational use.
+
+\section*{CRediT authorship contribution
+statement}\label{credit-authorship-contribution-statement}
+
+Sadegh Torfi: Conceptualization, Methodology, Software, Validation,
+Formal analysis, Data curation, Investigation, Visualization, Writing --
+original draft, and Writing -- review \& editing.
+
+\section*{Declaration of competing
+interest}\label{declaration-of-competing-interest}
+
+The author declares that they have no known competing financial
+interests or personal relationships that could have appeared to
+influence the work reported in this paper.
+
+The analyses, interpretations, and conclusions are solely those of the
+author in an independent research capacity and do not necessarily
+reflect the official views, policies, or operational practices of the
+National Iranian Gas Company.
+
+\section*{Funding}\label{funding}
+
+This research did not receive any specific grant from funding agencies
+in the public, commercial, or not-for-profit sectors.
+
+\section*{7. Reproducibility and Governance
+Statement}\label{reproducibility-and-governance-statement}
+
+The Layer 3 diagnostics JSON is Owner-accepted as a
+\textbf{computational artifact identity} only: Artifact
+\texttt{15394815837}, JSON SHA-256
+\texttt{\seqsplit{613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d}}.
+Its internal status remains
+\texttt{DIAGNOSTICS\_PENDING\_SCIENTIFIC\_REVIEW}. Owner acceptance here
+does not mean independent scientific or peer-reviewed approval, model
+acceptance, or operational sign-off. The artifact records successful
+computation and supplies the numerical evidence used in this
+retrospective manuscript.
+
+The software and research repository are also archived as Zenodo release
+\texttt{v1.0.0} under the MIT License. The version-specific DOI is
+\href{https://doi.org/10.5281/zenodo.24693160}{10.5281/zenodo.24693160},
+and the Concept DOI covering all versions is
+\href{https://doi.org/10.5281/zenodo.24693159}{10.5281/zenodo.24693159}
+\citep{tp_cause_zenodo_2026}. This Zenodo archive is a citable software
+release; it does not change the scientific evidence identity of the
+diagnostics artifact.
+
+The PHMSA source archive SHA-256 is
+\texttt{\seqsplit{68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782}}.
+This identity is linked to the locked Layer 1/2 source-identity records,
+including the Layer 1 v4.9 change record, the Layer 2 I/O Guard source
+profile, the ENV-01 evidence record, the G04 temporal descriptive
+re-audit, and the Governance Records Index
+(\texttt{PROJECT\_RECORDS\_INDEX\_2026\_11\_27.md}). The source-identity
+workflow enforces the pinned archive digest before evaluation. This
+archive SHA is a source/provenance record; it is not represented as a
+field stored inside the Layer 3 diagnostics JSON. ENV-01 explicitly
+classifies the original local binary check as owner-provided evidence,
+while the repository governance and workflow records preserve the pinned
+identity and execution check.
+
+Publication figures are generated only from the Owner-accepted
+computational diagnostics JSON, and the figure-generation workflow fails
+closed on a digest mismatch. Figure-generation code, tests, and workflow
+are version-controlled on frozen \texttt{main} under release tag
+\texttt{v1.0-retrospective-audit}; \texttt{feat/layer2-mdm-builder-v1}
+is the historical development branch, not the current publication
+location. The final figure workflow run is \texttt{46460560355}; its
+publication-figure artifact is \texttt{15399625027}, with ZIP SHA-256
+\texttt{\seqsplit{8d02da583df2db21fc7c8c1846c40201a79ea525ce48a230d2843f2e03109093}}.
+\href{https://github.com/sadtor/TP-Cause/actions/runs/46460560355}{The
+workflow run} and
+\href{https://github.com/sadtor/TP-Cause/actions/runs/46460560355/artifacts/15399625027}{figure
+artifact} identify the reproducible figure package.
+
+The locked Layer 1/2 feature-governance contract remains unchanged.
+Layer 3 diagnostics and manuscript work do not modify Layer 1/2 modules
+or \texttt{layer3\_baseline.py}. Governance Section 65 corrects the
+earlier erroneous zero-blank statement, records the nine non-zero READY
+fields and 8,885 blank cells, documents the expanded temperature grid,
+confirms the corrected diagnostics artifact identity, and retains the
+MC7 SHAP descope. Governance Section 67 records the final merge and
+project freeze.
+
+The final project merge was completed through PR
+\href{https://github.com/sadtor/TP-Cause/pull/2}{\#2}, using merge
+commit \texttt{6b9c914b3e49410a4ab353c8a086bb6203678fcb}. Governance
+Section 67 is recorded on frozen \texttt{main} at HEAD
+\texttt{3f0ae550de04fb905252e8eaac692c8290d63edb}. Release tag
+\texttt{v1.0-retrospective-audit} is a \textbf{lightweight tag} pointing
+to that exact commit. The earlier pre-merge statement in Section 66 that
+\texttt{main} remained at the pre-merge base
+\texttt{534177f7f52895523743399eea30b40f403ad426} is historical and is
+superseded by Section 67.
+
+\noindent\textbf{Scope and governance boundary.} The analysis remains retrospective and is not approved for
+operational deployment. None of the 13 READY fields is empirically
+certified as available at initial notification. The diagnostics artifact
+remains pending scientific review; this manuscript makes no claim of
+independent peer-reviewed approval or operational
+authorization.
+
+\clearpage
+\section*{Table 1. CAUSE class counts, proportions, and temporal
+prevalence
+drift}\label{table-1.-cause-class-counts-proportions-and-temporal-prevalence-drift}
+
+Counts are followed by within-partition proportions. TVD is
+total-variation distance; JSD is Jensen--Shannon divergence in bits.
+Drift is measured against Train. \texttt{Partial\_2026} is a
+preliminary, unpooled reporting slice (n=88), not a full-year
+equivalent.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.3000}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1400}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1400}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1400}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1400}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1400}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+CAUSE class (canonical raw label)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Train (n=985)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Validation (n=377)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Test\_1 (n=247)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Test\_2 (n=374)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Partial\_2026 (n=88)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+C01 --- EQUIPMENT FAILURE & 291 (29.5\%) & 151 (40.1\%) & 109 (44.1\%) &
+130 (34.8\%) & 26 (29.5\%) \\
+C02 --- CORROSION FAILURE & 214 (21.7\%) & 56 (14.9\%) & 43 (17.4\%) &
+86 (23.0\%) & 11 (12.5\%) \\
+C03 --- MATERIAL FAILURE OF PIPE OR WELD & 114 (11.6\%) & 44 (11.7\%) &
+17 (6.9\%) & 41 (11.0\%) & 10 (11.4\%) \\
+C04 --- EXCAVATION DAMAGE & 125 (12.7\%) & 38 (10.1\%) & 21 (8.5\%) & 33
+(8.8\%) & 9 (10.2\%) \\
+C05 --- NATURAL FORCE DAMAGE & 72 (7.3\%) & 31 (8.2\%) & 17 (6.9\%) & 25
+(6.7\%) & 10 (11.4\%) \\
+C06 --- INCORRECT OPERATION & 62 (6.3\%) & 24 (6.4\%) & 21 (8.5\%) & 29
+(7.8\%) & 3 (3.4\%) \\
+C07 --- OTHER OUTSIDE FORCE DAMAGE & 62 (6.3\%) & 24 (6.4\%) & 14
+(5.7\%) & 14 (3.7\%) & 3 (3.4\%) \\
+C08 --- OTHER INCIDENT CAUSE & 45 (4.6\%) & 9 (2.4\%) & 5 (2.0\%) & 16
+(4.3\%) & 16 (18.2\%) \\
+\end{longtable}
+}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrrr@{}}
+\toprule\noalign{}
+Partition & n & TVD vs Train & JSD vs Train (bits) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Train & 985 & 0.0000 & 0.0000 \\
+Validation & 377 & 0.1166 & 0.0142 \\
+Test\_1 & 247 & 0.1679 & 0.0246 \\
+Test\_2 & 374 & 0.0794 & 0.0073 \\
+Partial\_2026 & 88 & 0.1767 & 0.0510 \\
+\end{longtable}
+}
+
+\begin{landscape}
+\scriptsize
+\section*{Table 2. Raw READY-field missingness and signed drift versus
+Train}\label{table-2.-raw-ready-field-missingness-and-signed-drift-versus-train}
+
+Raw blank means \texttt{None} or a string whose stripped value is empty.
+Rates are calculated within each partition. Signed drift is partition
+raw blank rate minus Train raw blank rate (percentage points). Nine of
+13 READY fields have non-zero raw blanks; the total is \textbf{8,885
+field-level blank cells} (not 8,885 unique incident rows).
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.2200}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0865}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0865}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0865}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0865}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0865}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0865}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0865}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0865}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0865}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+READY field
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Train blanks / rate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Validation blanks / rate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Test\_1 blanks / rate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Test\_2 blanks / rate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Partial\_2026 blanks / rate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+\ensuremath{\Delta} Validation (pp)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+\ensuremath{\Delta} Test\_1 (pp)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+\ensuremath{\Delta} Test\_2 (pp)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+\ensuremath{\Delta} Partial\_2026 (pp)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+MOP\_PSIG & 0 / 0.0\% & 0 / 0.0\% & 0 / 0.0\% & 0 / 0.0\% & 0 / 0.0\% &
++0.00 & +0.00 & +0.00 & +0.00 \\
+PIR\_RADIUS & 2 / 0.2\% & 2 / 0.5\% & 10 / 4.0\% & 7 / 1.9\% & 0 / 0.0\%
+& +0.33 & +3.85 & +1.67 & -0.20 \\
+OFF\_WATER\_DEPTH & 828 / 84.1\% & 355 / 94.2\% & 226 / 91.5\% & 347 /
+92.8\% & 86 / 97.7\% & +10.10 & +7.44 & +8.72 & +13.67 \\
+WATER\_DEPTH & 954 / 96.9\% & 362 / 96.0\% & 245 / 99.2\% & 363 / 97.1\%
+& 88 / 100.0\% & -0.83 & +2.34 & +0.21 & +3.15 \\
+ONSHORE\_STATE\_ABBREVIATION & 158 / 16.0\% & 22 / 5.8\% & 22 / 8.9\% &
+27 / 7.2\% & 2 / 2.3\% & -10.21 & -7.13 & -8.82 & -13.77 \\
+OFFSHORE\_STATE\_ABBREVIATION & 962 / 97.7\% & 375 / 99.5\% & 243 /
+98.4\% & 374 / 100.0\% & 88 / 100.0\% & +1.80 & +0.72 & +2.34 & +2.34 \\
+OFFSHORE\_COUNTY\_NAME & 964 / 97.9\% & 375 / 99.5\% & 243 / 98.4\% &
+374 / 100.0\% & 88 / 100.0\% & +1.60 & +0.51 & +2.13 & +2.13 \\
+FEDERAL & 158 / 16.0\% & 22 / 5.8\% & 22 / 8.9\% & 27 / 7.2\% & 2 /
+2.3\% & -10.21 & -7.13 & -8.82 & -13.77 \\
+LOCATION\_TYPE & 158 / 16.0\% & 22 / 5.8\% & 22 / 8.9\% & 27 / 7.2\% & 2
+/ 2.3\% & -10.21 & -7.13 & -8.82 & -13.77 \\
+CROSSING & 158 / 16.0\% & 22 / 5.8\% & 22 / 8.9\% & 27 / 7.2\% & 2 /
+2.3\% & -10.21 & -7.13 & -8.82 & -13.77 \\
+PIPE\_FACILITY\_TYPE & 0 / 0.0\% & 0 / 0.0\% & 0 / 0.0\% & 0 / 0.0\% & 0
+/ 0.0\% & +0.00 & +0.00 & +0.00 & +0.00 \\
+CLASS\_LOCATION\_TYPE & 0 / 0.0\% & 0 / 0.0\% & 0 / 0.0\% & 0 / 0.0\% &
+0 / 0.0\% & +0.00 & +0.00 & +0.00 & +0.00 \\
+PRESSURE\_RESTRICTION\_IND & 0 / 0.0\% & 0 / 0.0\% & 0 / 0.0\% & 0 /
+0.0\% & 0 / 0.0\% & +0.00 & +0.00 & +0.00 & +0.00 \\
+\end{longtable}
+}
+
+Field-level totals: \texttt{CLASS\_LOCATION\_TYPE} 0; \texttt{CROSSING}
+231; \texttt{FEDERAL} 231; \texttt{LOCATION\_TYPE} 231;
+\texttt{MOP\_PSIG} 0; \texttt{OFFSHORE\_COUNTY\_NAME} 2,044;
+\texttt{OFFSHORE\_STATE\_ABBREVIATION} 2,042; \texttt{OFF\_WATER\_DEPTH}
+1,842; \texttt{ONSHORE\_STATE\_ABBREVIATION} 231;
+\texttt{PIPE\_FACILITY\_TYPE} 0; \texttt{PIR\_RADIUS} 21;
+\texttt{PRESSURE\_RESTRICTION\_IND} 0; \texttt{WATER\_DEPTH} 2,012.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2727}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3636}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3636}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Partition
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Max absolute rate drift (pp)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean absolute rate drift (pp)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Train & 0.00 & 0.00 \\
+Validation & 10.21 & 4.27 \\
+Test\_1 & 7.44 & 3.34 \\
+Test\_2 & 8.82 & 3.87 \\
+Partial\_2026 & 13.77 & 5.89 \\
+\end{longtable}
+}
+
+\section*{Table 3. Model and prior-correction sensitivity on temporal
+evaluation
+partitions}\label{table-3.-model-and-prior-correction-sensitivity-on-temporal-evaluation-partitions}
+
+Values are point estimates with stratified percentile bootstrap 95\% CIs
+from 500 replicates. The CI format is \texttt{{[}lower,\ upper{]}}. ECE
+is the ten-bin top-label expected calibration error; the artifact
+reports its point estimate but no bootstrap interval, shown as
+\texttt{NR} (not reported). Empirical-prior CIs are degenerate where
+expected because the classifier always predicts the most prevalent Train
+class. \texttt{Partial\_2026} is unpooled and preliminary.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1000}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1333}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1333}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1333}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1333}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1333}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Partition
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Model arm
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Accuracy {[}95\% CI{]}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Balanced accuracy {[}95\% CI{]}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Macro-F1 {[}95\% CI{]}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Log-loss {[}95\% CI{]}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Multiclass Brier {[}95\% CI{]}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Top-label ECE (95\% CI)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Test\_1 & Empirical prior & 0.441 {[}0.441, 0.441{]} & 0.125 {[}0.125,
+0.125{]} & 0.077 {[}0.077, 0.077{]} & 1.743 {[}1.743, 1.743{]} & 0.760
+{[}0.760, 0.760{]} & 0.062 (NR) \\
+Test\_1 & Unweighted multinomial logistic & 0.498 {[}0.472, 0.526{]} &
+0.169 {[}0.152, 0.188{]} & 0.142 {[}0.121, 0.162{]} & 1.544 {[}1.498,
+1.588{]} & 0.657 {[}0.632, 0.682{]} & 0.113 (NR) \\
+Test\_1 & Class-balanced multinomial logistic & 0.368 {[}0.312, 0.417{]}
+& 0.300 {[}0.249, 0.344{]} & 0.237 {[}0.193, 0.270{]} & 1.802 {[}1.701,
+1.913{]} & 0.779 {[}0.745, 0.819{]} & 0.103 (NR) \\
+Test\_1 & Balanced logistic + prior correction & 0.498 {[}0.470,
+0.524{]} & 0.169 {[}0.151, 0.187{]} & 0.142 {[}0.120, 0.159{]} & 1.594
+{[}1.560, 1.627{]} & 0.682 {[}0.664, 0.702{]} & 0.165 (NR) \\
+Test\_1 & Nonlinear tree ensemble & 0.150 {[}0.117, 0.186{]} & 0.197
+{[}0.145, 0.259{]} & 0.121 {[}0.092, 0.149{]} & 2.059 {[}2.033, 2.082{]}
+& 0.869 {[}0.862, 0.876{]} & 0.026 (NR) \\
+Test\_2 & Empirical prior & 0.348 {[}0.348, 0.348{]} & 0.125 {[}0.125,
+0.125{]} & 0.064 {[}0.064, 0.064{]} & 1.822 {[}1.822, 1.822{]} & 0.797
+{[}0.797, 0.797{]} & 0.032 (NR) \\
+Test\_2 & Unweighted multinomial logistic & 0.401 {[}0.382, 0.422{]} &
+0.155 {[}0.144, 0.166{]} & 0.114 {[}0.100, 0.128{]} & 1.642 {[}1.610,
+1.678{]} & 0.705 {[}0.686, 0.724{]} & 0.177 (NR) \\
+Test\_2 & Class-balanced multinomial logistic & 0.364 {[}0.324, 0.404{]}
+& 0.312 {[}0.271, 0.349{]} & 0.251 {[}0.221, 0.280{]} & 1.819 {[}1.744,
+1.890{]} & 0.784 {[}0.757, 0.809{]} & 0.119 (NR) \\
+Test\_2 & Balanced logistic + prior correction & 0.401 {[}0.380,
+0.420{]} & 0.155 {[}0.143, 0.165{]} & 0.114 {[}0.098, 0.127{]} & 1.695
+{[}1.670, 1.724{]} & 0.731 {[}0.717, 0.747{]} & 0.240 (NR) \\
+Test\_2 & Nonlinear tree ensemble & 0.142 {[}0.112, 0.168{]} & 0.176
+{[}0.138, 0.217{]} & 0.104 {[}0.078, 0.134{]} & 2.043 {[}2.027, 2.062{]}
+& 0.865 {[}0.861, 0.871{]} & 0.045 (NR) \\
+Partial\_2026 & Empirical prior & 0.295 {[}0.295, 0.295{]} & 0.125
+{[}0.125, 0.125{]} & 0.057 {[}0.057, 0.057{]} & 2.158 {[}2.158, 2.158{]}
+& 0.875 {[}0.875, 0.875{]} & 0.084 (NR) \\
+Partial\_2026 & Unweighted multinomial logistic & 0.307 {[}0.295,
+0.330{]} & 0.136 {[}0.125, 0.159{]} & 0.077 {[}0.057, 0.109{]} & 2.053
+{[}2.000, 2.099{]} & 0.831 {[}0.803, 0.855{]} & 0.189 (NR) \\
+Partial\_2026 & Class-balanced multinomial logistic & 0.307 {[}0.227,
+0.386{]} & 0.246 {[}0.183, 0.304{]} & 0.199 {[}0.146, 0.255{]} & 1.923
+{[}1.799, 2.041{]} & 0.823 {[}0.780, 0.863{]} & 0.071 (NR) \\
+Partial\_2026 & Balanced logistic + prior correction & 0.307 {[}0.295,
+0.330{]} & 0.136 {[}0.125, 0.159{]} & 0.077 {[}0.057, 0.112{]} & 2.127
+{[}2.088, 2.167{]} & 0.848 {[}0.830, 0.864{]} & 0.218 (NR) \\
+Partial\_2026 & Nonlinear tree ensemble & 0.136 {[}0.085, 0.193{]} &
+0.195 {[}0.115, 0.274{]} & 0.118 {[}0.066, 0.177{]} & 2.054 {[}2.023,
+2.084{]} & 0.869 {[}0.861, 0.878{]} & 0.032 (NR) \\
+\end{longtable}
+}
+
+\section*{Table 4. LAC and APS conformal prediction-set
+performance}\label{table-4.-lac-and-aps-conformal-prediction-set-performance}
+
+The table reports each of the five model arms separately on Test\_1 and
+Test\_2 for each alpha. Marginal coverage, mean and median set size,
+singleton rate and empty-set rate are empirical test-set summaries.
+Class-conditional highlight is the minimum and maximum class coverage
+(with class label and support) across the eight classes; full per-class
+values remain in the artifact. The alpha=0.01 calibration quantile is
+based on n=181 and is the maximum calibration order statistic (nominal
+tail resolution 1/(181+1) \ensuremath{\approx} 0.00549); it is therefore highly sensitive
+to individual calibration scores. No claim of distribution-free coverage
+under temporal shift is made.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0833}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0833}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0833}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1111}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1111}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1111}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1111}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1111}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 18\tabcolsep) * \real{0.0833}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Partition
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Method
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+\ensuremath{\alpha}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Marginal coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Mean size
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Median size
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Singleton rate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Empty rate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Class-conditional range (min--max; support)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Test\_1 & Empirical prior & LAC & 0.01 & 100.0\% & 8.000 & 8 & 0.0\% &
+0.0\% & 100.0\% (all 8 classes) \\
+Test\_1 & Empirical prior & LAC & 0.05 & 98.0\% & 7.000 & 7 & 0.0\% &
+0.0\% & C08 0.0\% (n=5) -- C01 100.0\% (n=109) \\
+Test\_1 & Empirical prior & LAC & 0.1 & 98.0\% & 7.000 & 7 & 0.0\% &
+0.0\% & C08 0.0\% (n=5) -- C01 100.0\% (n=109) \\
+Test\_1 & Empirical prior & APS & 0.01 & 100.0\% & 8.000 & 8 & 0.0\% &
+0.0\% & 100.0\% (all 8 classes) \\
+Test\_1 & Empirical prior & APS & 0.05 & 98.0\% & 7.000 & 7 & 0.0\% &
+0.0\% & C08 0.0\% (n=5) -- C01 100.0\% (n=109) \\
+Test\_1 & Empirical prior & APS & 0.1 & 92.3\% & 6.000 & 6 & 0.0\% &
+0.0\% & C07 0.0\% (n=14) -- C01 100.0\% (n=109) \\
+Test\_1 & Unweighted multinomial logistic & LAC & 0.01 & 100.0\% & 7.789
+& 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_1 & Unweighted multinomial logistic & LAC & 0.05 & 96.0\% & 6.421
+& 7 & 0.0\% & 0.0\% & C08 40.0\% (n=5) -- C01 100.0\% (n=109) \\
+Test\_1 & Unweighted multinomial logistic & LAC & 0.1 & 91.5\% & 5.648 &
+6 & 0.0\% & 0.0\% & C08 0.0\% (n=5) -- C01 100.0\% (n=109) \\
+Test\_1 & Unweighted multinomial logistic & APS & 0.01 & 100.0\% & 8.000
+& 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_1 & Unweighted multinomial logistic & APS & 0.05 & 98.8\% & 7.291
+& 7 & 0.0\% & 0.0\% & C08 40.0\% (n=5) -- C01 100.0\% (n=109) \\
+Test\_1 & Unweighted multinomial logistic & APS & 0.1 & 97.6\% & 6.680 &
+7 & 0.0\% & 0.0\% & C08 0.0\% (n=5) -- C01 100.0\% (n=109) \\
+Test\_1 & Class-balanced multinomial logistic & LAC & 0.01 & 100.0\% &
+7.968 & 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_1 & Class-balanced multinomial logistic & LAC & 0.05 & 97.2\% &
+7.279 & 8 & 4.9\% & 0.0\% & C02 90.7\% (n=43) -- C03 100.0\% (n=17) \\
+Test\_1 & Class-balanced multinomial logistic & LAC & 0.1 & 93.1\% &
+6.680 & 7 & 7.7\% & 0.0\% & C02 76.7\% (n=43) -- C04 100.0\% (n=21) \\
+Test\_1 & Class-balanced multinomial logistic & APS & 0.01 & 100.0\% &
+8.000 & 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_1 & Class-balanced multinomial logistic & APS & 0.05 & 100.0\% &
+8.000 & 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_1 & Class-balanced multinomial logistic & APS & 0.1 & 100.0\% &
+8.000 & 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_1 & Balanced logistic + prior correction & LAC & 0.01 & 99.6\% &
+7.623 & 8 & 0.0\% & 0.0\% & C08 80.0\% (n=5) -- C01 100.0\% (n=109) \\
+Test\_1 & Balanced logistic + prior correction & LAC & 0.05 & 97.2\% &
+6.437 & 7 & 0.0\% & 0.0\% & C08 0.0\% (n=5) -- C01 100.0\% (n=109) \\
+Test\_1 & Balanced logistic + prior correction & LAC & 0.1 & 88.3\% &
+5.121 & 5 & 0.0\% & 0.0\% & C08 0.0\% (n=5) -- C01 100.0\% (n=109) \\
+Test\_1 & Balanced logistic + prior correction & APS & 0.01 & 100.0\% &
+8.000 & 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_1 & Balanced logistic + prior correction & APS & 0.05 & 98.4\% &
+7.138 & 7 & 0.0\% & 0.0\% & C08 20.0\% (n=5) -- C01 100.0\% (n=109) \\
+Test\_1 & Balanced logistic + prior correction & APS & 0.1 & 98.0\% &
+6.656 & 7 & 0.0\% & 0.0\% & C08 0.0\% (n=5) -- C01 100.0\% (n=109) \\
+Test\_1 & Nonlinear tree ensemble & LAC & 0.01 & 100.0\% & 7.996 & 8 &
+0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_1 & Nonlinear tree ensemble & LAC & 0.05 & 96.4\% & 7.559 & 8 &
+0.0\% & 0.0\% & C03 76.5\% (n=17) -- C01 100.0\% (n=109) \\
+Test\_1 & Nonlinear tree ensemble & LAC & 0.1 & 93.5\% & 7.020 & 8 &
+0.0\% & 0.0\% & C03 70.6\% (n=17) -- C01 100.0\% (n=109) \\
+Test\_1 & Nonlinear tree ensemble & APS & 0.01 & 100.0\% & 8.000 & 8 &
+0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_1 & Nonlinear tree ensemble & APS & 0.05 & 100.0\% & 8.000 & 8 &
+0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_1 & Nonlinear tree ensemble & APS & 0.1 & 100.0\% & 8.000 & 8 &
+0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_2 & Empirical prior & LAC & 0.01 & 100.0\% & 8.000 & 8 & 0.0\% &
+0.0\% & 100.0\% (all 8 classes) \\
+Test\_2 & Empirical prior & LAC & 0.05 & 95.7\% & 7.000 & 7 & 0.0\% &
+0.0\% & C08 0.0\% (n=16) -- C01 100.0\% (n=130) \\
+Test\_2 & Empirical prior & LAC & 0.1 & 95.7\% & 7.000 & 7 & 0.0\% &
+0.0\% & C08 0.0\% (n=16) -- C01 100.0\% (n=130) \\
+Test\_2 & Empirical prior & APS & 0.01 & 100.0\% & 8.000 & 8 & 0.0\% &
+0.0\% & 100.0\% (all 8 classes) \\
+Test\_2 & Empirical prior & APS & 0.05 & 95.7\% & 7.000 & 7 & 0.0\% &
+0.0\% & C08 0.0\% (n=16) -- C01 100.0\% (n=130) \\
+Test\_2 & Empirical prior & APS & 0.1 & 92.0\% & 6.000 & 6 & 0.0\% &
+0.0\% & C07 0.0\% (n=14) -- C01 100.0\% (n=130) \\
+Test\_2 & Unweighted multinomial logistic & LAC & 0.01 & 98.9\% & 7.786
+& 8 & 0.0\% & 0.0\% & C08 75.0\% (n=16) -- C01 100.0\% (n=130) \\
+Test\_2 & Unweighted multinomial logistic & LAC & 0.05 & 96.5\% & 6.527
+& 7 & 0.0\% & 0.0\% & C08 31.2\% (n=16) -- C01 100.0\% (n=130) \\
+Test\_2 & Unweighted multinomial logistic & LAC & 0.1 & 93.3\% & 5.767 &
+6 & 0.0\% & 0.0\% & C08 12.5\% (n=16) -- C01 100.0\% (n=130) \\
+Test\_2 & Unweighted multinomial logistic & APS & 0.01 & 100.0\% & 8.000
+& 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_2 & Unweighted multinomial logistic & APS & 0.05 & 97.3\% & 7.332
+& 7 & 0.0\% & 0.0\% & C08 37.5\% (n=16) -- C01 100.0\% (n=130) \\
+Test\_2 & Unweighted multinomial logistic & APS & 0.1 & 95.7\% & 6.706 &
+7 & 0.0\% & 0.0\% & C08 0.0\% (n=16) -- C01 100.0\% (n=130) \\
+Test\_2 & Class-balanced multinomial logistic & LAC & 0.01 & 100.0\% &
+7.981 & 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_2 & Class-balanced multinomial logistic & LAC & 0.05 & 97.3\% &
+7.340 & 8 & 7.0\% & 0.0\% & C08 75.0\% (n=16) -- C04 100.0\% (n=33) \\
+Test\_2 & Class-balanced multinomial logistic & LAC & 0.1 & 94.9\% &
+6.925 & 7 & 7.2\% & 0.0\% & C08 75.0\% (n=16) -- C04 100.0\% (n=33) \\
+Test\_2 & Class-balanced multinomial logistic & APS & 0.01 & 100.0\% &
+8.000 & 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_2 & Class-balanced multinomial logistic & APS & 0.05 & 100.0\% &
+8.000 & 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_2 & Class-balanced multinomial logistic & APS & 0.1 & 100.0\% &
+8.000 & 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_2 & Balanced logistic + prior correction & LAC & 0.01 & 98.4\% &
+7.714 & 8 & 0.0\% & 0.0\% & C08 62.5\% (n=16) -- C01 100.0\% (n=130) \\
+Test\_2 & Balanced logistic + prior correction & LAC & 0.05 & 95.2\% &
+6.447 & 7 & 0.0\% & 0.0\% & C08 0.0\% (n=16) -- C01 100.0\% (n=130) \\
+Test\_2 & Balanced logistic + prior correction & LAC & 0.1 & 90.1\% &
+5.075 & 5 & 0.0\% & 0.0\% & C08 0.0\% (n=16) -- C01 100.0\% (n=130) \\
+Test\_2 & Balanced logistic + prior correction & APS & 0.01 & 100.0\% &
+8.000 & 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_2 & Balanced logistic + prior correction & APS & 0.05 & 96.5\% &
+7.254 & 7 & 0.0\% & 0.0\% & C08 18.8\% (n=16) -- C01 100.0\% (n=130) \\
+Test\_2 & Balanced logistic + prior correction & APS & 0.1 & 95.7\% &
+6.650 & 7 & 0.0\% & 0.0\% & C08 0.0\% (n=16) -- C01 100.0\% (n=130) \\
+Test\_2 & Nonlinear tree ensemble & LAC & 0.01 & 100.0\% & 7.989 & 8 &
+0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_2 & Nonlinear tree ensemble & LAC & 0.05 & 99.7\% & 7.773 & 8 &
+0.0\% & 0.0\% & C02 98.8\% (n=86) -- C01 100.0\% (n=130) \\
+Test\_2 & Nonlinear tree ensemble & LAC & 0.1 & 95.7\% & 7.131 & 8 &
+0.0\% & 0.0\% & C02 90.7\% (n=86) -- C05 100.0\% (n=25) \\
+Test\_2 & Nonlinear tree ensemble & APS & 0.01 & 100.0\% & 8.000 & 8 &
+0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_2 & Nonlinear tree ensemble & APS & 0.05 & 100.0\% & 8.000 & 8 &
+0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Test\_2 & Nonlinear tree ensemble & APS & 0.1 & 100.0\% & 8.000 & 8 &
+0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Partial\_2026 & Empirical prior & LAC & 0.01 & 100.0\% & 8.000 & 8 &
+0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Partial\_2026 & Empirical prior & LAC & 0.05 & 81.8\% & 7.000 & 7 &
+0.0\% & 0.0\% & C08 0.0\% (n=16) -- C01 100.0\% (n=26) \\
+Partial\_2026 & Empirical prior & LAC & 0.1 & 81.8\% & 7.000 & 7 & 0.0\%
+& 0.0\% & C08 0.0\% (n=16) -- C01 100.0\% (n=26) \\
+Partial\_2026 & Empirical prior & APS & 0.01 & 100.0\% & 8.000 & 8 &
+0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Partial\_2026 & Empirical prior & APS & 0.05 & 81.8\% & 7.000 & 7 &
+0.0\% & 0.0\% & C08 0.0\% (n=16) -- C01 100.0\% (n=26) \\
+Partial\_2026 & Empirical prior & APS & 0.1 & 78.4\% & 6.000 & 6 & 0.0\%
+& 0.0\% & C07 0.0\% (n=3) -- C01 100.0\% (n=26) \\
+Partial\_2026 & Unweighted multinomial logistic & LAC & 0.01 & 98.9\% &
+7.977 & 8 & 0.0\% & 0.0\% & C08 93.8\% (n=16) -- C01 100.0\% (n=26) \\
+Partial\_2026 & Unweighted multinomial logistic & LAC & 0.05 & 87.5\% &
+6.773 & 7 & 0.0\% & 0.0\% & C08 31.2\% (n=16) -- C01 100.0\% (n=26) \\
+Partial\_2026 & Unweighted multinomial logistic & LAC & 0.1 & 76.1\% &
+5.977 & 6 & 0.0\% & 0.0\% & C06 0.0\% (n=3) -- C01 100.0\% (n=26) \\
+Partial\_2026 & Unweighted multinomial logistic & APS & 0.01 & 100.0\% &
+8.000 & 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Partial\_2026 & Unweighted multinomial logistic & APS & 0.05 & 90.9\% &
+7.352 & 7 & 0.0\% & 0.0\% & C08 50.0\% (n=16) -- C01 100.0\% (n=26) \\
+Partial\_2026 & Unweighted multinomial logistic & APS & 0.1 & 81.8\% &
+6.864 & 7 & 0.0\% & 0.0\% & C08 0.0\% (n=16) -- C01 100.0\% (n=26) \\
+Partial\_2026 & Class-balanced multinomial logistic & LAC & 0.01 &
+100.0\% & 8.000 & 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Partial\_2026 & Class-balanced multinomial logistic & LAC & 0.05 &
+97.7\% & 7.750 & 8 & 2.3\% & 0.0\% & C02 90.9\% (n=11) -- C01 100.0\%
+(n=26) \\
+Partial\_2026 & Class-balanced multinomial logistic & LAC & 0.1 & 94.3\%
+& 7.352 & 8 & 2.3\% & 0.0\% & C02 63.6\% (n=11) -- C01 100.0\% (n=26) \\
+Partial\_2026 & Class-balanced multinomial logistic & APS & 0.01 &
+100.0\% & 8.000 & 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Partial\_2026 & Class-balanced multinomial logistic & APS & 0.05 &
+100.0\% & 8.000 & 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Partial\_2026 & Class-balanced multinomial logistic & APS & 0.1 &
+100.0\% & 8.000 & 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Partial\_2026 & Balanced logistic + prior correction & LAC & 0.01 &
+96.6\% & 7.795 & 8 & 0.0\% & 0.0\% & C08 81.2\% (n=16) -- C01 100.0\%
+(n=26) \\
+Partial\_2026 & Balanced logistic + prior correction & LAC & 0.05 &
+83.0\% & 6.693 & 7 & 0.0\% & 0.0\% & C08 6.2\% (n=16) -- C01 100.0\%
+(n=26) \\
+Partial\_2026 & Balanced logistic + prior correction & LAC & 0.1 &
+76.1\% & 5.239 & 5 & 0.0\% & 0.0\% & C06 0.0\% (n=3) -- C01 100.0\%
+(n=26) \\
+Partial\_2026 & Balanced logistic + prior correction & APS & 0.01 &
+100.0\% & 8.000 & 8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Partial\_2026 & Balanced logistic + prior correction & APS & 0.05 &
+88.6\% & 7.227 & 7 & 0.0\% & 0.0\% & C08 37.5\% (n=16) -- C01 100.0\%
+(n=26) \\
+Partial\_2026 & Balanced logistic + prior correction & APS & 0.1 &
+84.1\% & 6.807 & 7 & 0.0\% & 0.0\% & C08 12.5\% (n=16) -- C01 100.0\%
+(n=26) \\
+Partial\_2026 & Nonlinear tree ensemble & LAC & 0.01 & 100.0\% & 8.000 &
+8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Partial\_2026 & Nonlinear tree ensemble & LAC & 0.05 & 97.7\% & 7.591 &
+8 & 0.0\% & 0.0\% & C03 90.0\% (n=10) -- C01 100.0\% (n=26) \\
+Partial\_2026 & Nonlinear tree ensemble & LAC & 0.1 & 95.5\% & 7.068 & 8
+& 0.0\% & 0.0\% & C02 72.7\% (n=11) -- C01 100.0\% (n=26) \\
+Partial\_2026 & Nonlinear tree ensemble & APS & 0.01 & 100.0\% & 8.000 &
+8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Partial\_2026 & Nonlinear tree ensemble & APS & 0.05 & 100.0\% & 8.000 &
+8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+Partial\_2026 & Nonlinear tree ensemble & APS & 0.1 & 100.0\% & 8.000 &
+8 & 0.0\% & 0.0\% & 100.0\% (all 8 classes) \\
+\end{longtable}
+}
+
+\textbf{Interpretation note.} Near-100\% coverage is not evidence of
+useful selective prediction when the prediction sets contain nearly all
+eight classes. APS frequently returns all eight labels; singleton rates
+are often zero. \texttt{Partial\_2026} results should be treated as
+preliminary and are not pooled with either test partition. Empirical
+under-coverage is visible at nominal \ensuremath{\alpha}=.05 and \ensuremath{\alpha}=.10 for several arms
+(for example, balanced-logistic prior-corrected LAC coverage is 82.95\%
+and 76.14\%, respectively; corresponding APS coverage is 88.64\% and
+84.09\%). These are descriptive estimates from n=88, not stable
+guarantees.
+
+\section*{Table 5. Calibration and 20-salt Validation split
+sensitivity}\label{table-5.-calibration-and-20-salt-validation-split-sensitivity}
+
+Primary temperature estimates and percentile bootstrap CIs use the
+196-row probability-calibration slice. The 20-salt analysis reassigns
+the 377 Validation rows into disjoint probability- and
+conformal-calibration subsets; the following summaries report mean, SD,
+minimum and maximum across the 20 deterministic salts.
+
+\subsection*{Table 5A. Primary fitted
+temperature}\label{table-5a.-primary-fitted-temperature}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrr@{}}
+\toprule\noalign{}
+Model arm & Fitted T & Bootstrap 95\% CI \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Empirical prior & 0.70 & {[}0.60, 0.90{]} \\
+Unweighted multinomial logistic & 0.60 & {[}0.50, 0.70{]} \\
+Class-balanced multinomial logistic & 0.20 & {[}0.15, 0.25{]} \\
+Balanced logistic + prior correction & 0.60 & {[}0.50, 0.70{]} \\
+Nonlinear tree ensemble & 0.25 & {[}0.15, 0.60{]} \\
+\end{longtable}
+}
+
+\subsection*{Table 5B. Twenty-salt temperature and conformal-quantile
+sensitivity}\label{table-5b.-twenty-salt-temperature-and-conformal-quantile-sensitivity}
+
+Each cell is mean \ensuremath{\pm} SD {[}min, max{]}. Quantiles are calibration-score
+thresholds; they are not coverage estimates.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1550}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1205}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1205}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1205}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1205}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1205}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1205}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1205}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model arm
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+T
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+LAC q .01
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+LAC q .05
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+LAC q .10
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+APS q .01
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+APS q .05
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+APS q .10
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Empirical prior & 0.830 \ensuremath{\pm} 0.071 {[}0.700, 0.900{]} & 0.964 \ensuremath{\pm} 0.005
+{[}0.960, 0.973{]} & 0.948 \ensuremath{\pm} 0.005 {[}0.943, 0.958{]} & 0.948 \ensuremath{\pm} 0.005
+{[}0.943, 0.958{]} & 1.000 \ensuremath{\pm} 0.000 {[}1.000, 1.000{]} & 0.964 \ensuremath{\pm} 0.005
+{[}0.960, 0.973{]} & 0.929 \ensuremath{\pm} 0.030 {[}0.903, 0.973{]} \\
+Unweighted multinomial logistic & 0.690 \ensuremath{\pm} 0.054 {[}0.600, 0.800{]} &
+0.974 \ensuremath{\pm} 0.006 {[}0.961, 0.983{]} & 0.960 \ensuremath{\pm} 0.006 {[}0.951, 0.973{]} &
+0.952 \ensuremath{\pm} 0.006 {[}0.941, 0.965{]} & 1.000 \ensuremath{\pm} 0.000 {[}1.000, 1.000{]} &
+0.969 \ensuremath{\pm} 0.007 {[}0.957, 0.981{]} & 0.930 \ensuremath{\pm} 0.013 {[}0.907, 0.955{]} \\
+Class-balanced multinomial logistic & 0.247 \ensuremath{\pm} 0.040 {[}0.200, 0.350{]} &
+0.987 \ensuremath{\pm} 0.012 {[}0.951, 0.998{]} & 0.963 \ensuremath{\pm} 0.014 {[}0.926, 0.981{]} &
+0.938 \ensuremath{\pm} 0.014 {[}0.904, 0.965{]} & 1.000 \ensuremath{\pm} 0.000 {[}1.000, 1.000{]} &
+1.000 \ensuremath{\pm} 0.000 {[}1.000, 1.000{]} & 0.975 \ensuremath{\pm} 0.033 {[}0.883, 1.000{]} \\
+Balanced logistic + prior correction & 0.710 \ensuremath{\pm} 0.062 {[}0.600, 0.800{]}
+& 0.975 \ensuremath{\pm} 0.005 {[}0.966, 0.983{]} & 0.962 \ensuremath{\pm} 0.008 {[}0.949, 0.976{]} &
+0.951 \ensuremath{\pm} 0.006 {[}0.940, 0.964{]} & 1.000 \ensuremath{\pm} 0.000 {[}1.000, 1.000{]} &
+0.973 \ensuremath{\pm} 0.007 {[}0.958, 0.983{]} & 0.938 \ensuremath{\pm} 0.011 {[}0.921, 0.958{]} \\
+Nonlinear tree ensemble & 0.270 \ensuremath{\pm} 0.073 {[}0.150, 0.450{]} & 0.923 \ensuremath{\pm}
+0.012 {[}0.897, 0.949{]} & 0.911 \ensuremath{\pm} 0.010 {[}0.893, 0.935{]} & 0.901 \ensuremath{\pm}
+0.008 {[}0.888, 0.925{]} & 1.000 \ensuremath{\pm} 0.000 {[}1.000, 1.000{]} & 1.000 \ensuremath{\pm}
+0.000 {[}1.000, 1.000{]} & 0.929 \ensuremath{\pm} 0.033 {[}0.888, 1.000{]} \\
+\end{longtable}
+}
+
+\subsection*{Table 5C. Twenty-salt test coverage and mean set-size
+sensitivity}\label{table-5c.-twenty-salt-test-coverage-and-mean-set-size-sensitivity}
+
+Each cell is mean \ensuremath{\pm} SD {[}min, max{]} across the 20 salts. Entries are
+coverage / \newline mean set size.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1600}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0750}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0550}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2360}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2360}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2360}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model arm
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test partition
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Method
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+\ensuremath{\alpha}=.01 coverage / \newline size
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+\ensuremath{\alpha}=.05 coverage / \newline size
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+\ensuremath{\alpha}=.10 coverage / \newline size
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Empirical prior & Test\_1 & LAC & 1.000 \ensuremath{\pm} 0.000 {[}1.000, 1.000{]} / \newline
+8.000 \ensuremath{\pm} 0.000 {[}8.000, 8.000{]} & 0.980 \ensuremath{\pm} 0.000 {[}0.980, 0.980{]} / \newline
+7.000 \ensuremath{\pm} 0.000 {[}7.000, 7.000{]} & 0.980 \ensuremath{\pm} 0.000 {[}0.980, 0.980{]} / \newline
+7.000 \ensuremath{\pm} 0.000 {[}7.000, 7.000{]} \\
+Empirical prior & Test\_1 & APS & 1.000 \ensuremath{\pm} 0.000 {[}1.000, 1.000{]} / \newline
+8.000 \ensuremath{\pm} 0.000 {[}8.000, 8.000{]} & 0.980 \ensuremath{\pm} 0.000 {[}0.980, 0.980{]} / \newline
+7.000 \ensuremath{\pm} 0.000 {[}7.000, 7.000{]} & 0.943 \ensuremath{\pm} 0.027 {[}0.923, 0.980{]} / \newline
+6.350 \ensuremath{\pm} 0.477 {[}6.000, 7.000{]} \\
+Empirical prior & Test\_2 & LAC & 1.000 \ensuremath{\pm} 0.000 {[}1.000, 1.000{]} / \newline
+8.000 \ensuremath{\pm} 0.000 {[}8.000, 8.000{]} & 0.957 \ensuremath{\pm} 0.000 {[}0.957, 0.957{]} / \newline
+7.000 \ensuremath{\pm} 0.000 {[}7.000, 7.000{]} & 0.957 \ensuremath{\pm} 0.000 {[}0.957, 0.957{]} / \newline
+7.000 \ensuremath{\pm} 0.000 {[}7.000, 7.000{]} \\
+Empirical prior & Test\_2 & APS & 1.000 \ensuremath{\pm} 0.000 {[}1.000, 1.000{]} / \newline
+8.000 \ensuremath{\pm} 0.000 {[}8.000, 8.000{]} & 0.957 \ensuremath{\pm} 0.000 {[}0.957, 0.957{]} / \newline
+7.000 \ensuremath{\pm} 0.000 {[}7.000, 7.000{]} & 0.933 \ensuremath{\pm} 0.018 {[}0.920, 0.957{]} / \newline
+6.350 \ensuremath{\pm} 0.477 {[}6.000, 7.000{]} \\
+Unweighted multinomial logistic & Test\_1 & LAC & 0.999 \ensuremath{\pm} 0.004
+{[}0.984, 1.000{]} / \newline 7.707 \ensuremath{\pm} 0.201 {[}7.065, 7.834{]} & 0.953 \ensuremath{\pm} 0.015
+{[}0.919, 0.976{]} / \newline 6.181 \ensuremath{\pm} 0.275 {[}5.696, 6.713{]} & 0.881 \ensuremath{\pm} 0.025
+{[}0.846, 0.915{]} / \newline 5.197 \ensuremath{\pm} 0.289 {[}4.721, 5.672{]} \\
+Unweighted multinomial logistic & Test\_1 & APS & 1.000 \ensuremath{\pm} 0.000
+{[}1.000, 1.000{]} / \newline 8.000 \ensuremath{\pm} 0.000 {[}8.000, 8.000{]} & 0.994 \ensuremath{\pm} 0.005
+{[}0.988, 1.000{]} / \newline 7.514 \ensuremath{\pm} 0.258 {[}7.061, 7.935{]} & 0.966 \ensuremath{\pm} 0.006
+{[}0.951, 0.976{]} / \newline 6.516 \ensuremath{\pm} 0.152 {[}6.174, 6.769{]} \\
+Unweighted multinomial logistic & Test\_2 & LAC & 0.988 \ensuremath{\pm} 0.004
+{[}0.979, 0.989{]} / \newline 7.732 \ensuremath{\pm} 0.182 {[}7.142, 7.853{]} & 0.955 \ensuremath{\pm} 0.009
+{[}0.936, 0.971{]} / \newline 6.241 \ensuremath{\pm} 0.263 {[}5.810, 6.778{]} & 0.895 \ensuremath{\pm} 0.026
+{[}0.848, 0.933{]} / \newline 5.225 \ensuremath{\pm} 0.351 {[}4.676, 5.781{]} \\
+Unweighted multinomial logistic & Test\_2 & APS & 1.000 \ensuremath{\pm} 0.000
+{[}1.000, 1.000{]} / \newline 8.000 \ensuremath{\pm} 0.000 {[}8.000, 8.000{]} & 0.980 \ensuremath{\pm} 0.008
+{[}0.963, 1.000{]} / \newline 7.554 \ensuremath{\pm} 0.256 {[}7.061, 7.925{]} & 0.954 \ensuremath{\pm} 0.003
+{[}0.947, 0.957{]} / \newline 6.542 \ensuremath{\pm} 0.149 {[}6.198, 6.791{]} \\
+Class-balanced multinomial logistic & Test\_1 & LAC & 0.998 \ensuremath{\pm} 0.005
+{[}0.980, 1.000{]} / \newline 7.845 \ensuremath{\pm} 0.124 {[}7.498, 7.968{]} & 0.959 \ensuremath{\pm} 0.015
+{[}0.923, 0.972{]} / \newline 7.059 \ensuremath{\pm} 0.247 {[}6.429, 7.320{]} & 0.894 \ensuremath{\pm} 0.019
+{[}0.838, 0.935{]} / \newline 6.078 \ensuremath{\pm} 0.288 {[}5.211, 6.721{]} \\
+Class-balanced multinomial logistic & Test\_1 & APS & 1.000 \ensuremath{\pm} 0.000
+{[}1.000, 1.000{]} / \newline 8.000 \ensuremath{\pm} 0.000 {[}8.000, 8.000{]} & 1.000 \ensuremath{\pm} 0.000
+{[}1.000, 1.000{]} / \newline 8.000 \ensuremath{\pm} 0.000 {[}8.000, 8.000{]} & 0.985 \ensuremath{\pm} 0.025
+{[}0.927, 1.000{]} / \newline 7.664 \ensuremath{\pm} 0.438 {[}6.688, 8.000{]} \\
+Class-balanced multinomial logistic & Test\_2 & LAC & 0.999 \ensuremath{\pm} 0.003
+{[}0.987, 1.000{]} / \newline 7.857 \ensuremath{\pm} 0.126 {[}7.559, 7.981{]} & 0.962 \ensuremath{\pm} 0.015
+{[}0.925, 0.981{]} / \newline 7.196 \ensuremath{\pm} 0.199 {[}6.626, 7.366{]} & 0.905 \ensuremath{\pm} 0.020
+{[}0.853, 0.949{]} / \newline 6.306 \ensuremath{\pm} 0.295 {[}5.460, 6.981{]} \\
+Class-balanced multinomial logistic & Test\_2 & APS & 1.000 \ensuremath{\pm} 0.000
+{[}1.000, 1.000{]} / \newline 8.000 \ensuremath{\pm} 0.000 {[}8.000, 8.000{]} & 1.000 \ensuremath{\pm} 0.000
+{[}1.000, 1.000{]} / \newline 8.000 \ensuremath{\pm} 0.000 {[}8.000, 8.000{]} & 0.981 \ensuremath{\pm} 0.034
+{[}0.888, 1.000{]} / \newline 7.705 \ensuremath{\pm} 0.409 {[}6.738, 8.000{]} \\
+Balanced logistic + prior correction & Test\_1 & LAC & 0.992 \ensuremath{\pm} 0.004
+{[}0.984, 0.996{]} / \newline 7.518 \ensuremath{\pm} 0.170 {[}7.138, 7.644{]} & 0.956 \ensuremath{\pm} 0.012
+{[}0.939, 0.976{]} / \newline 6.169 \ensuremath{\pm} 0.300 {[}5.729, 6.676{]} & 0.900 \ensuremath{\pm} 0.015
+{[}0.870, 0.923{]} / \newline 5.236 \ensuremath{\pm} 0.154 {[}4.960, 5.538{]} \\
+Balanced logistic + prior correction & Test\_1 & APS & 1.000 \ensuremath{\pm} 0.000
+{[}1.000, 1.000{]} / \newline 8.000 \ensuremath{\pm} 0.000 {[}8.000, 8.000{]} & 0.991 \ensuremath{\pm} 0.005
+{[}0.980, 0.996{]} / \newline 7.557 \ensuremath{\pm} 0.248 {[}6.955, 7.846{]} & 0.975 \ensuremath{\pm} 0.004
+{[}0.968, 0.980{]} / \newline 6.602 \ensuremath{\pm} 0.120 {[}6.251, 6.753{]} \\
+Balanced logistic + prior correction & Test\_2 & LAC & 0.982 \ensuremath{\pm} 0.006
+{[}0.968, 0.984{]} / \newline 7.596 \ensuremath{\pm} 0.147 {[}7.275, 7.714{]} & 0.946 \ensuremath{\pm} 0.008
+{[}0.933, 0.957{]} / \newline 6.201 \ensuremath{\pm} 0.328 {[}5.695, 6.773{]} & 0.904 \ensuremath{\pm} 0.014
+{[}0.880, 0.930{]} / \newline 5.179 \ensuremath{\pm} 0.166 {[}4.893, 5.505{]} \\
+Balanced logistic + prior correction & Test\_2 & APS & 1.000 \ensuremath{\pm} 0.000
+{[}1.000, 1.000{]} / \newline 8.000 \ensuremath{\pm} 0.000 {[}8.000, 8.000{]} & 0.980 \ensuremath{\pm} 0.009
+{[}0.957, 0.989{]} / \newline 7.634 \ensuremath{\pm} 0.257 {[}6.955, 7.893{]} & 0.956 \ensuremath{\pm} 0.002
+{[}0.947, 0.957{]} / \newline 6.629 \ensuremath{\pm} 0.117 {[}6.289, 6.762{]} \\
+Nonlinear tree ensemble & Test\_1 & LAC & 0.997 \ensuremath{\pm} 0.007 {[}0.972,
+1.000{]} / \newline 7.956 \ensuremath{\pm} 0.061 {[}7.733, 7.996{]} & 0.964 \ensuremath{\pm} 0.004 {[}0.951,
+0.972{]} / \newline 7.544 \ensuremath{\pm} 0.123 {[}7.340, 7.781{]} & 0.914 \ensuremath{\pm} 0.019 {[}0.891,
+0.947{]} / \newline 6.775 \ensuremath{\pm} 0.228 {[}6.555, 7.312{]} \\
+Nonlinear tree ensemble & Test\_1 & APS & 1.000 \ensuremath{\pm} 0.000 {[}1.000,
+1.000{]} / \newline 8.000 \ensuremath{\pm} 0.000 {[}8.000, 8.000{]} & 1.000 \ensuremath{\pm} 0.000 {[}1.000,
+1.000{]} / \newline 8.000 \ensuremath{\pm} 0.000 {[}8.000, 8.000{]} & 0.987 \ensuremath{\pm} 0.017 {[}0.931,
+1.000{]} / \newline 7.831 \ensuremath{\pm} 0.210 {[}7.166, 8.000{]} \\
+Nonlinear tree ensemble & Test\_2 & LAC & 1.000 \ensuremath{\pm} 0.001 {[}0.997,
+1.000{]} / \newline 7.968 \ensuremath{\pm} 0.028 {[}7.872, 7.992{]} & 0.995 \ensuremath{\pm} 0.004 {[}0.979,
+0.997{]} / \newline 7.758 \ensuremath{\pm} 0.084 {[}7.578, 7.904{]} & 0.929 \ensuremath{\pm} 0.020 {[}0.912,
+0.973{]} / \newline 6.901 \ensuremath{\pm} 0.235 {[}6.698, 7.548{]} \\
+Nonlinear tree ensemble & Test\_2 & APS & 1.000 \ensuremath{\pm} 0.000 {[}1.000,
+1.000{]} / \newline 8.000 \ensuremath{\pm} 0.000 {[}8.000, 8.000{]} & 1.000 \ensuremath{\pm} 0.000 {[}1.000,
+1.000{]} / \newline 8.000 \ensuremath{\pm} 0.000 {[}8.000, 8.000{]} & 0.993 \ensuremath{\pm} 0.015 {[}0.944,
+1.000{]} / \newline 7.876 \ensuremath{\pm} 0.210 {[}7.171, 8.000{]} \\
+\end{longtable}
+}
+
+
+\end{landscape}
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[keepaspectratio,alt={Figure 1. Temporal
+prevalence and raw feature-missingness
+drift}]{figures/fig1_temporal_drift.png}}
+\caption{Temporal prevalence and raw feature-missingness
+drift}
+\end{figure}
+
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[keepaspectratio,alt={Figure 2. Model and
+prior-correction sensitivity (500-bootstrap 95\%
+CIs)}]{figures/fig2_model_prior_sensitivity.png}}
+\caption{Model and prior-correction sensitivity (500-bootstrap
+95\% CIs)}
+\end{figure}
+
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[keepaspectratio,alt={Figure 3. Top-label
+reliability and temperature
+uncertainty}]{figures/fig3_reliability_calibration.png}}
+\caption{Top-label reliability and temperature uncertainty}
+\end{figure}
+
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[keepaspectratio,alt={Figure 4. Conformal
+coverage-efficiency
+trade-off}]{figures/fig4_conformal_coverage_efficiency.png}}
+\caption{Conformal coverage-efficiency trade-off}
+\end{figure}
+
+\section*{Declaration of Generative AI and AI-Assisted Technologies in
+the Writing
+Process}\label{declaration-of-generative-ai-and-ai-assisted-technologies-in-the-writing-process}
+
+During the preparation of this work, the author used generative AI tools
+(ChatGPT and Gemini) in order to improve readability and language,
+assist with manuscript structuring, and support software code review and
+workflow scripting. All data processing, statistical modeling,
+diagnostic computations, and publication figures were executed
+deterministically via version-controlled Python scripts and verified
+through automated tests and cryptographic hash checks. After using these
+tools, the author reviewed, verified, and edited the content as needed
+and takes full responsibility for the content of the published article.
+
+\section*{Data and Code
+Availability}\label{data-and-code-availability}
+
+The underlying PHMSA Gas Transmission \& Gathering (GTGG) incident data
+are publicly accessible from the
+\href{https://www.phmsa.dot.gov/data-and-statistics/pipeline/distribution-transmission-gathering-lng-and-liquid-accident-and-incident-data}{PHMSA
+Pipeline Incident Data portal}; raw PHMSA data are not redistributed in
+the TP-Cause repository. The exact locked source archive SHA-256 is
+\texttt{\seqsplit{68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782}}.
+Researchers can obtain the public source archive from PHMSA, verify its
+digest, and use the repository's locked MDM/feature-governance
+specifications and version-controlled deterministic analysis pipeline to
+reconstruct the reported feature view and analyses, subject to the
+source snapshot and reconstruction requirements documented in the
+project records.
+
+The scientific/code audit baseline is the frozen \texttt{main} commit
+\texttt{3f0ae550de04fb905252e8eaac692c8290d63edb}, identified by tag
+\texttt{v1.0-retrospective-audit}. The separate Zenodo archival release
+is \texttt{v1.0.0} (MIT License), archived at the version-specific DOI
+\href{https://doi.org/10.5281/zenodo.24693160}{10.5281/zenodo.24693160};
+the Concept DOI for all versions is
+\href{https://doi.org/10.5281/zenodo.24693159}{10.5281/zenodo.24693159}
+\citep{tp_cause_zenodo_2026}. The Zenodo \texttt{v1.0.0} snapshot
+includes the subsequent \texttt{CITATION.cff}, MIT \texttt{LICENSE}, and
+documentation/publication-metadata updates. Those archival-preparation
+changes did not modify scientific code, source data, tests,
+computational outputs, or the accepted numerical results. The frozen
+audit commit and the Zenodo archival release therefore serve different
+provenance roles and must not be conflated.
+
+The code, specifications, governance records, and reproducibility
+workflows are available in the
+\href{https://github.com/sadtor/TP-Cause}{TP-Cause GitHub repository}.
+The project merge was completed by PR
+\href{https://github.com/sadtor/TP-Cause/pull/2}{\#2}, merge commit
+\texttt{6b9c914b3e49410a4ab353c8a086bb6203678fcb}. The present
+manuscript is developed separately on \texttt{docs/manuscript-ress-v1};
+it does not alter the frozen scientific/code audit baseline.
+
+The Owner-accepted computational diagnostics are preserved as
+\href{https://github.com/sadtor/TP-Cause/actions/runs/46451416486/artifacts/15394815837}{Diagnostics
+Artifact 15394815837}, generated by
+\href{https://github.com/sadtor/TP-Cause/actions/runs/46451416486}{Workflow
+Run 46451416486}. The diagnostics JSON SHA-256 is
+\texttt{\seqsplit{613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d}};
+its internal status remains
+\texttt{DIAGNOSTICS\_PENDING\_SCIENTIFIC\_REVIEW}. The publication
+figures are preserved as
+\href{https://github.com/sadtor/TP-Cause/actions/runs/46460560355/artifacts/15399625027}{Publication
+Figure Artifact 15399625027}, generated by
+\href{https://github.com/sadtor/TP-Cause/actions/runs/46460560355}{Workflow
+Run 46460560355}; the ZIP SHA-256 is
+\texttt{\seqsplit{8d02da583df2db21fc7c8c1846c40201a79ea525ce48a230d2843f2e03109093}}.
+
+The source archive identity, computational artifact provenance,
+figure-generation record, and project freeze are indexed in
+\texttt{docs/governance/PROJECT\_RECORDS\_INDEX\_2026\_11\_27.md},
+particularly Sections 65--67. The PHMSA source archive digest is linked
+through the locked Layer 1/2 source-identity records and workflow
+checks; it is not represented as a field within the Layer 3 diagnostics
+JSON. Owner acceptance denotes computational artifact identity, not
+independent scientific review, peer-review acceptance, or operational
+authorization.
+
+\appendix
+
+\section*{Supplementary Operational Availability and Leakage
+Audit}\label{supplementary-operational-availability-and-leakage-audit}
+
+\section*{Table 6 (Supplementary). Operational feature availability
+and leakage
+boundary}\label{table-6-supplementary.-operational-feature-availability-and-leakage-boundary}
+
+Prediction time is defined as initial incident notification, before
+investigation. The feature-availability audit states that no timestamped
+operator-system extract or original-notification snapshot currently
+proves field-by-field availability. Thus, these are
+pre-event/operational availability hypotheses, not certified
+initial-notification inputs.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+READY field
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Audit classification
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Key limitation / evidence needed
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{MOP\_PSIG} & Pre-event asset/operating attribute & Verify
+effective-dated segment join, units, pressure restriction and historical
+corrections. \\
+\texttt{PIR\_RADIUS} & Pre-event engineering/asset attribute
+(assumption) & Explicit assumption; resolve documented year/identifier inconsistency (year 2010 alongside identifier 20110008); NOT\_FLAMMABLE\_IND excluded. \\
+\texttt{OFF\_WATER\_DEPTH} & Unverified environmental attribute &
+Require dated chart/survey or notification record; may be entered after
+event. \\
+\texttt{WATER\_DEPTH} & Unverified environmental attribute & May be
+estimated post-event; preserve literal UNKNOWN separately from blank. \\
+\texttt{ONSHORE\_STATE\_ABBREVIATION} & Pre-event geographic attribute &
+Verify location precision and onshore/offshore logic; validator not
+fully approved. \\
+\texttt{OFFSHORE\_STATE\_ABBREVIATION} & Pre-event geographic attribute
+& Verify dated jurisdiction boundary and blank semantics. \\
+\texttt{OFFSHORE\_COUNTY\_NAME} & Pre-event geographic attribute &
+Free-text variants; timestamp any geospatial lookup. \\
+\texttt{FEDERAL} & Pre-event land/jurisdiction attribute & Require dated
+land-status source and sufficiently precise location. \\
+\texttt{LOCATION\_TYPE} & Pre-event property/ROW relationship;
+availability unverified & Require evidence same classification was
+retrievable at notification. \\
+\texttt{CROSSING} & Pre-event spatial relationship / event-location
+descriptor & Require notification-time GIS join and documented
+crossing-layer version. \\
+\texttt{PIPE\_FACILITY\_TYPE} & Pre-event regulatory/asset
+classification & Confirm classification effective on incident date. \\
+\texttt{CLASS\_LOCATION\_TYPE} & Pre-event regulatory/asset
+classification (time-varying) & Use incident-date value, not later
+reassessment/current value. \\
+\texttt{PRESSURE\_RESTRICTION\_IND} & Pre-event operating status;
+semantics/timing unverified & Obtain source-field definition and
+effective interval; may be assigned post-event. \\
+\end{longtable}
+}
+
+Leakage exclusion summary from the audit: 16 candidate-only fields, 4
+blocked fields and 10 conditional fields remain excluded from the
+13-field primary view. The E7/E8 group (eight children plus two parent
+indicators) remains conditional; \texttt{LENGTH\_SEGMENT\_ISOLATED} also
+remains excluded. Hard exclusions include \texttt{CAUSE},
+\texttt{CAUSE\_DETAILS}, \texttt{ROOT\_CAUSE\_CATEGORY},
+\texttt{ROOT\_CAUSE\_TYPE}, Part J, Set B incident-stage variables, Set
+C/post-event outcomes, identifiers/administrative/report-date fields,
+narratives/free text, and prefix-/field-level target-derived proxies.
+The 99-dimensional feature matrix comprises the 13 READY fields and
+deterministic blank indicators plus the existing encoded representation;
+it does not authorize any additional source field.
+
+Operational gate: obtain timestamped original-notification payloads or
+contemporaneous operator-system snapshots; establish source system, join
+key, effective time, first-available timestamp, revision history and
+notification-time missingness for each field; then repeat temporal
+evaluation using only demonstrably available values. Until then, do not
+claim operational deployment readiness.
+
+
+\nocite{*}
+\bibliographystyle{elsarticle-num}
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\expandafter\ifx\csname href\endcsname\relax
+  \def\href#1#2{#2} \def\path#1{#1}\fi
+
+\bibitem{manan2021failure}
+A.~Manan, K.~Kamal, T.~A.~H. Ratlamwala, M.~F. Sheikh, A.~G. Abro, T.~Zafar,
+  Failure classification in natural gas pipe-lines using artificial
+  intelligence: A case study, Energy Reports 7 (2021) 7640--7647.
+\newblock \href {https://doi.org/10.1016/j.egyr.2021.10.093}
+  {\path{doi:10.1016/j.egyr.2021.10.093}}.
+
+\bibitem{xiao2023factors}
+R.~Xiao, T.~Zayed, M.~A. Meguid, L.~Sushama, Understanding the factors and
+  consequences of pipeline incidents: An analysis of gas transmission pipelines
+  in the US, Engineering Failure Analysis 152 (2023) 107498.
+\newblock \href {https://doi.org/10.1016/j.engfailanal.2023.107498}
+  {\path{doi:10.1016/j.engfailanal.2023.107498}}.
+
+\bibitem{xiao2024dynamic}
+R.~Xiao, T.~Zayed, M.~A. Meguid, L.~Sushama, Dynamic risk assessment of natural
+  gas transmission pipelines with LSTM networks and historical failure data,
+  International Journal of Disaster Risk Reduction 112 (2024) 104771.
+\newblock \href {https://doi.org/10.1016/j.ijdrr.2024.104771}
+  {\path{doi:10.1016/j.ijdrr.2024.104771}}.
+
+\bibitem{xiao2024corroded}
+R.~Xiao, T.~Zayed, M.~Meguid, L.~Sushama, Rapid failure risk analysis of
+  corroded gas pipelines using machine learning, Ocean Engineering 313 (2024)
+  119433.
+\newblock \href {https://doi.org/10.1016/j.oceaneng.2024.119433}
+  {\path{doi:10.1016/j.oceaneng.2024.119433}}.
+
+\bibitem{xiao2025predictive}
+R.~Xiao, C.~Xiong, Predictive modeling for gas transmission pipeline failure
+  cause and consequence analysis, Process Safety and Environmental Protection
+  195 (2025) 106812.
+\newblock \href {https://doi.org/10.1016/j.psep.2025.106812}
+  {\path{doi:10.1016/j.psep.2025.106812}}.
+
+\bibitem{gama2014drift}
+J.~Gama, I.~Zliobaite, A.~Bifet, M.~Pechenizkiy, A.~Bouchachia, A survey on
+  concept drift adaptation, ACM Computing Surveys 46~(4) (2014) 1--37.
+\newblock \href {https://doi.org/10.1145/2523813} {\path{doi:10.1145/2523813}}.
+
+\bibitem{webb2016drift}
+G.~I. Webb, R.~Hyde, H.~Cao, H.-L. Nguyen, F.~Petitjean, Characterizing concept
+  drift, Data Mining and Knowledge Discovery 30~(4) (2016) 964--994.
+\newblock \href {https://doi.org/10.1007/s10618-015-0448-4}
+  {\path{doi:10.1007/s10618-015-0448-4}}.
+
+\bibitem{moreno2012shift}
+J.~G. Moreno-Torres, T.~Raeder, R.~Alaiz-Rodriguez, N.~V. Chawla, F.~Herrera, A
+  unifying view on dataset shift in classification, Pattern Recognition 45~(1)
+  (2012) 521--530.
+\newblock \href {https://doi.org/10.1016/j.patcog.2011.06.019}
+  {\path{doi:10.1016/j.patcog.2011.06.019}}.
+
+\bibitem{lipton2018labelshift}
+Z.~C. Lipton, Y.-X. Wang, A.~Smola, Detecting and correcting for label shift
+  with black box predictors, in: Proceedings of the 35th International
+  Conference on Machine Learning, Vol.~80 of Proceedings of Machine Learning
+  Research, 2018, pp. 3122--3130, DOI resolves to the corresponding arXiv
+  preprint; conference publication metadata verified separately.
+\newblock \href {https://doi.org/10.48550/arXiv.1802.03916}
+  {\path{doi:10.48550/arXiv.1802.03916}}.
+
+\bibitem{he2009imbalance}
+H.~He, E.~A. Garcia, Learning from imbalanced data, IEEE Transactions on
+  Knowledge and Data Engineering 21~(9) (2009) 1263--1284.
+\newblock \href {https://doi.org/10.1109/TKDE.2008.239}
+  {\path{doi:10.1109/TKDE.2008.239}}.
+
+\bibitem{buda2018imbalance}
+M.~Buda, A.~Maki, M.~A. Mazurowski, A systematic study of the class imbalance
+  problem in convolutional neural networks, Neural Networks 106 (2018)
+  249--259.
+\newblock \href {https://doi.org/10.1016/j.neunet.2018.07.011}
+  {\path{doi:10.1016/j.neunet.2018.07.011}}.
+
+\bibitem{cui2019classbalanced}
+Y.~Cui, M.~Jia, T.-Y. Lin, Y.~Song, S.~Belongie, Class-balanced loss based on
+  effective number of samples, in: Proceedings of the IEEE/CVF Conference on
+  Computer Vision and Pattern Recognition, 2019, pp. 9268--9277.
+\newblock \href {https://doi.org/10.1109/CVPR.2019.00949}
+  {\path{doi:10.1109/CVPR.2019.00949}}.
+
+\bibitem{saerens2002prior}
+M.~Saerens, P.~Latinne, C.~Decaestecker, Adjusting the outputs of a classifier
+  to new a priori probabilities: A simple procedure, Neural Computation 14~(1)
+  (2002) 21--41.
+\newblock \href {https://doi.org/10.1162/089976602753284446}
+  {\path{doi:10.1162/089976602753284446}}.
+
+\bibitem{menon2021logit}
+A.~K. Menon, S.~Jayasumana, A.~S. Rawat, H.~Jain, A.~Veit, S.~Kumar, Long-tail
+  learning via logit adjustment, in: International Conference on Learning
+  Representations, 2021, DOI resolves to the corresponding arXiv preprint; ICLR
+  2021 conference publication verified separately.
+\newblock \href {https://doi.org/10.48550/arXiv.2007.07314}
+  {\path{doi:10.48550/arXiv.2007.07314}}.
+
+\bibitem{gneiting2007proper}
+T.~Gneiting, A.~E. Raftery, Strictly proper scoring rules, prediction, and
+  estimation, Journal of the American Statistical Association 102~(477) (2007)
+  359--378.
+\newblock \href {https://doi.org/10.1198/016214506000001437}
+  {\path{doi:10.1198/016214506000001437}}.
+
+\bibitem{gneiting2007sharpness}
+T.~Gneiting, F.~Balabdaoui, A.~E. Raftery, Probabilistic forecasts, calibration
+  and sharpness, Journal of the Royal Statistical Society: Series B
+  (Statistical Methodology) 69~(2) (2007) 243--268.
+\newblock \href {https://doi.org/10.1111/j.1467-9868.2007.00587.x}
+  {\path{doi:10.1111/j.1467-9868.2007.00587.x}}.
+
+\bibitem{brocker2009decomposition}
+J.~Brocker, Reliability, sufficiency, and the decomposition of proper scores,
+  Quarterly Journal of the Royal Meteorological Society 135~(643) (2009)
+  1512--1519.
+\newblock \href {https://doi.org/10.1002/qj.456} {\path{doi:10.1002/qj.456}}.
+
+\bibitem{guo2017calibration}
+C.~Guo, G.~Pleiss, Y.~Sun, K.~Q. Weinberger, On calibration of modern neural
+  networks, in: Proceedings of the 34th International Conference on Machine
+  Learning, Vol.~70 of Proceedings of Machine Learning Research, 2017, pp.
+  1321--1330.
+\newblock \href {https://doi.org/10.5555/3305381.3305518}
+  {\path{doi:10.5555/3305381.3305518}}.
+
+\bibitem{silvafilho2023calibration}
+T.~Silva~Filho, H.~Song, M.~Perello-Nieto, R.~Santos-Rodriguez, M.~Kull,
+  P.~Flach, Classifier calibration: A survey on how to assess and improve
+  predicted class probabilities, Machine Learning 112~(9) (2023) 3211--3260.
+\newblock \href {https://doi.org/10.1007/s10994-023-06336-7}
+  {\path{doi:10.1007/s10994-023-06336-7}}.
+
+\bibitem{huang2020calibration}
+Y.~Huang, W.~Li, F.~Macheret, R.~A. Gabriel, L.~Ohno-Machado, A tutorial on
+  calibration measurements and calibration models for clinical prediction
+  models, Journal of the American Medical Informatics Association 27~(4) (2020)
+  621--633.
+\newblock \href {https://doi.org/10.1093/jamia/ocz228}
+  {\path{doi:10.1093/jamia/ocz228}}.
+
+\bibitem{shafer2008conformal}
+G.~Shafer, V.~Vovk, A tutorial on conformal prediction, Journal of Machine
+  Learning Research 9~(12) (2008) 371--421.
+\newblock \href {https://doi.org/10.5555/1390681.1390693}
+  {\path{doi:10.5555/1390681.1390693}}.
+
+\bibitem{sadinle2019leastambiguous}
+M.~Sadinle, J.~Lei, L.~Wasserman, Least ambiguous set-valued classifiers with
+  bounded error levels, Journal of the American Statistical Association
+  114~(525) (2019) 223--234.
+\newblock \href {https://doi.org/10.1080/01621459.2017.1395341}
+  {\path{doi:10.1080/01621459.2017.1395341}}.
+
+\bibitem{barber2021conditional}
+R.~F. Barber, E.~J. Candes, A.~Ramdas, R.~J. Tibshirani, The limits of
+  distribution-free conditional predictive inference, Information and
+  Inference: A Journal of the IMA 10~(2) (2021) 455--482.
+\newblock \href {https://doi.org/10.1093/imaiai/iaaa017}
+  {\path{doi:10.1093/imaiai/iaaa017}}.
+
+\bibitem{fontana2023conformal}
+M.~Fontana, G.~Zeni, S.~Vantini, Conformal prediction: A unified review of
+  theory and new challenges, Bernoulli 29~(1) (2023) 1--23.
+\newblock \href {https://doi.org/10.3150/21-BEJ1447}
+  {\path{doi:10.3150/21-BEJ1447}}.
+
+\bibitem{angelopoulos2023conformal}
+A.~N. Angelopoulos, S.~Bates, Conformal prediction: A gentle introduction,
+  Foundations and Trends in Machine Learning 16~(4) (2023) 494--591.
+\newblock \href {https://doi.org/10.1561/2200000101}
+  {\path{doi:10.1561/2200000101}}.
+
+\bibitem{vovk2019predictive}
+V.~Vovk, J.~Shen, V.~Manokhin, M.-g. Xie, Nonparametric predictive
+  distributions based on conformal prediction, Machine Learning 108~(3) (2019)
+  445--474.
+\newblock \href {https://doi.org/10.1007/s10994-018-5755-8}
+  {\path{doi:10.1007/s10994-018-5755-8}}.
+
+\bibitem{ding2023classconditional}
+T.~Ding, A.~N. Angelopoulos, S.~Bates, M.~I. Jordan, R.~J. Tibshirani,
+  Class-conditional conformal prediction with many classes, in: Advances in
+  Neural Information Processing Systems, Vol.~36, 2023, pp. 64555--64576.
+\newblock \href {https://doi.org/10.52202/075280-2817}
+  {\path{doi:10.52202/075280-2817}}.
+
+\bibitem{gibbs2025conditional}
+I.~Gibbs, J.~J. Cherian, E.~J. Candes, Conformal prediction with conditional
+  guarantees, Journal of the Royal Statistical Society: Series B (Statistical
+  Methodology) 87~(4) (2025) 1100--1126.
+\newblock \href {https://doi.org/10.1093/jrsssb/qkaf008}
+  {\path{doi:10.1093/jrsssb/qkaf008}}.
+
+\bibitem{zhou2023missingness}
+H.~Zhou, S.~Balakrishnan, Z.~C. Lipton, Domain adaptation under missingness
+  shift, in: Proceedings of the 26th International Conference on Artificial
+  Intelligence and Statistics, Vol. 206 of Proceedings of Machine Learning
+  Research, 2023, pp. 9577--9606, DOI resolves to the corresponding arXiv
+  preprint; AISTATS 2023 conference publication metadata verified separately.
+\newblock \href {https://doi.org/10.48550/arXiv.2211.02093}
+  {\path{doi:10.48550/arXiv.2211.02093}}.
+
+\bibitem{liu2026interpretable}
+S.~Liu, S.~Qian, Y.~Qiu, Y.~Zhang, Interpretable machine learning framework
+  using SHAP for failure cause analysis in natural gas transmission pipelines,
+  Journal of Pipeline Systems Engineering and Practice 17~(4), published online
+  12 July 2026; issue publication November 2026 (2026).
+\newblock \href {https://doi.org/10.1061/JPSEA2.PSENG-2191}
+  {\path{doi:10.1061/JPSEA2.PSENG-2191}}.
+
+\bibitem{tp_cause_zenodo_2026}
+S.~Torfi, \href{https://doi.org/10.5281/zenodo.24693160}{{TP-Cause}:
+  Retrospective audit of {PHMSA} gas transmission and gathering incident-cause
+  classification}, Computer software, Zenodo, MIT License; archived software
+  release (2026).
+\newblock \href {https://doi.org/10.5281/zenodo.24693160}
+  {\path{doi:10.5281/zenodo.24693160}}.
+
+\end{thebibliography}
+
+\end{document}
