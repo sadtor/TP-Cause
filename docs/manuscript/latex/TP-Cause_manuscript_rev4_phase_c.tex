@@ -23,7 +23,7 @@
   urlcolor=blue!60!black,
   bookmarks=true,
   bookmarksopen=true,
-  pdftitle={Temporal Generalization, Prior-Correction Trade-offs, and Conformal Prediction Limits in PHMSA Gas Transmission and Gathering Incident Cause Classification: A Retrospective Empirical Audit},
+  pdftitle={Temporal Distribution Monitoring, Nested Probabilistic Model Selection, and Delayed-Feedback Conformal Prediction with TreeSHAP Rank Stability in PHMSA Gas Transmission and Gathering Incident-Cause Classification: A Retrospective Audit},
   pdfauthor={Sadegh Torfi}
 }
 \usepackage{natbib}
@@ -50,112 +50,92 @@
 
 \begin{document}
 \begin{frontmatter}
-\title{Temporal Generalization, Prior-Correction Trade-offs, and Conformal Prediction Limits in PHMSA Gas Transmission and Gathering Incident Cause Classification: A Retrospective Empirical Audit}
+\title{Temporal Distribution Monitoring, Nested Probabilistic Model Selection, and Delayed-Feedback Conformal Prediction with TreeSHAP Rank Stability in PHMSA Gas Transmission and Gathering Incident-Cause Classification: A Retrospective Audit}
 \author[1]{Sadegh Torfi\corref{cor1}}
 \ead{storfi@gmail.com}
 \cortext[cor1]{Corresponding author}
 \affiliation[1]{organization={National Iranian Gas Company}}
 \begin{abstract}
-This retrospective audit evaluated eight-category CAUSE classification
-in 2,071 PHMSA Gas Transmission and Gathering (GTGG) incidents reported
-from 2010 through the available portion of 2026, using five
-chronological partitions. Relative to Train, class-prevalence
-total-variation distance was 0.1679, 0.0794 and 0.1767 in Test\_1,
-Test\_2 and Partial\_2026; nine of 13 raw READY fields contained raw blanks
-(8,885 cells), with maximum absolute missingness-rate drift reaching
-13.77 percentage points. On Test\_1, unweighted logistic regression
-achieved 0.498 accuracy and 1.544 log-loss; class-balanced logistic
-regression reduced accuracy to 0.368 and increased log-loss to 1.802,
-while improving balanced accuracy (0.300) and macro-F1 (0.237).
-Train-prevalence prior reweighting restored accuracy to 0.498 but not
-minority-class discrimination, and its log-loss (1.594) remained higher
-than the unweighted arm. Conformal sets were often six to eight classes;
-class-balanced APS returned all eight classes at nominal \ensuremath{\alpha}=0.05 on
-Test\_1. In preliminary Partial\_2026 (n=88), prior-corrected LAC
-coverage was 82.95\% at \ensuremath{\alpha}=0.05. These findings are retrospective: none
-of the 13 READY fields is verified as available at initial notification,
-so operational deployment readiness is not established.
-
-\end{abstract}
+This retrospective audit examines temporal distribution monitoring,
+nested probabilistic model selection, delayed-feedback conformal
+inference, and TreeSHAP rank stability for eight-category PHMSA Gas
+Transmission and Gathering (GTGG) incident-cause classification. The
+2,071 report records are evaluated in five chronological partitions.
+Relative to Train, class-prevalence total-variation distance is 0.1679
+in Test\_1, 0.0794 in Test\_2, and 0.1767 in the incomplete
+Partial\_2026 slice. Across 13 raw READY fields, 8,885 blank cells
+comprise 8,820 structural-not-applicable cells, six eligible-but-blank
+cells, and 59 gate-unknown-parent cells. Nested Train-only selection
+over 371 outer out-of-fold predictions ranks CatBoost and Random Forest
+first and second by log-loss (1.4243 and 1.4374); XGBoost leads the
+secondary Macro-F1 and balanced-accuracy metrics. Top-label ECE is
+reported as a point estimate on the nested outer predictions. The
+delayed-feedback adaptive conformal evaluation covers 320
+configurations using LAC and RAPS. In the focused 180-day,
+$\gamma=0.05$ diagnostic slice, three of eight continuous
+Partial\_2026 configurations saturate at full eight-class sets,
+consistent with a state-carryover warning rather than a general
+coverage guarantee. TreeSHAP rank comparisons show high cross-model
+association (Spearman $\rho=0.9580$ on Train OOF and $0.9510$ on
+Validation), while model output spaces differ. The study is
+retrospective: no READY field is certified as available at initial
+notification, and neither failure probability prediction nor causal or
+physical-mechanism inference is claimed.
+\end{abstract}\end{abstract}
 \begin{keyword}
-gas transmission pipelines \sep incident cause classification \sep temporal distribution shift \sep class imbalance \sep probability calibration \sep conformal prediction \sep pipeline integrity management
+gas transmission pipelines \sep incident-cause classification \sep temporal distribution monitoring \sep probabilistic model selection \sep delayed-feedback conformal prediction \sep adaptive conformal inference \sep TreeSHAP rank stability
 \end{keyword}
 \end{frontmatter}
 
 \section*{Nomenclature and
 Abbreviations}\label{nomenclature-and-abbreviations}
 
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
-\toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\raggedright
-Term
-\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
-Definition
-\end{minipage} \\
-\midrule\noalign{}
-\endhead
-\bottomrule\noalign{}
-\endlastfoot
-APS & Adaptive prediction sets; the cumulative-probability nonconformity
-construction used here. \\
-CAUSE & PHMSA incident-cause target field, mapped to the fixed
-eight-class label set. \\
-CI & Confidence interval. \\
-ECE & Expected calibration error; here, the ten-bin top-label
-estimate. \\
+{\def\LTcaptype{none}
+\begin{longtable}{@{}p{0.22\linewidth}p{0.72\linewidth}@{}}
+\toprule
+Term & Definition \\
+\midrule
+ACI & Adaptive conformal inference. \\
+CAUSE & PHMSA incident-cause target field, mapped to the fixed eight-class label set. \\
+ECE & Expected calibration error; here, ten-bin top-label ECE. \\
 GTGG & Gas Transmission \& Gathering. \\
-JSD & Jensen--Shannon divergence; reported with base-2 logarithms
-(bits). \\
-LAC & Least ambiguous class nonconformity score and associated
-prediction-set method. \\
-MDM & Model Design Matrix, the project's Layer 2 model-feature design
-contract. \\
+JSD & Jensen--Shannon divergence; base-2 logarithms (bits). \\
+LAC & Least-ambiguous-class nonconformity score and prediction-set method. \\
+MDM & Model Design Matrix; the project's Layer 2 model-feature design contract. \\
 NLL & Negative log-likelihood. \\
-PHMSA & Pipeline and Hazardous Materials Safety Administration (United
-States). \\
+PHMSA & Pipeline and Hazardous Materials Safety Administration (United States). \\
 PIM & Pipeline integrity management. \\
-READY & Project-defined field-readiness status for the locked feature
-view; not evidence of initial-notification availability. \\
+RAPS & Regularized adaptive prediction sets. \\
+READY & Project-defined field-readiness status; not evidence of initial-notification availability. \\
 SHA-256 & Secure Hash Algorithm with a 256-bit digest. \\
+SHAP & SHapley Additive exPlanations. \\
 TVD & Total-variation distance. \\
+\bottomrule
 \end{longtable}
 }
 
 \textbf{Mathematical symbols.} \(c,j\in\{1,\ldots,8\}\) index cause
-classes; \(i\) indexes records; \(n\) is the number of evaluation
-records; \(n_c\) and \(n_{\mathrm{Train}}\) are the Train count for
-class \(c\) and total Train count; \(\pi_c=n_c/n_{\mathrm{Train}}\) is
-the Train class prevalence; \(w_c=1/(8\pi_c)\) is the class-balanced
-training weight. \(\mathbf p^{\mathrm{bal}}(x)\) and
-\(\mathbf p^{\mathrm{pc}}(x)\) are balanced-model and prior-reweighted
-probability vectors; \(\mathbf p_i\) is a record's class-probability
-vector; \(p_{ic}\) is its probability for class \(c\); \(\tilde p_{ic}\)
-and \(\tilde p_c(x)\) are temperature-scaled probabilities. \(T\) is the
-temperature, \(\mathcal T\) its finite candidate grid, \(\widehat T\)
-the selected grid value, and \(z_{ic}=\log(\max(10^{-15},p_{ic}))\) the
-clipped log probability. \(y_i\) is the true class;
-\(\mathbb 1\{\cdot\}\) is the indicator function; \(\operatorname{BS}\)
-is the multiclass Brier score. For top-label ECE, \(\hat c_i\) is the
-predicted class, \(s_i\) the top-label confidence, \(a_i\) its
-correctness indicator, \(b_i\) its bin index, \(B\) the number of bins,
-\(I_b\) the records in bin \(b\), and \(\bar s_b,\bar a_b\) the bin mean
-confidence and accuracy. \(s_i^{\mathrm{LAC}}\) and
-\(s_i^{\mathrm{APS}}\) are the LAC and APS nonconformity scores;
-\(r_i(y_i)\) is the rank of the true class in descending-probability
-order. \(\alpha\) is the nominal miscoverage level; \(n_{\mathrm{cal}}\)
-is the conformal-calibration sample size;
-\(k=\lceil(n_{\mathrm{cal}}+1)(1-\alpha)\rceil\) is the conformal
-order-statistic index; \(s_{(k)}\) is the \(k\)-th ordered calibration
-score; \(\widehat q_{1-\alpha}\) is the resulting threshold; and
-\(\Gamma_{\mathrm{LAC}}(x)\) and \(\Gamma_{\mathrm{APS}}(x)\) denote the
-LAC and APS prediction sets. For prevalence comparison,
-\(\mathbf p,\mathbf q\) are class-prevalence vectors,
-\(\mathbf m=(\mathbf p+\mathbf q)/2\), and \(D_{\mathrm{KL},2}\) is
-base-2 Kullback--Leibler divergence. For raw missingness, \(r_j^{(t)}\)
-is the blank rate for field \(j\) in partition \(t\), and
+classes and \(i\) indexes records; \(n\) is an evaluation-sample size
+and \(n_{\mathrm{cal}}=181\) is the fixed conformal-calibration size.
+\(p_{ic}\) and \(\widetilde p_{ic}\) denote raw and temperature-scaled
+class probabilities; \(z_{ic}=\log(\max(10^{-15},p_{ic}))\) is the
+clipped log probability. \(T\), \(\mathcal T\), and \(\widehat T\)
+denote temperature, its finite candidate grid, and the selected value.
+\(s_i^{\mathrm{LAC}}\) and \(s_i^{\mathrm{RAPS}}\) are nonconformity
+scores; \(r_i(y_i)\) is the rank of the true class in descending
+probability order; \(\Gamma_{\mathrm{LAC}}(x)\) and
+\(\Gamma_{\mathrm{RAPS}}(x)\) are the corresponding prediction sets.
+\(\alpha\) is the nominal miscoverage level and \(\alpha_t\) its
+adaptive value at stream step \(t\); \(\gamma\) is the ACI step size.
+\(\Delta\) is the calendar-day feedback delay and \(L\) the event-lag
+delay. \(A_t\) is the set of earlier feedback indices released before
+prediction \(t\), \(e_j\) is the error indicator for released index
+\(j\), and \(\tau_j\) is its event timestamp. \(k_t\) is the adaptive
+conformal order-statistic index and \(\widehat q_{1-\alpha_t}\) the
+associated threshold. For prevalence comparison, \(\mathbf p\) and
+\(\mathbf q\) are class-prevalence vectors and \(D_{\mathrm{KL},2}\)
+is base-2 Kullback--Leibler divergence. For raw missingness,
+\(r_j^{(t)}\) is the blank rate for field \(j\) in partition \(t\), and
 \(\Delta_j^{(t)}\) is its difference from Train. The symbols
 \(\lceil\cdot\rceil\), \(\lfloor\cdot\rfloor\), \(\arg\max\), and
 \(\arg\min\) denote ceiling, floor, maximizer, and minimizer,
@@ -166,121 +146,102 @@ respectively.
 \section*{1. Introduction}\label{introduction}
 
 Natural-gas transmission and gathering pipelines are safety-critical
-lifeline assets. Incident-cause information is used retrospectively to
-understand threats, support pipeline integrity management (PIM),
-prioritize threat assessment and inspection, and inform regulatory
-safety oversight. PHMSA incident studies have examined causal factors,
-consequences, failure likelihood, and machine-learning classification
-using historical pipeline records
+lifeline assets. Incident-cause records support retrospective learning,
+threat assessment, pipeline integrity management (PIM), and regulatory
+safety oversight. PHMSA-based studies have examined incident factors,
+consequences, failure likelihood, and cause classification
 \citep{manan2021failure, xiao2023factors, xiao2024dynamic, xiao2024corroded, xiao2025predictive}.
-Recent work includes supervised cause classification from PHMSA records
-and ensemble prediction of transmission-pipeline failure causes, while
-other studies focus on time-varying risk estimation and risk-informed
-integrity planning. These studies establish the engineering relevance of
-incident data, but their estimands and evaluation designs differ: cause
-classification, failure-risk estimation, and consequence analysis are
-not interchangeable tasks.
+These estimands are related but not interchangeable: classifying a
+reported incident cause does not estimate the probability that a
+pipeline segment will fail, nor does it quantify the consequences of a
+future event.
 
-For PHMSA-based machine learning, a reported holdout accuracy is not by
-itself evidence of temporal transportability. For example, a prior
-natural-gas pipeline classification study used PHMSA incidents and a
-holdout evaluation, while subsequent transmission-pipeline studies have
-applied ensemble learning, interpolation, and other predictive
-approaches \citep{manan2021failure, xiao2025predictive}. The published
-descriptions of these studies do not establish the same locked
-chronological train/validation/test protocol used here, nor do they
-jointly report leakage-boundary auditing, calibration uncertainty, and
-conformal set efficiency on later time periods. This is a limitation of
-the evidence documented in those studies, not a claim that their
-implementations necessarily contain leakage. Temporal dependence and
-concept drift are well-established concerns in non-stationary learning,
-and dataset shift can arise through changes in covariates, class priors,
-or the conditional relationship between predictors and outcomes
-\citep{gama2014drift, webb2016drift, moreno2012shift}. Label-shift
-methods, including black-box shift estimation, rely on assumptions that
-must be distinguished from simple reweighting of a class-balanced
-classifier \citep{lipton2018labelshift}.
+A central reliability question is whether a classifier and its
+probability outputs remain informative when the data-generating
+environment changes over time. Changes in cause prevalence, predictor
+distributions, reporting practices, and missingness can alter the
+evidence presented to a model. Concept drift and dataset shift are
+well-established concerns in non-stationary learning
+\citep{gama2014drift, webb2016drift, moreno2012shift}. Accordingly,
+temporal monitoring should distinguish observed distributional change
+from an explanation of its cause: prevalence or missingness drift alone
+does not identify a physical degradation mechanism or establish a
+change in pipeline failure risk.
 
-A second methodological issue is the interaction between class imbalance
-and probability quality. Inverse-frequency weighting can change the
-decision boundary and improve minority-sensitive metrics, but the
-resulting scores need not retain the natural training prevalence as
-their implicit prior. Prior-probability adjustment is a separate
-operation, and its direction and assumptions matter
-\citep{he2009imbalance, buda2018imbalance, cui2019classbalanced, saerens2002prior, menon2021logit}.
-A defensible reliability audit therefore compares accuracy with balanced
-accuracy, macro-F1, proper probability scores, and calibration
-diagnostics rather than selecting a model from accuracy alone. Log-loss
-and the Brier score are proper scoring rules, but neither should be
-mistaken for a pure calibration statistic; reliability,
-discrimination/resolution, and sharpness are related but distinct
-properties
+Reliable probabilistic model selection also requires more than a
+single holdout accuracy. Proper scoring rules such as log-loss and the
+multiclass Brier score assess probability forecasts, while discrimination
+metrics and calibration summaries provide complementary information
 \citep{gneiting2007proper, gneiting2007sharpness, brocker2009decomposition}.
-Temperature scaling is a widely used post-hoc method, while calibration
-evaluation itself depends on the calibration notion, sample size, and
-binning design
-\citep{guo2017calibration, silvafilho2023calibration, huang2020calibration}.
+Nested, expanding-window out-of-fold evaluation can keep each outer
+prediction outside both model fitting and the temperature-fitting
+sample. Temperature scaling is a post-hoc calibration method, but its
+estimated performance remains dependent on the data and evaluation
+design \citep{guo2017calibration, silvafilho2023calibration, huang2020calibration}.
+For this reason, model ranking, secondary metrics, and calibration
+diagnostics should be reported separately rather than collapsed into a
+single claim of superiority.
 
-A third issue is whether uncertainty sets are both statistically
-defensible and useful to engineers. Split conformal prediction provides
-finite-sample marginal coverage under exchangeability, but marginal
-coverage does not guarantee class-conditional protection, and exact
-distribution-free conditional coverage is generally impossible without
-additional structure
-\citep{shafer2008conformal, sadinle2019leastambiguous, barber2021conditional, fontana2023conformal, angelopoulos2023conformal}.
-Adaptive prediction sets and class-conditional approaches address
-aspects of efficiency or subgroup protection, while non-exchangeability
-and temporal shift require separate analysis rather than automatic
-transfer of the standard guarantee
-\citep{vovk2019predictive, ding2023classconditional, gibbs2025conditional}.
-In a pipeline safety context, a set containing six to eight of the eight
-PHMSA cause categories may be statistically inclusive but offer little
-practical discrimination for incident screening or threat-specific
-follow-up.
+Uncertainty sets introduce a further reliability trade-off. Split
+conformal prediction provides a finite-sample marginal-coverage result
+under exchangeability, but temporal separation and distribution shift
+limit the direct interpretation of nominal coverage on later periods
+\citep{shafer2008conformal, angelopoulos2023conformal, vovk2019predictive}.
+Adaptive conformal inference (ACI) updates a target miscoverage level
+using feedback as labels become available. In operational settings,
+feedback may be delayed; the timing rule and persistence of the adaptive
+state therefore matter. LAC and regularized adaptive prediction sets
+(RAPS) provide two distinct nonconformity constructions, while coverage
+must be considered jointly with prediction-set size and full-set
+frequency.
 
-Missingness is another temporal signal, not merely a preprocessing
-nuisance. A changing pattern of blank asset, location, or operating
-fields can reflect changes in reporting completeness, extraction, or the
-composition of incidents; it may also alter the information available to
-a model even when the nominal feature list is unchanged. The distinction
-between covariate drift, prior shift, concept drift, and missingness
-shift is therefore important when interpreting a temporal audit
-\citep{moreno2012shift, gama2014drift, webb2016drift, zhou2023missingness}.
-In addition, later report completeness must not be conflated with the
-information available to an operator at initial notification.
+Missingness is itself a temporal data-quality signal, but a raw blank
+does not have a single engineering meaning. A field may be structurally
+not applicable, applicable but blank, or unresolved because a gate
+parent is unknown. Combining these states into one missing-value count
+can obscure whether a model lacks an applicable measurement, a value
+that should have been recorded, or sufficient parent information to
+determine applicability. Moreover, later PHMSA report completeness is
+not evidence that a field was available to an operator at initial
+incident notification. Such availability requires timestamped
+notification or contemporaneous operator-system evidence.
 
-This study addresses these issues through a retrospective, temporally
-ordered audit of eight-category PHMSA Gas Transmission \& Gathering
-(GTGG) CAUSE classification. Its contribution is not a new operational
-classifier or a claim of superior failure prediction. It is the joint
-empirical evaluation of (i) class-prevalence and raw-field-missingness
-drift, (ii) the trade-off between unweighted and class-balanced learning
-and the exact prior correction implemented in the locked code, (iii)
-finite-sample temperature and calibration uncertainty, and (iv) LAC/APS
-conformal coverage together with class-conditional coverage and set
-size. The analysis uses a frozen feature view, strict temporal
-partitions, and immutable computational provenance. It does not certify
-any feature as available at initial notification and does not authorize
-deployment.
+Model explanations can help characterize which recorded predictors
+drive a fitted model, but explanation stability and physical
+interpretation are separate questions. TreeSHAP attribution depends on
+the explainer and model-output space; cross-model comparisons should
+therefore emphasize rank agreement rather than raw attribution
+magnitudes when output spaces differ. Stable rankings do not establish
+causal effects, physical failure mechanisms, or real-world risk
+direction.
+
+This study presents a retrospective audit of eight-category PHMSA Gas
+Transmission \& Gathering (GTGG) CAUSE classification. It jointly
+examines (i) temporal cause-prevalence and missingness-state monitoring,
+(ii) nested Train-only probabilistic model selection and later temporal
+evaluation, (iii) LAC/RAPS coverage--efficiency behavior under ACI with
+calendar-day and event-lag feedback delays, and (iv) TreeSHAP predictor
+rank stability. The analysis uses a frozen feature view, fixed
+chronological partitions, disjoint Validation calibration subsets, and
+immutable computational provenance. It is not a failure-probability
+model, does not establish causal or physical mechanisms, and does not
+certify initial-notification feature availability or authorize
+operational deployment.
 
 The study addresses four questions:
 
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
 \tightlist
-\item
-  How much do eight-class CAUSE prevalence and raw READY-field
-  missingness vary across temporally separated partitions?
-\item
-  How do unweighted, class-balanced, and prior-corrected model arms
-  trade aggregate accuracy against minority-class discrimination and
-  probability loss?
-\item
-  How sensitive are fitted temperatures and conformal outcomes to finite
-  Validation calibration samples and alternative deterministic splits?
-\item
-  Do LAC and APS achieve useful coverage--efficiency behavior on later
-  temporal partitions, including a preliminary 2026 slice?
+\item How do eight-class CAUSE prevalence and the three raw missingness
+states vary across the five chronological partitions?
+\item How do the five probabilistic candidates rank under nested
+Train-only outer-OOF log-loss, and how do the selected models perform
+on later temporal partitions?
+\item How do LAC and RAPS coverage, set size, and full-set frequency
+behave across ACI configurations with delayed feedback?
+\item How stable are grouped TreeSHAP predictor rankings across models,
+evaluation samples, and Train temporal folds?
 \end{enumerate}
 
 \section*{2. Data, Provenance, and Operational Availability Boundary}
@@ -519,8 +480,10 @@ Final model-specific temperatures are estimated from 513 Train-only
 OOF probability predictions, not from Validation or either test
 partition. The deterministic grid contains 22 values:
 \[
-\mathcal{T}=\{0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45,0.50,
-0.60,0.70,0.80,0.90,1.00,1.10,1.25,1.50,1.75,2.00,2.50,3.00,4.00\}.
+\begin{aligned}
+\mathcal{T}=\{&0.10,0.15,0.20,0.25,0.30,0.35,0.40,0.45,0.50,0.60,0.70,\\
+&0.80,0.90,1.00,1.10,1.25,1.50,1.75,2.00,2.50,3.00,4.00\}.
+\end{aligned}
 \]
 For each model, the class-aligned, normalized output probability vector is
 $\mathbf{p}_i$. The implementation forms clipped log probabilities
@@ -880,175 +843,173 @@ risk.
 \section*{5. Discussion, Operational Limitations, and Future
 Work}\label{discussion-operational-limitations-and-future-work}
 
-\subsection*{5.1 Interpretation for pipeline reliability and safety
-engineering}\label{interpretation-for-pipeline-reliability-and-safety-engineering}
+\subsection*{5.1 Temporal monitoring and probabilistic model selection}
 
-Three findings matter for pipeline reliability engineering. First, cause
-prevalence and raw READY-field missingness are not temporally stable in
-the analyzed extract. A PIM organization that uses incident histories
-for threat prioritization should therefore monitor both the cause mix
-and the completeness profile of the underlying records; a static class
-prior or an apparently stable feature schema can conceal a changing
-evidence base. The observed shifts are descriptive indicators, not proof
-of a particular physical degradation mechanism or of a causal change in
-pipeline risk.
+The results support monitoring both incident-cause prevalence and the
+quality state of the recorded predictor fields. Relative to Train, the
+observed prevalence TVD is 0.1679 in Test\_1, 0.0794 in Test\_2, and
+0.1767 in Partial\_2026. These are descriptive distributional
+differences; they do not identify whether the changes arise from
+physical conditions, reporting practice, incident composition, or
+other factors. Partial\_2026 is incomplete and must remain a separate
+preliminary slice rather than being interpreted as a complete annual
+cohort.
 
-Second, class balancing improves minority-sensitive metrics in this
-retrospective experiment but reduces aggregate accuracy and worsens
-log-loss; the implemented Train-prior adjustment restores aggregate
-accuracy without restoring the minority-class gains. The
-class-conditional results are especially consequential: C08,
-\textbf{OTHER INCIDENT CAUSE}, has zero empirical coverage in several
-Test\_1/Test\_2 model--method--alpha combinations, even where marginal
-coverage appears high. This is a direct warning against treating
-aggregate coverage or accuracy as adequate evidence for every physical
-cause category. Similar concerns apply to less frequent but
-engineering-significant classes such as C03, \textbf{MATERIAL FAILURE OF
-PIPE OR WELD}, whose low frequency does not make the consequences of
-missed recognition negligible.
+Nested selection ranks CatBoost and Random Forest first and second by
+the prespecified outer-OOF log-loss criterion (1.4243 and 1.4374,
+respectively). This ranking is criterion-specific: XGBoost has the
+highest Macro-F1 (0.3360) and balanced accuracy (0.3540) among the five
+candidates. The selected pair therefore should not be described as
+leading on every metric. On later temporal partitions, performance
+varies, and the Partial\_2026 estimates are based on only 88 records.
+The reported results support comparative retrospective assessment,
+not a claim that the models predict pipeline failure probability or
+outperform a validated operational decision process.
 
-Third, conformal sets often contain six to eight of the eight PHMSA
-cause categories, and class-balanced APS returns all eight classes for
-every Test\_1 case at \ensuremath{\alpha}=0.05 and \ensuremath{\alpha}=0.10. Such a set can communicate
-uncertainty but does not provide fine-grained threat discrimination for
-regulatory incident screening, PIM prioritization, or cause-specific
-safety governance. A broad set should not be converted into a confident
-maintenance, inspection, or enforcement action without independent
-engineering evidence and a separately validated decision protocol.
+\subsection*{5.2 Missingness states and the operational availability boundary}
 
-These findings are consistent with the distinction in pipeline
-engineering between incident learning, failure-likelihood estimation,
-consequence analysis, and risk-informed integrity decisions
-\citep{xiao2023factors, xiao2024dynamic, xiao2024corroded, xiao2025predictive, liu2026interpretable}.
-This study contributes an audit of whether an eight-class statistical
-cause classifier can retain useful temporal discrimination and
-uncertainty information---not a validated PIM risk model.
+The 8,885 raw blank cells across the 13 READY fields are not a
+homogeneous missingness class. The MDM audit distinguishes 8,820
+\texttt{STRUCTURAL\_NOT\_APPLICABLE} cells, six
+\texttt{ELIGIBLE\_BUT\_BLANK} cells, and 59
+\texttt{GATE\_UNKNOWN\_PARENT} cells. Within the 12 model predictors,
+8,654 raw blanks comprise 8,589 structural-not-applicable, six
+eligible-but-blank, and 59 gate-unknown-parent cells. The additional
+231 blanks in the 13-field total are structural-not-applicable
+\texttt{CROSSING} cells; \texttt{CROSSING} is gate-parent metadata and
+is not part of model matrix \(X\).
 
-\subsection*{5.2 Initial-notification availability and temporal
-leakage}\label{initial-notification-availability-and-temporal-leakage}
+These states have different meanings. Structural N/A denotes a field
+that does not apply under the governing conditions; it should not be
+interpreted as a failed data capture. Eligible-but-blank denotes an
+applicable field with no recorded value and is the direct raw-blank
+state most consistent with a completeness gap. Gate-unknown-parent
+means applicability cannot be resolved because the relevant parent
+state is unknown; it is not equivalent to a confirmed eligible blank.
+A single aggregate missingness percentage would conceal these
+distinctions. The observed temporal changes should therefore be
+reported by state and field, not converted into a claim of missing-at-
+random behavior or a physical integrity mechanism.
 
-The most important operational limitation is the absence of
-field-by-field evidence that the 13 READY fields were actually available
-at initial notification. Several fields have plausible pre-event asset
-or geographic meanings, but the PHMSA export may reflect later
-completion or correction. The availability audit specifies the evidence
-required: timestamped notification payloads or contemporaneous
-operator-system snapshots, source-system provenance, effective-time
-semantics, historical revisions, and reproducible asset/location joins.
+Separately, none of the 13 READY fields is certified as available at
+initial incident notification. READY is a project feature-readiness
+classification, not a timestamped operational-availability finding.
+The PHMSA retrospective extract may contain later report completion or
+correction. Operational use would require original-notification
+payloads or contemporaneous operator-system snapshots, with source
+system, effective time, first-available timestamp, revision history,
+and reproducible asset/location joins. Until those records are
+available, the feature view remains retrospective and deployment
+readiness is not established.
 
-Until those records are collected, the current feature view is a
-retrospective proxy. It must not be described as a model validated for
-initial-notification decision support. A future study should re-run the
-temporal evaluation using only values shown to have been accessible at
-the actual prediction time, and separately quantify
-unavailable-at-notification rates rather than treating later PHMSA
-blanks as equivalent.
+\subsection*{5.3 Delayed-feedback ACI: coverage, efficiency, and state carryover}
 
-\subsection*{5.3 Conformal limitations under temporal
-change}\label{conformal-limitations-under-temporal-change}
+C3 evaluates 320 configurations across two selected models, LAC and
+RAPS scores, two nominal miscoverage levels, five ACI step sizes, and
+eight calendar-day or event-lag delay settings. The stream is evaluated
+continuously from Test\_1 through Test\_2 into Partial\_2026; the
+181-record Validation-Conformal subset remains a fixed calibration
+anchor. Coverage, mean set size, and full-set rate must be interpreted
+together. A high empirical coverage can be obtained with sets that are
+too broad to distinguish among the eight cause classes.
 
-The split-conformal construction uses a disjoint 181-record calibration
-sample and the standard finite-sample order statistic. Its conventional
-marginal-coverage interpretation depends on exchangeability. The
-observed temporal prevalence and missingness changes, and the empirical
-under-coverage in Partial\_2026, do not support treating the nominal \ensuremath{\alpha}
-values as guaranteed future coverage. Recent work studies
-non-exchangeable conformal inference, covariate shift, and conditional
-coverage, but those methods require their own assumptions and
-procedures; they do not retroactively validate the present unweighted
-split-conformal thresholds
-\citep{vovk2019predictive, barber2021conditional, gibbs2025conditional}.
+In the focused diagnostic slice at calendar delay \(\Delta=180\) days
+and \(\gamma=0.05\), three of the eight continuous Partial\_2026
+model--score--level configurations have full-set rate 1.0000 and mean
+set size 8.000. This saturation is a warning about the interaction
+between delayed feedback and the carried adaptive state. The
+within-Partial\_2026 reset comparison is a diagnostic contrast, not a
+causal intervention and not evidence that a reset policy would improve
+future operational performance. The result applies to this selected
+eight-configuration slice; it must not be generalized to all 320
+configurations.
 
-Class-conditional coverage is a separate safety concern. A high marginal
-coverage can coexist with poor or zero coverage for a particular
-failure-cause class, as seen for C08 (\textbf{OTHER INCIDENT CAUSE}) in
-several test combinations. Label-conditional or class-conditional
-conformal approaches are relevant research directions, but finite
-per-class sample sizes can make their thresholds unstable or their sets
-inefficient \citep{sadinle2019leastambiguous, ding2023classconditional}.
-The present results should therefore be read as a diagnostic of coverage
-disparities and set efficiency, not as evidence that the system protects
-every failure mechanism.
+The conventional split-conformal marginal-coverage interpretation
+depends on exchangeability. The later temporal partitions do not
+provide a basis for claiming a distribution-free temporal guarantee,
+and the observed coverage values are empirical outcomes for the
+specified stream and delay rules. The immediate-feedback algebraic
+bound in the implementation is restricted to zero delay; it is not
+extended to positive delays. ACI results should therefore be read as
+coverage--efficiency diagnostics under the evaluated feedback
+mechanisms, not as guaranteed protection for future incidents or
+individual cause classes.
 
-Even where marginal coverage is near nominal, sets often approach the
-full eight-class label space. This limits their value as a
-selective-classification or incident-triage aid. In pipeline integrity
-and regulatory settings, an inclusive but non-discriminating set may
-support a request for further investigation, but it cannot independently
-justify threat-specific inspection, repair, or enforcement. The present
-feature view also lacks verified initial-notification availability; no
-operational workflow should be inferred from these retrospective
-results.
+\subsection*{5.4 Calibration and uncertainty}
 
-\subsection*{5.4 Calibration and
-uncertainty}\label{calibration-and-uncertainty}
+The 22-value temperature grid is fitted on 513 Train-only OOF
+probability predictions. Nested outer-OOF top-label ECE is computed on
+371 predictions and is reported as a point estimate; no bootstrap ECE
+confidence interval is asserted. The Train-only temperature fit and
+the nested outer-OOF reliability evaluation are distinct samples and
+serve different purposes. These diagnostics do not establish
+calibration on all future temporal environments. Test partitions remain
+evaluation-only and are not used to retune temperatures or select
+models.
 
-Temperature estimates differ by model arm, and the 20-salt summaries
-show that calibration choices depend on the finite Validation split. The
-reported bootstrap intervals quantify a particular resampling design,
-not all sources of uncertainty, and the finite candidate grid limits
-interpretation to evaluated values. ECE is reported without a confidence
-interval because the artifact does not contain one. Future analysis
-could prespecify uncertainty estimation for calibration summaries,
-evaluate alternative calibration methods, and assess temporal robustness
-without reusing test data for tuning.
+\subsection*{5.5 TreeSHAP rank stability and interpretation limits}
 
-\subsection*{5.5 Explanation analysis and future
-work}\label{explanation-analysis-and-future-work}
+C2 evaluates grouped TreeSHAP explanations for the 12 predictive
+fields. Cross-model rank association is high on Train OOF
+(Spearman \(\rho=0.9580\), Kendall \(\tau=0.8788\)) and on the
+disjoint Validation probability-evaluation subset
+(\(\rho=0.9510\), \(\tau=0.8788\)); top-five Jaccard similarity is
+1.0000 in both comparisons. Within-model temporal-fold rank stability
+is also high in the reported fold comparisons. The shared leading
+predictors include \texttt{LOCATION\_TYPE}, \texttt{PIR\_RADIUS},
+\texttt{MOP\_PSIG}, \texttt{PIPE\_FACILITY\_TYPE}, and
+\texttt{ONSHORE\_STATE\_ABBREVIATION}.
 
-MC7 SHAP/explanation-stability analysis is explicitly descoped from
-manuscript v1 under Governance Section 65. No SHAP stability result is
-claimed here. Explanation analysis may be reconsidered as future work
-after the predictive estimand, operational availability boundary,
-calibration, and temporal evaluation are strengthened.
+The explanation output spaces differ: CatBoost uses
+\texttt{RawFormulaVal margin}, whereas Random Forest uses
+class-probability output. Absolute SHAP magnitudes are therefore not
+compared across models. Rank agreement is evidence of consistency in
+the fitted models' attribution ordering under the specified protocol;
+it is not evidence of causal influence, a physical failure mechanism,
+or the direction or magnitude of real-world pipeline risk. These
+explanations describe the retrospective classifier, not a validated
+engineering failure model.
 
-Priority future work is to obtain timestamped initial-notification and
-operator-system evidence; repeat the analysis with only demonstrably
-available features; enlarge and temporally align calibration samples;
-evaluate prospective or rolling-origin monitoring under delayed labels;
-assess class-conditional coverage and set efficiency under distribution
-shift; and only then reconsider explanation stability and operational
-integration.
+Future work should prioritize timestamped initial-notification data,
+prospective temporal monitoring, and evaluation of feedback-delay
+policies under realistic label-release processes. Any extension to
+new model families, additional predictors, conditional coverage
+methods, or operational integration requires a separate protocol and
+authorization; none is inferred from the present results.
 
 \section*{6. Conclusions}\label{conclusions}
 
-This retrospective audit empirically established that the eight-class
-PHMSA GTGG incident-cause distribution and raw missingness of the locked
-READY feature view varied across the five chronological partitions. Nine
-of 13 READY fields contained raw blanks, and the maximum absolute
-field-level missingness-rate drift reached 13.77 percentage points in
-Partial\_2026. On the later test partitions, class balancing improved
-minority-sensitive metrics at the cost of aggregate accuracy and
-probability loss; the implemented Train-prevalence prior reweighting
-restored aggregate accuracy in the reported Test\_1 comparison but did
-not restore minority-class discrimination or the unweighted model's
-log-loss. Conformal prediction sets were frequently broad, and the
-preliminary Partial\_2026 results included under-coverage.
+This retrospective audit jointly evaluated temporal distribution
+monitoring, nested probabilistic model selection, delayed-feedback
+adaptive conformal inference, and TreeSHAP rank stability for eight-
+class PHMSA GTGG incident-cause classification. Cause prevalence
+differed across the later partitions, and raw blanks in the 13 READY
+fields were dominated by structural non-applicability rather than
+eligible-but-blank cells. Preserving the distinction among structural
+N/A, eligible-but-blank, and gate-unknown-parent states is necessary
+for a meaningful data-quality interpretation.
 
-The audit does not establish reliable class-conditional protection,
-temporal conformal guarantees, or initial-notification feature
-availability. ECE is reported only as a point estimate because bootstrap
-ECE confidence intervals are absent from the accepted diagnostics
-artifact. MC7/SHAP explanation-stability analysis was descoped and no
-SHAP stability finding is claimed. Partial\_2026 is a small,
-preliminary, unpooled slice; its results are descriptive rather than
-stable annual estimates.
+Nested Train-only selection ranked CatBoost and Random Forest first
+and second by outer-OOF log-loss, while XGBoost led the secondary
+Macro-F1 and balanced-accuracy metrics. The ACI analysis evaluated
+LAC and RAPS across 320 configurations; in the focused
+180-day/\(\gamma=0.05\) slice, three of eight continuous
+Partial\_2026 configurations saturated at full eight-class sets.
+This is a delayed-feedback state-carryover diagnostic, not a general
+claim about all configurations or a temporal coverage guarantee.
+TreeSHAP rankings were highly associated across the two selected
+models, but the differing explanation output spaces preclude direct
+comparison of absolute attribution magnitudes.
 
-For pipeline integrity management and safety/risk governance, these
-results support monitoring both cause prevalence and data completeness,
-and evaluating aggregate and class-specific performance together. High
-marginal coverage must not be interpreted as useful cause discrimination
-when sets include most or all eight categories; neither classifier
-outputs nor broad conformal sets independently justify inspection,
-repair, enforcement, or other safety-critical actions.
-
-Most importantly, none of the 13 READY fields has been empirically
-verified as available in the operator's information system at initial
-notification. The study uses retrospective PHMSA report data and does
-not possess the timestamped notification payloads or contemporaneous
-operator-system snapshots needed to establish that boundary.
-Accordingly, the evidence does not establish initial-notification
-operational deployment readiness or authorize operational use.
+The study remains limited by retrospective report data, an incomplete
+Partial\_2026 sample, finite calibration samples, and the absence of
+timestamped evidence that any READY field was available at initial
+notification. It does not estimate pipeline failure probability,
+establish causal or physical failure mechanisms, certify operational
+feature availability, or authorize deployment. The results support
+careful monitoring and further prospective validation, not
+safety-critical decisions based on classifier outputs or conformal
+sets alone.
 
 \section*{CRediT authorship contribution
 statement}\label{credit-authorship-contribution-statement}
@@ -1077,80 +1038,126 @@ in the public, commercial, or not-for-profit sectors.
 \section*{7. Reproducibility and Governance
 Statement}\label{reproducibility-and-governance-statement}
 
-The Layer 3 diagnostics JSON is Owner-accepted as a
-\textbf{computational artifact identity} only: Artifact
-\texttt{15394815837}, JSON SHA-256
-\texttt{\seqsplit{613cc1f329b286a9f0e988f286b38b791cb536a36db9fecc6aeca1724520443d}}.
-Its internal status remains
-\texttt{DIAGNOSTICS\_PENDING\_SCIENTIFIC\_REVIEW}. Owner acceptance here
-does not mean independent scientific or peer-reviewed approval, model
-acceptance, or operational sign-off. The artifact records successful
-computation and supplies the numerical evidence used in this
-retrospective manuscript.
+\subsection*{7.1 Three distinct provenance layers}
 
-The software and research repository are also archived as Zenodo release
-\texttt{v1.0.0} under the MIT License. The version-specific DOI is
-\href{https://doi.org/10.5281/zenodo.24693160}{10.5281/zenodo.24693160},
-and the Concept DOI covering all versions is
-\href{https://doi.org/10.5281/zenodo.24693159}{10.5281/zenodo.24693159}
-\citep{tp_cause_zenodo_2026}. This Zenodo archive is a citable software
-release; it does not change the scientific evidence identity of the
-diagnostics artifact.
+The project provenance is reported in three separate layers to avoid
+conflating a historical audit baseline, the current Phase C repository
+state, and the manuscript's branch-local build.
 
-The PHMSA source archive SHA-256 is
-\texttt{\seqsplit{68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782}}.
-This identity is linked to the locked Layer 1/2 source-identity records,
-including the Layer 1 v4.9 change record, the Layer 2 I/O Guard source
-profile, the ENV-01 evidence record, the G04 temporal descriptive
-re-audit, and the Governance Records Index
-(\texttt{PROJECT\_RECORDS\_INDEX\_2026\_11\_27.md}). The source-identity
-workflow enforces the pinned archive digest before evaluation. This
-archive SHA is a source/provenance record; it is not represented as a
-field stored inside the Layer 3 diagnostics JSON. ENV-01 explicitly
-classifies the original local binary check as owner-provided evidence,
-while the repository governance and workflow records preserve the pinned
-identity and execution check.
+\textbf{Historical v1.0 audit baseline.} The lightweight tag
+\texttt{v1.0-retrospective-audit} points to commit
+\texttt{3f0ae550de04fb905252e8eaac692c8290d63edb}. This is the
+historical frozen audit snapshot; it is not the current Phase C
+repository head.
 
-Publication figures are generated only from the Owner-accepted
-computational diagnostics JSON, and the figure-generation workflow fails
-closed on a digest mismatch. Figure-generation code, tests, and workflow
-are version-controlled on frozen \texttt{main} under release tag
-\texttt{v1.0-retrospective-audit}; \texttt{feat/layer2-mdm-builder-v1}
-is the historical development branch, not the current publication
-location. The final figure workflow run is \texttt{46460560355}; its
-publication-figure artifact is \texttt{15399625027}, with ZIP SHA-256
-\texttt{\seqsplit{8d02da583df2db21fc7c8c1846c40201a79ea525ce48a230d2843f2e03109093}}.
-\href{https://github.com/sadtor/TP-Cause/actions/runs/46460560355}{The
-workflow run} and
-\href{https://github.com/sadtor/TP-Cause/actions/runs/46460560355/artifacts/15399625027}{figure
-artifact} identify the reproducible figure package.
+\textbf{Current Phase C repository state.} At this revision, frozen
+\texttt{main} is at commit
+\texttt{6e0b3469d28918664931f6bbb26d42f3f4cff408}. Annotated tag
+\texttt{v1.5-phase-c-closed} resolves to that same commit and records
+\texttt{PHASE C COMPLETE (C1, C2, C3 ALL CLOSED)}. The three
+owner-accepted governance logs on \texttt{main} are:
+\begin{itemize}
+\item \texttt{docs/governance/phase\_c\_c1\_selection\_log.md}
+(blob \texttt{e6b14fb096b54f6d28184540171c0420ff765b3c});
+\item \texttt{docs/governance/phase\_c\_c2\_shap\_stability\_log.md}
+(blob \texttt{9458c6e444a10df83e3aeba4e3ffc0ab60e37cd1}); and
+\item \texttt{docs/governance/phase\_c\_c3\_aci\_delayed\_feedback\_log.md}
+(blob \texttt{c1982de4b1657a123207350ff70830afe7861eb8}).
+\end{itemize}
+The C3 log is the authoritative governance record for formal C3
+closure and completion of Phase C. It is deliberately distinguished
+from the execution-time status stored inside the C3 result JSON,
+\texttt{C3 NOT CLOSED --- AUDIT HOLD}. The JSON preserves the state
+at execution; the later governance log records the subsequent
+independent audit, Reviewer 2 approval, Owner acceptance, and formal
+closure. These records describe different events and are not
+contradictory.
 
-The locked Layer 1/2 feature-governance contract remains unchanged.
-Layer 3 diagnostics and manuscript work do not modify Layer 1/2 modules
-or \texttt{layer3\_baseline.py}. Governance Section 65 corrects the
-earlier erroneous zero-blank statement, records the nine non-zero READY
-fields and 8,885 blank cells, documents the expanded temperature grid,
-confirms the corrected diagnostics artifact identity, and retains the
-MC7 SHAP descope. Governance Section 67 records the final merge and
-project freeze.
+\subsection*{7.2 Computational artifact registry}
 
-The final project merge was completed through PR
-\href{https://github.com/sadtor/TP-Cause/pull/2}{\#2}, using merge
-commit \texttt{6b9c914b3e49410a4ab353c8a086bb6203678fcb}. Governance
-Section 67 is recorded on frozen \texttt{main} at HEAD
-\texttt{3f0ae550de04fb905252e8eaac692c8290d63edb}. Release tag
-\texttt{v1.0-retrospective-audit} is a \textbf{lightweight tag} pointing
-to that exact commit. The earlier pre-merge statement in Section 66 that
-\texttt{main} remained at the pre-merge base
-\texttt{534177f7f52895523743399eea30b40f403ad426} is historical and is
-superseded by Section 67.
+The three Phase C artifacts are identified separately by their ZIP
+digest and their primary JSON digest. The two hashes are not
+interchangeable.
 
-\noindent\textbf{Scope and governance boundary.} The analysis remains retrospective and is not approved for
-operational deployment. None of the 13 READY fields is empirically
-certified as available at initial notification. The diagnostics artifact
-remains pending scientific review; this manuscript makes no claim of
-independent peer-reviewed approval or operational
-authorization.
+{\scriptsize
+\begin{longtable}{@{}p{0.07\linewidth}p{0.12\linewidth}p{0.38\linewidth}p{0.38\linewidth}@{}}
+\toprule
+Package & Artifact ID & Artifact ZIP SHA-256 & Primary JSON SHA-256 \\
+\midrule
+C1 & 15820499875 &
+\texttt{\seqsplit{ffe88e999dce136774da5618c93b79555fcada8ad0a696a9833c678f77341ddc}} &
+\texttt{\seqsplit{6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a}} \\
+C2 & 15827310449 &
+\texttt{\seqsplit{8fd3f41153049338ff40f57f7f355804bc7ebe85a1d8ff0d31bccdc9124b1442}} &
+\texttt{\seqsplit{d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72}} \\
+C3 & 15837551928 &
+\texttt{\seqsplit{775ec20075b8ff79e27678ab70a3bd7b86409effc03ba18bcfd573b9c3e12976}} &
+\texttt{\seqsplit{588beb3f83699dbbb07e5f7542168df5e5df8c67582fe9e95e4112116b914d93}} \\
+\bottomrule
+\end{longtable}
+}
+
+The C1 primary JSON is
+\texttt{layer3\_results/layer3\_c1\_nested\_selection\_v1\_3.json};
+the C2 primary JSON is
+\texttt{layer3\_results/layer3\_c2\_shap\_stability\_v1\_4.json};
+and the C3 primary JSON is
+\texttt{layer3\_c3\_aci\_delayed\_feedback\_v1\_5.json}. The C1,
+C2, and C3 artifact identities and their ZIP/JSON digests are recorded
+in the corresponding governance logs listed above. The raw PHMSA
+source archive SHA-256 is
+\texttt{\seqsplit{68ac2e28ff49c1b24928b92f4a6a0b4541b32b529e0b93eb1498c41dface7782}};
+the source identity is governed separately and is not represented as
+a field stored inside each Phase C result JSON.
+
+\subsection*{7.3 Publication-figure provenance}
+
+The five vector PDF figures included in this manuscript branch are
+identified by their file SHA-256 values:
+
+{\scriptsize
+\begin{longtable}{@{}p{0.58\linewidth}p{0.36\linewidth}@{}}
+\toprule
+PDF figure & SHA-256 \\
+\midrule
+\texttt{fig1\_temporal\_drift.pdf} &
+\texttt{\seqsplit{e6532fab93e2494f902b05916c14a6a7b16592a87bf9df68e4717c8d45994430}} \\
+\texttt{fig2\_model\_selection\_temporal\_evaluation.pdf} &
+\texttt{\seqsplit{62dcd2257527649a7e521092c06f9f89e8383287bf6eab98c57d7a203c28a5be}} \\
+\texttt{fig3\_nested\_oof\_reliability.pdf} &
+\texttt{\seqsplit{db42011ebb062f6b1ea5190a15fde4dfd6e8e83b786306d52bdcca95b6e0d3e0}} \\
+\texttt{fig4\_aci\_delayed\_feedback.pdf} &
+\texttt{\seqsplit{3943e3385fc94b6826dfee4ed9b3533e37b094c2ee33d6c19e5db937213474b9}} \\
+\texttt{fig5\_shap\_rank\_stability.pdf} &
+\texttt{\seqsplit{5f00c795f5c0e872ea1865af43bf02951a618afaa4e2a303ccc4880ea5f4c583}} \\
+\bottomrule
+\end{longtable}
+}
+The figure files are stored under
+\texttt{docs/manuscript/figures/}. Their hashes identify the PDF
+contents, not Git blob identifiers.
+
+\subsection*{7.4 Manuscript branch and scope boundary}
+
+The manuscript is maintained separately on
+\texttt{docs/manuscript-ress-v1}. The branch-local manuscript edits do
+not modify \texttt{main}, either frozen tag, the historical
+\texttt{rev3\_source\_candidate}, Phase C computational artifacts, or
+any GitHub Actions workflow. The manuscript branch is not merged into
+\texttt{main} by this revision.
+
+The separate Zenodo \texttt{v1.0.0} release and its version-specific
+DOI \href{https://doi.org/10.5281/zenodo.24693160}{10.5281/zenodo.24693160}
+remain a citable archival software release; it is not a replacement
+for the current repository provenance described above. The Concept DOI
+is \href{https://doi.org/10.5281/zenodo.24693159}{10.5281/zenodo.24693159}.
+
+\noindent\textbf{Scope and governance boundary.} This manuscript
+reports retrospective evidence only. None of the 13 READY fields is
+certified as available at initial notification. Model attributions are
+not causal or physical explanations, and no model output or conformal
+set is independently sufficient to justify inspection, repair,
+enforcement, or another safety-critical action.
 
 \clearpage
 \section*{Table 1. CAUSE class frequencies and temporal prevalence drift}\label{table-1-cause-class-frequencies-and-temporal-prevalence-drift}
