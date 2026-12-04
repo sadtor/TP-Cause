@@ -579,6 +579,8 @@ def run_c3(mdm_dir: Path, c2_json_path: Path, archive_path: Path, output_path: P
                          ("singleton_rate", "singleton_rate"), ("empty_rate", "empty_rate"))),
                     "refit_metrics": metrics, "v1_2_metrics": old_metrics,
                 }
+                if not conf_diag[f"{method}:{alpha}"]["metric_parity"]:
+                    raise ValueError(f"{model}: Validation-Conformal 181 metric parity failed for {method}/{alpha}")
         conformal_parity[model] = conf_diag
     # In-memory timestamp join and deterministic stream order.
     timestamp_by_key, raw_order, source_metadata = parse_locked_source(archive_path)
