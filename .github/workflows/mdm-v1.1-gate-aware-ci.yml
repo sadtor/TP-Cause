@@ -75,69 +75,12 @@ jobs:
           print("PYTHON_COMPILE_CHECK: PASS")
           PY
 
-  c3-synthetic-contract:
-    name: C3 synthetic chronology and ACI contracts
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout exact triggering commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-      - name: Verify checkout identity
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          echo "C3_SYNTHETIC_CHECKOUT_SHA_MATCH=PASS"
-      - name: Set up Python 3.11
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.11"
-      - name: Install numpy for canonical probability hash tests
-        run: python -m pip install --only-binary=:all: numpy==2.3.5
-      - name: Run C3 synthetic contracts
+      - name: Run C3 synthetic chronology and ACI contracts
         env:
           PYTHONPATH: .
           PYTHONDONTWRITEBYTECODE: "1"
         run: python -B -m unittest discover -s c3_tests -p "test_*.py" -v
 
-  c3-real-data:
-    name: C3-only owner-pinned real-data evaluation
-    needs: [pytest, c3-synthetic-contract]
-    runs-on: ubuntu-latest
-    timeout-minutes: 180
-    env:
-      PYTHONPATH: src:.
-      PYTHONDONTWRITEBYTECODE: "1"
-      PYTHONHASHSEED: "0"
-      OMP_NUM_THREADS: "1"
-      OPENBLAS_NUM_THREADS: "1"
-      MKL_NUM_THREADS: "1"
-      NUMEXPR_NUM_THREADS: "1"
-    steps:
-      - name: Checkout exact triggering commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-      - name: Verify exact branch and checkout SHA
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$GITHUB_REF" = "refs/heads/feat/mdm-v1.1-gate-aware-primary-set-a"
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          echo "C3_COMMIT_SHA=$GITHUB_SHA"
-          echo "C3_SCOPE=ONLY_CATBOOST_AND_RANDOM_FOREST"
-          echo "MC1_MC5=NOT_RUN"
-      - name: Set up Python 3.11
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.11"
-      - name: Install pinned Layer 3 CPU model stack
-        run: |
-          set -euo pipefail
-          python -m pip install --only-binary=:all: -r requirements-layer3-models.txt
-          python -m pip check
       - name: Fetch and verify immutable C2 artifact; extract approved inputs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -183,6 +126,7 @@ jobs:
           print("C2_RAW_ZIP_OR_TXT_MEMBERS=0")
           PY
           rm -f "$c2_zip"
+
       - name: Fetch owner-pinned PHMSA source and run C3 only
         env:
           PHMSA_LOCKED_ARCHIVE_URL: ${{ secrets.PHMSA_LOCKED_ARCHIVE_URL }}
@@ -259,6 +203,7 @@ jobs:
           }
           EOF
           cp "$output" "$RUNNER_TEMP/tp-cause-c3-output/layer3_c3_aci_delayed_feedback_v1_5.json"
+
       - name: Upload C3 output only
         if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
