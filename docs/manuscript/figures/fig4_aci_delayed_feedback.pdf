@@ -1,5 +1,5 @@
 %PDF-1.4
-%TP-Cause figure
+%TP-Cause Figure 4 with configuration key
 1 0 obj
 << /Type /Catalog /Pages 2 0 R >>
 endobj
@@ -16,7 +16,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
 endobj
 6 0 obj
-<< /Length 6428 >>
+<< /Length 6583 >>
 stream
 0.080 0.120 0.180 rg
 BT /F2 14 Tf 1 0 0 1 42 580 Tm (Figure 4. Delayed-feedback ACI: continuous versus reset diagnostic) Tj ET
@@ -49,49 +49,49 @@ BT /F1 5.5 Tf 1 0 0 1 42 503 Tm (1.00) Tj ET
 0.900 0.480 0.150 rg
 84 365 7 119.32199999999999 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 74 351 Tm (1) Tj ET
+BT /F1 6 Tf 1 0 0 1 77 351 Tm (1) Tj ET
 0.120 0.350 0.620 rg
 98 365 7 117.726 re f
 0.900 0.480 0.150 rg
 106 365 7 124.09599999999999 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 96 351 Tm (2) Tj ET
+BT /F1 6 Tf 1 0 0 1 99 351 Tm (2) Tj ET
 0.120 0.350 0.620 rg
 120 365 7 117.726 re f
 0.900 0.480 0.150 rg
 128 365 7 125.67800000000001 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 118 351 Tm (3) Tj ET
+BT /F1 6 Tf 1 0 0 1 121 351 Tm (3) Tj ET
 0.120 0.350 0.620 rg
 142 365 7 122.5 re f
 0.900 0.480 0.150 rg
 150 365 7 128.87 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 140 351 Tm (4) Tj ET
+BT /F1 6 Tf 1 0 0 1 143 351 Tm (4) Tj ET
 0.120 0.350 0.620 rg
 164 365 7 140 re f
 0.900 0.480 0.150 rg
 172 365 7 119.32199999999999 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 162 351 Tm (5) Tj ET
+BT /F1 6 Tf 1 0 0 1 165 351 Tm (5) Tj ET
 0.120 0.350 0.620 rg
 186 365 7 140 re f
 0.900 0.480 0.150 rg
 194 365 7 122.5 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 184 351 Tm (6) Tj ET
+BT /F1 6 Tf 1 0 0 1 187 351 Tm (6) Tj ET
 0.120 0.350 0.620 rg
 208 365 7 97.048 re f
 0.900 0.480 0.150 rg
 216 365 7 124.09599999999999 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 206 351 Tm (7) Tj ET
+BT /F1 6 Tf 1 0 0 1 209 351 Tm (7) Tj ET
 0.120 0.350 0.620 rg
 230 365 7 124.09599999999999 re f
 0.900 0.480 0.150 rg
 238 365 7 135.226 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 228 351 Tm (8) Tj ET
+BT /F1 6 Tf 1 0 0 1 231 351 Tm (8) Tj ET
 0.120 0.120 0.120 rg
 BT /F2 8.5 Tf 1 0 0 1 292 529 Tm (Mean set size) Tj ET
 0.900 0.900 0.910 RG
@@ -119,49 +119,49 @@ BT /F1 5.5 Tf 1 0 0 1 292 503 Tm (8) Tj ET
 0.900 0.480 0.150 rg
 334 365 7 76.96499999999999 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 324 351 Tm (1) Tj ET
+BT /F1 6 Tf 1 0 0 1 327 351 Tm (1) Tj ET
 0.120 0.350 0.620 rg
 348 365 7 81.13 re f
 0.900 0.480 0.150 rg
 356 365 7 89.88 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 346 351 Tm (2) Tj ET
+BT /F1 6 Tf 1 0 0 1 349 351 Tm (2) Tj ET
 0.120 0.350 0.620 rg
 370 365 7 94.85 re f
 0.900 0.480 0.150 rg
 378 365 7 95.84750000000001 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 368 351 Tm (3) Tj ET
+BT /F1 6 Tf 1 0 0 1 371 351 Tm (3) Tj ET
 0.120 0.350 0.620 rg
 392 365 7 89.6875 re f
 0.900 0.480 0.150 rg
 400 365 7 111.755 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 390 351 Tm (4) Tj ET
+BT /F1 6 Tf 1 0 0 1 393 351 Tm (4) Tj ET
 0.120 0.350 0.620 rg
 414 365 7 140 re f
 0.900 0.480 0.150 rg
 422 365 7 91.0875 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 412 351 Tm (5) Tj ET
+BT /F1 6 Tf 1 0 0 1 415 351 Tm (5) Tj ET
 0.120 0.350 0.620 rg
 436 365 7 140 re f
 0.900 0.480 0.150 rg
 444 365 7 102.62 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 434 351 Tm (6) Tj ET
+BT /F1 6 Tf 1 0 0 1 437 351 Tm (6) Tj ET
 0.120 0.350 0.620 rg
 458 365 7 74.77749999999999 re f
 0.900 0.480 0.150 rg
 466 365 7 93.66000000000001 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 456 351 Tm (7) Tj ET
+BT /F1 6 Tf 1 0 0 1 459 351 Tm (7) Tj ET
 0.120 0.350 0.620 rg
 480 365 7 99.8375 re f
 0.900 0.480 0.150 rg
 488 365 7 113.5575 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 478 351 Tm (8) Tj ET
+BT /F1 6 Tf 1 0 0 1 481 351 Tm (8) Tj ET
 0.120 0.120 0.120 rg
 BT /F2 8.5 Tf 1 0 0 1 542 529 Tm (Full-set rate) Tj ET
 0.900 0.900 0.910 RG
@@ -189,49 +189,49 @@ BT /F1 5.5 Tf 1 0 0 1 542 503 Tm (1.00) Tj ET
 0.900 0.480 0.150 rg
 584 365 7 3.1780000000000004 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 574 351 Tm (1) Tj ET
+BT /F1 6 Tf 1 0 0 1 577 351 Tm (1) Tj ET
 0.120 0.350 0.620 rg
 598 365 7 14.322000000000001 re f
 0.900 0.480 0.150 rg
 606 365 7 4.774 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 596 351 Tm (2) Tj ET
+BT /F1 6 Tf 1 0 0 1 599 351 Tm (2) Tj ET
 0.120 0.350 0.620 rg
 620 365 7 35 re f
 0.900 0.480 0.150 rg
 628 365 7 0 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 618 351 Tm (3) Tj ET
+BT /F1 6 Tf 1 0 0 1 621 351 Tm (3) Tj ET
 0.120 0.350 0.620 rg
 642 365 7 1.596 re f
 0.900 0.480 0.150 rg
 650 365 7 3.1780000000000004 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 640 351 Tm (4) Tj ET
+BT /F1 6 Tf 1 0 0 1 643 351 Tm (4) Tj ET
 0.120 0.350 0.620 rg
 664 365 7 140 re f
 0.900 0.480 0.150 rg
 672 365 7 28.63 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 662 351 Tm (5) Tj ET
+BT /F1 6 Tf 1 0 0 1 665 351 Tm (5) Tj ET
 0.120 0.350 0.620 rg
 686 365 7 140 re f
 0.900 0.480 0.150 rg
 694 365 7 12.725999999999999 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 684 351 Tm (6) Tj ET
+BT /F1 6 Tf 1 0 0 1 687 351 Tm (6) Tj ET
 0.120 0.350 0.620 rg
 708 365 7 17.5 re f
 0.900 0.480 0.150 rg
 716 365 7 0 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 706 351 Tm (7) Tj ET
+BT /F1 6 Tf 1 0 0 1 709 351 Tm (7) Tj ET
 0.120 0.350 0.620 rg
 730 365 7 20.678 re f
 0.900 0.480 0.150 rg
 738 365 7 1.596 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 728 351 Tm (8) Tj ET
+BT /F1 6 Tf 1 0 0 1 731 351 Tm (8) Tj ET
 0.120 0.350 0.620 rg
 246 180 8 7 re f
 0.120 0.120 0.120 rg
@@ -241,24 +241,26 @@ BT /F1 6.5 Tf 1 0 0 1 258 181 Tm (Continuous) Tj ET
 0.120 0.120 0.120 rg
 BT /F1 6.5 Tf 1 0 0 1 349 181 Tm (Reset diagnostic) Tj ET
 0.120 0.120 0.120 rg
-BT /F1 6.8 Tf 1 0 0 1 52 151 Tm (Slice: gamma=0.05, calendar delay=180 days; Partial 2026 n=88.) Tj ET
+BT /F1 6.5 Tf 1 0 0 1 52 157 Tm (Configuration key: 1-4 CatBoost LAC .10/.05, RAPS .10/.05; 5-8 Random Forest in the same order.) Tj ET
 0.120 0.120 0.120 rg
-BT /F1 6.8 Tf 1 0 0 1 52 137 Tm (Three of eight continuous configurations saturate at coverage=1, set size=8, full rate=1.) Tj ET
+BT /F1 6.8 Tf 1 0 0 1 52 141 Tm (Slice: gamma=0.05, calendar delay=180 days; Partial 2026 n=88.) Tj ET
 0.120 0.120 0.120 rg
-BT /F1 6.8 Tf 1 0 0 1 52 123 Tm (Reset is diagnostic only and does not establish a causal effect of state carryover.) Tj ET
+BT /F1 6.8 Tf 1 0 0 1 52 127 Tm (Three of eight continuous configurations saturate: coverage=1, set size=8, full rate=1.) Tj ET
+0.120 0.120 0.120 rg
+BT /F1 6.8 Tf 1 0 0 1 52 113 Tm (Reset is diagnostic only and does not establish a causal effect of state carryover.) Tj ET
 endstream
 endobj
 xref
 0 7
 0000000000 65535 f 
-0000000026 00000 n 
-0000000075 00000 n 
-0000000132 00000 n 
-0000000268 00000 n 
-0000000338 00000 n 
-0000000413 00000 n 
+0000000051 00000 n 
+0000000100 00000 n 
+0000000157 00000 n 
+0000000293 00000 n 
+0000000363 00000 n 
+0000000438 00000 n 
 trailer
 << /Size 7 /Root 1 0 R >>
 startxref
-6892
+7072
 %%EOF
