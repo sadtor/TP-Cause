@@ -450,8 +450,14 @@ def run_c3(mdm_dir: Path, c2_json_path: Path, archive_path: Path, output_path: P
     from tp_cause.layer3_calibration import fit_temperature
 
     c2_bytes = c2_json_path.read_bytes()
-    if hashlib.sha256(c2_bytes).hexdigest() != EXPECTED_C2_SHA256:
-        raise ValueError("C2 v1.2 JSON SHA-256 mismatch")
+    observed_c2_sha256 = hashlib.sha256(c2_bytes).hexdigest()
+    print("C2_JSON_PATH:", c2_json_path.resolve())
+    print("C2_JSON_SIZE_BYTES:", len(c2_bytes))
+    print("C2_JSON_SHA256:", observed_c2_sha256)
+    if observed_c2_sha256 != EXPECTED_C2_SHA256:
+        raise ValueError(
+            f"C2 v1.2 JSON SHA-256 mismatch: expected={EXPECTED_C2_SHA256} observed={observed_c2_sha256}"
+        )
     old = json.loads(c2_bytes.decode("utf-8"))
     data = load_dataset(mdm_dir, enforce_locked_counts=True)
     records = data["records"]
