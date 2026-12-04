@@ -45,7 +45,7 @@ DIAGNOSTIC_REFERENCES = {
 }
 
 
-def _temperature_record(y: Sequence[int], probabilities: Sequence[Sequence[float]]) -> dict[str, Any]:
+def _fit_temperature_record(y: Sequence[int], probabilities: Sequence[Sequence[float]]) -> dict[str, Any]:
     """Fit only through the shared locked calibration module and expose grid-boundary flags."""
     temperature = fit_temperature(y, probabilities)
     return {
@@ -87,7 +87,7 @@ def _fit_nested_temperature_for_year(
         raise ValueError("outer-year label leakage detected in inner temperature fit")
     inner_y = [int(membership[i]["CAUSE_INDEX"]) for i in inner_indices]
     inner_probabilities = [probabilities[i] for i in inner_indices]
-    return _temperature_record(inner_y, inner_probabilities), inner_indices, outer_indices
+    return _fit_temperature_record(inner_y, inner_probabilities), inner_indices, outer_indices
 
 
 def _ece(y: Sequence[int], probabilities: Sequence[Sequence[float]]) -> dict[str, Any]:
@@ -277,7 +277,7 @@ def run_c1(input_dir: str | Path, v1_2_result: Mapping[str, Any],
     # Final temperatures are fitted only after top-two selection is fixed, using all 513 Train OOF rows.
     final_temperatures: dict[str, Any] = {}
     for name in CANDIDATE_MODELS:
-        final_temperatures[name] = _temperature_record(y_oof, raw_oof[name]["unweighted_raw"])
+        final_temperatures[name] = _fit_temperature_record(y_oof, raw_oof[name]["unweighted_raw"])
 
     # Refit the unchanged final models to recover row-level probabilities for ECE.
     final_encoder, feature_names = _fit_encoder(train)
