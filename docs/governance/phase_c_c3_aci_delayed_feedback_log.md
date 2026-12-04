@@ -273,3 +273,78 @@ No changes are authorized to the model arms, model hyperparameters, temperatures
 - The real-data computation reached the final aggregate refit-parity gate, which returned false because the gate helper traversed the validation/test metric-parity mapping one level too shallow. The underlying per-dataset/per-branch parity checks had already passed; no model, probability, temperature, or ACI/RAPS calculation was changed by this correction.
 - The aggregate gate traversal and its synthetic fixture are corrected in the follow-up commit. The failed run produced no C3 artifact and is not accepted as a result.
 - Formal status remains **C3 NOT CLOSED — AUDIT HOLD**.
+
+
+## C3 surgical remediation — successful real-data rerun and artifact verification
+
+### Remediation commit and execution chain
+
+- Owner-authorized remediation base: `78c53a7346f3fbad57d337fedde5a4ca23cf7596`.
+- Remediation implementation commit: `2cc37685a31c64a0c09108daf1da69434904c25f`.
+- Follow-up correction commit for the aggregate refit-parity gate traversal: `337a9a1d3e348bed8ce16f075d4fcc38026f4912`.
+- Successful real-data workflow run: [47327137360](https://github.com/sadtor/TP-Cause/actions/runs/47327137360).
+- Executed commit: `337a9a1d3e348bed8ce16f075d4fcc38026f4912`.
+- Artifact ID: `15837551928`.
+- Artifact URL: [C3 remediation artifact 15837551928](https://github.com/sadtor/TP-Cause/actions/runs/47327137360/artifacts/15837551928).
+- ZIP size: 249,844 bytes; ZIP SHA-256: `775ec20075b8ff79e27678ab70a3bd7b86409effc03ba18bcfd573b9c3e12976`.
+- C3 JSON size: 7,164,977 bytes; JSON SHA-256: `588beb3f83699dbbb07e5f7542168df5e5df8c67582fe9e95e4112116b914d93`.
+
+### Remediation gates
+
+**All three authorized audit blockers are remediated and verified in the uploaded artifact:**
+
+1. **Partial_2026 Rolling-50 dual view**
+   - Every one of the 320 configurations contains 39 explicit terminal continuous-stream windows, with window-end indices 671–709 and start indices 622–660.
+   - Every one of the 320 within-partition reset diagnostics contains the full 39 windows, indexed 1–39 locally (window ends 50–88).
+   - Each view stores per-window coverage and mean set size, plus coverage and set-size min/mean/max summaries.
+   - Total persisted window records: 12,480 continuous-stream plus 12,480 reset-diagnostic.
+
+2. **Static parity and probability provenance**
+   - All 64 gamma=0 configurations include `alpha_t_mismatch_count`; all five mismatch counters (`alpha_t`, `k_t`, `q_t`, status, prediction set) are exactly zero.
+   - Explicit root and nested `refit_parity_verified=true` are present and fail-closed.
+   - `refit_parity.provenance_probability_sha256` is present and equals the retained `probability_fingerprints` mapping; dtype, shape, and C01–C08 class-order metadata are preserved.
+   - Train OOF refit parity remains tolerance-based, not bitwise: both models have max absolute delta `2.220446049250313e-16`; CatBoost mismatch count 968 and Random Forest mismatch count 1,376; both pass the locked `1e-10` threshold.
+   - Existing ACI numerical result fields across all 320 configurations were compared against the pre-remediation Artifact 15836625538; all existing values are unchanged after excluding only the authorized additive diagnostics.
+
+3. **Four prior JSON SHA-256 checks**
+   - The C2 artifact ZIP SHA-256 was verified as `8fd3f41153049338ff40f57f7f355804bc7ebe85a1d8ff0d31bccdc9124b1442`.
+   - Each of the four JSON members was independently hashed and fail-closed checked before C3 computation.
+   - All four hashes are recorded under `c2_reference.prior_json_sha256` and as explicit named fields in the C3 JSON:
+     - v1.1: `4ac7b12f2903eeaa4d5b6b26f31637afe5bf7b9ef35457519e192f5d010a9668`
+     - v1.2: `1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c`
+     - C1 v1.3: `6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a`
+     - C2 v1.4: `d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72`
+
+### Workflow and artifact checks
+
+- Exact checkout SHA equals `GITHUB_SHA`: PASS.
+- Complete repository test suite: PASS.
+- Python compile check: PASS.
+- C3 synthetic/contract suite: **11 tests, PASS**.
+- Locked C2 artifact integrity and four individual JSON hashes: PASS.
+- PHMSA source mode: `owner_pinned_external`.
+- Archive and member dual SHA-256 verification: PASS.
+- Strict `cp1252` decoding: PASS.
+- Temporary raw archive cleanup: `TEMP_ARCHIVE_CLEANUP=SUCCESS`.
+- C3 configuration count: 320.
+- Calendar-day/event-lag zero-delay bitwise checks: 40/40.
+- Static parity: 64/64; all five rowwise mismatch counters zero.
+- Output ZIP contains exactly the C3 JSON and `run_manifest.json`; no raw ZIP/TXT member and no MC1–MC5 output.
+- JSON chronology: 709 target rows; unmatched=0; duplicate join keys=0; null/unparseable timestamps=0; tie counters 4 / 8 / 4; `timestamp_values_persisted=false`.
+- Independent local download verification: ZIP integrity PASS; local ZIP SHA-256 and JSON SHA-256 match the GitHub artifact digest and workflow output respectively.
+- ISO date-time pattern scan of the serialized JSON: zero row-level timestamp values.
+
+### Scope preservation and final governance state
+
+- Only `catboost` and `random_forest` were fitted/evaluated; temperatures remain 1.00 and 0.90.
+- The 12 authorized predictors, 320-configuration grid, ACI/RAPS formulas, fixed calibration anchor, and previous result JSON files remain unchanged.
+- `main` remains `34b8f5646404aa64e5d97269b6447affdd872292`.
+- `v1.0-retrospective-audit` remains `3f0ae550de04fb905252e8eaac692c8290d63edb`.
+- No PR, merge, force-push, or frozen-ref modification occurred.
+- Run `47326872470` failed at the aggregate parity-gate helper due to one-level-shallow traversal of the validation/test metric mapping; it uploaded no artifact and is not accepted. The correction was limited to the aggregate gate traversal and its synthetic fixture. Run `47327137360` is the successful clean real-data execution.
+
+**Remediation result: THREE AUDIT BLOCKERS CLOSED BY EVIDENCE — PENDING INDEPENDENT REVIEW.**  
+**Reviewer 1 sign-off: PENDING.**  
+**Reviewer 2 sign-off: PENDING.**  
+**Owner acceptance: PENDING.**  
+**Formal status: C3 NOT CLOSED — AUDIT HOLD.**
