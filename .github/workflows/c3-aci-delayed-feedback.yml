@@ -128,6 +128,7 @@ jobs:
           print("C2_REQUIRED_INPUTS_EXTRACTED=5")
           print("C2_RAW_ZIP_OR_TXT_MEMBERS=0")
           PY
+          rm -f "$c2_zip"
       - name: Fetch and verify owner-pinned external PHMSA source
         env:
           PHMSA_LOCKED_ARCHIVE_URL: ${{ secrets.PHMSA_LOCKED_ARCHIVE_URL }}
@@ -135,13 +136,12 @@ jobs:
         run: |
           set -euo pipefail
           archive="$RUNNER_TEMP/incident_gas_transmission_gathering_jan2010_present.zip"
-          cleanup() {
+          cleanup_on_failure() {
             status=$?
-            rm -f "$archive" "$RUNNER_TEMP/tp-cause-c2-final-15827310449.zip"
-            if [[ ! -e "$archive" ]]; then echo "TEMP_ARCHIVE_CLEANUP=SUCCESS"; else echo "TEMP_ARCHIVE_CLEANUP=FAIL"; status=1; fi
+            if [[ "$status" -ne 0 ]]; then rm -f "$archive"; fi
             exit "$status"
           }
-          trap cleanup EXIT
+          trap cleanup_on_failure EXIT
           if [[ -z "${PHMSA_LOCKED_ARCHIVE_URL:-}" ]]; then
             echo "OWNER_PINNED_SOURCE_URL_MISSING=FAIL"
             exit 22
@@ -175,6 +175,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          archive="$RUNNER_TEMP/incident_gas_transmission_gathering_jan2010_present.zip"
+          cleanup() {
+            status=$?
+            rm -f "$archive"
+            if [[ ! -e "$archive" ]]; then echo "TEMP_ARCHIVE_CLEANUP=SUCCESS"; else echo "TEMP_ARCHIVE_CLEANUP=FAIL"; status=1; fi
+            exit "$status"
+          }
+          trap cleanup EXIT
           output="$RUNNER_TEMP/tp-cause-c3-output/layer3_results/layer3_c3_aci_delayed_feedback_v1_5.json"
           python -B c3/aci_delayed_feedback.py \
             --mdm-dir "$RUNNER_TEMP/tp-cause-c2-input" \
