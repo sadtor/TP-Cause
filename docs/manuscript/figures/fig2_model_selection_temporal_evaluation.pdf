@@ -1,5 +1,5 @@
 %PDF-1.4
-%TP-Cause figure
+%TP-Cause corrected figure 2
 1 0 obj
 << /Type /Catalog /Pages 2 0 R >>
 endobj
@@ -16,7 +16,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
 endobj
 6 0 obj
-<< /Length 9122 >>
+<< /Length 9158 >>
 stream
 0.080 0.120 0.180 rg
 BT /F2 14 Tf 1 0 0 1 42 580 Tm (Figure 2. Nested model selection and temporal evaluation) Tj ET
@@ -57,63 +57,63 @@ BT /F1 6.2 Tf 1 0 0 1 262.2857142857143 391 Tm (1.6550) Tj ET
 0.120 0.120 0.120 rg
 BT /F2 8.5 Tf 1 0 0 1 350 542 Tm (B. Secondary metrics \(higher is better\)) Tj ET
 0.890 0.900 0.910 RG
-0.4 w 390 370 m 730 370 l S
+0.4 w 386 371 m 735 371 l S
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 367 368 Tm (0.0) Tj ET
+BT /F1 5.8 Tf 1 0 0 1 365 369 Tm (0.0) Tj ET
 0.890 0.900 0.910 RG
-0.4 w 390 403 m 730 403 l S
+0.4 w 386 404.5 m 735 404.5 l S
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 367 401 Tm (0.1) Tj ET
+BT /F1 5.8 Tf 1 0 0 1 365 402.5 Tm (0.1) Tj ET
 0.890 0.900 0.910 RG
-0.4 w 390 436 m 730 436 l S
+0.4 w 386 438 m 735 438 l S
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 367 434 Tm (0.2) Tj ET
+BT /F1 5.8 Tf 1 0 0 1 365 436 Tm (0.2) Tj ET
 0.890 0.900 0.910 RG
-0.4 w 390 469 m 730 469 l S
+0.4 w 386 471.5 m 735 471.5 l S
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 367 467 Tm (0.3) Tj ET
+BT /F1 5.8 Tf 1 0 0 1 365 469.5 Tm (0.3) Tj ET
 0.890 0.900 0.910 RG
-0.4 w 390 502 m 730 502 l S
+0.4 w 386 505 m 735 505 l S
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 367 500 Tm (0.4) Tj ET
+BT /F1 5.8 Tf 1 0 0 1 365 503 Tm (0.4) Tj ET
 0.120 0.350 0.620 rg
-398 370 101.01299999999998 9 re f
+393 371 16 102.54349999999998 re f
 0.890 0.450 0.160 rg
-398 381 113.223 9 re f
+411 371 16 114.9385 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 395 355 Tm (CB) Tj ET
+BT /F1 6 Tf 1 0 0 1 391 357 Tm (CB) Tj ET
 0.120 0.350 0.620 rg
-462 370 101.30999999999999 9 re f
+459 371 16 102.845 re f
 0.890 0.450 0.160 rg
-462 381 113.65199999999999 9 re f
+477 371 16 115.37399999999998 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 459 355 Tm (RF) Tj ET
+BT /F1 6 Tf 1 0 0 1 457 357 Tm (RF) Tj ET
 0.120 0.350 0.620 rg
-526 370 110.88 9 re f
+525 371 16 112.56 re f
 0.890 0.450 0.160 rg
-526 381 116.82 9 re f
+543 371 16 118.58999999999999 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 523 355 Tm (XGB) Tj ET
+BT /F1 6 Tf 1 0 0 1 523 357 Tm (XGB) Tj ET
 0.120 0.350 0.620 rg
-590 370 109.62599999999999 9 re f
+591 371 16 111.28699999999999 re f
 0.890 0.450 0.160 rg
-590 381 110.385 9 re f
+609 371 16 112.0575 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 587 355 Tm (LGB) Tj ET
+BT /F1 6 Tf 1 0 0 1 589 357 Tm (LGB) Tj ET
 0.120 0.350 0.620 rg
-654 370 56.694 9 re f
+657 371 16 57.553 re f
 0.890 0.450 0.160 rg
-654 381 64.053 9 re f
+675 371 16 65.0235 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 651 355 Tm (Log) Tj ET
+BT /F1 6 Tf 1 0 0 1 655 357 Tm (Log) Tj ET
 0.120 0.350 0.620 rg
-396 336 7 6 re f
+397 340 7 6 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 407 337 Tm (Macro-F1) Tj ET
+BT /F1 6 Tf 1 0 0 1 408 341 Tm (Macro-F1) Tj ET
 0.890 0.450 0.160 rg
-480 336 7 6 re f
+480 340 7 6 re f
 0.120 0.120 0.120 rg
-BT /F1 6 Tf 1 0 0 1 491 337 Tm (Balanced accuracy) Tj ET
+BT /F1 6 Tf 1 0 0 1 491 341 Tm (Balanced accuracy) Tj ET
 0.120 0.120 0.120 rg
 BT /F2 8.5 Tf 1 0 0 1 48 312 Tm (C. Selected models on later partitions) Tj ET
 0.120 0.120 0.120 rg
@@ -219,14 +219,14 @@ endobj
 xref
 0 7
 0000000000 65535 f 
-0000000026 00000 n 
-0000000075 00000 n 
-0000000132 00000 n 
-0000000268 00000 n 
-0000000338 00000 n 
-0000000413 00000 n 
+0000000038 00000 n 
+0000000087 00000 n 
+0000000144 00000 n 
+0000000280 00000 n 
+0000000350 00000 n 
+0000000425 00000 n 
 trailer
 << /Size 7 /Root 1 0 R >>
 startxref
-9586
+9634
 %%EOF
