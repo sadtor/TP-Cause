@@ -106,8 +106,8 @@ jobs:
             exit 22
           fi
           echo "Attempting owner-pinned external archive source."
-          if ! curl --fail --location --retry 2 --retry-delay 2 \\
-            --user-agent "TP-Cause-locked-source-fetch/1.0" \\
+          if ! curl --fail --location --retry 2 --retry-delay 2 \
+            --user-agent "TP-Cause-locked-source-fetch/1.0" \
             "$PHMSA_LOCKED_ARCHIVE_URL" --output "$archive"; then
             rm -f "$archive"
             echo "OWNER_PINNED_SOURCE_DOWNLOAD=FAIL"

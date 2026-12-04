@@ -115,7 +115,7 @@ def main() -> int:
     if hashlib.sha256(upgrade_v1_2_path.read_bytes()).hexdigest() != "1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c":
         raise SystemExit("v1.2 JSON byte-identity preservation guard failed")
 
-    print("STAGE 5/6: Run authorized C1 nested selection and ECE", flush=True)
+    print("STAGE 5/7: Run authorized C1 nested selection and ECE", flush=True)
     v1_2_input_sha256 = hashlib.sha256(upgrade_v1_2_path.read_bytes()).hexdigest()
     c1_result = layer3_c1_nested_selection.run_c1(
         layer2_dir, upgrade_v1_2, v1_2_input_sha256=v1_2_input_sha256
@@ -147,7 +147,7 @@ def main() -> int:
         "ece_partitions": list(c1_result["ece"]["partitions"]),
     }, sort_keys=True), flush=True)
 
-    print("STAGE 6/6: Run MC1-MC5 Layer 3 revision diagnostics v1.1", flush=True)
+    print("STAGE 7/7: Run MC1-MC5 Layer 3 revision diagnostics v1.1", flush=True)
     diagnostics = layer3_diagnostics.run_revision_diagnostics(layer2_dir)
     diagnostics_path = results_dir / "layer3_revision_diagnostics_v1_1.json"
     layer3_diagnostics.write_revision_diagnostics(

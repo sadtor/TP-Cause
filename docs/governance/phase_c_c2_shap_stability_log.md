@@ -2,29 +2,29 @@
 
 **Status: IMPLEMENTATION AUTHORIZED — REAL-DATA EXECUTION / REVIEW PENDING**  
 **Owner authorization:** Package C2 and the C1 temperature-count erratum only. Package C3 (ACI / delayed feedback) remains NOT AUTHORIZED.  
-**Authorized branch:** \`feat/mdm-v1.1-gate-aware-primary-set-a\`  
-**Required base before C2 implementation:** \`301bd86f14d38f2eb0bf2b844eb2047842b065ad\`  
-**C1 erratum commit:** \`850303c8eb88b161b07d9941d2852cfb83cc16b1\`  
-**C1-locked Top-2:** \`["catboost", "random_forest"]\`  
-**Frozen main:** \`34b8f5646404aa64e5d97269b6447affdd872292\`  
-**Frozen tag:** \`v1.0-retrospective-audit\` = \`3f0ae550de04fb905252e8eaac692c8290d63edb\`
+**Authorized branch:** `feat/mdm-v1.1-gate-aware-primary-set-a`  
+**Required base before C2 implementation:** `301bd86f14d38f2eb0bf2b844eb2047842b065ad`  
+**C1 erratum commit:** `850303c8eb88b161b07d9941d2852cfb83cc16b1`  
+**C1-locked Top-2:** `["catboost", "random_forest"]`  
+**Frozen main:** `34b8f5646404aa64e5d97269b6447affdd872292`  
+**Frozen tag:** `v1.0-retrospective-audit` = `3f0ae550de04fb905252e8eaac692c8290d63edb`
 
 This log records the authorized C2 protocol and implementation provenance. Final closure fields remain **PENDING** until Reviewer 1 completes the read-only artifact audit and Reviewer 2 signs off.
 
 ## 1. Locked scope
 
-C2 runs exact TreeSHAP exclusively for the C1-locked unweighted CatBoost and Random Forest configurations. The v1.2 model configurations, encoder, seed 42, and 75 encoded feature contract are reused. Encoded children are grouped to the 12 authorized predictors by exact parent field name or \`parent==category\` prefix. Fold-specific encoders may contain fewer than 75 categories; they are fitted only on each fold's earlier Train years, and the 12-parent grouping is re-derived from that fold's own feature names.
+C2 runs exact TreeSHAP exclusively for the C1-locked unweighted CatBoost and Random Forest configurations. The v1.2 model configurations, encoder, seed 42, and 75 encoded feature contract are reused. Encoded children are grouped to the 12 authorized predictors by exact parent field name or `parent==category` prefix. Fold-specific encoders may contain fewer than 75 categories; they are fitted only on each fold's earlier Train years, and the 12-parent grouping is re-derived from that fold's own feature names.
 
 Explicitly excluded from SHAP execution: XGBoost, LightGBM, Multinomial Logistic, and all legacy diagnostic arms. C2 performs no hyperparameter tuning, temperature change, model re-selection, or feature-space modification.
 
 ## 2. Parity gate and explainers
 
-Before any SHAP values are computed, both full-Train refits must reproduce v1.2 unweighted raw metrics for Validation probability-evaluation (196), Test_1 (247), and Test_2 (374), using \`rel_tol=1e-9\` and \`abs_tol=1e-10\`. The output records per-model/per-partition parity and \`refit_parity_verified=true\` only after all checks pass.
+Before any SHAP values are computed, both full-Train refits must reproduce v1.2 unweighted raw metrics for Validation probability-evaluation (196), Test_1 (247), and Test_2 (374), using `rel_tol=1e-9` and `abs_tol=1e-10`. The output records per-model/per-partition parity and `refit_parity_verified=true` only after all checks pass.
 
-- CatBoost: native \`ShapValues\`, exact tree-path-dependent TreeSHAP, output space \`RawFormulaVal\` margin.
-- Random Forest: \`shap.TreeExplainer\`, \`feature_perturbation="tree_path_dependent"\`, \`model_output="raw"\`, with no external background dataset. The classifier output space is recorded as class probability.
+- CatBoost: native `ShapValues`, exact tree-path-dependent TreeSHAP, output space `RawFormulaVal` margin.
+- Random Forest: `shap.TreeExplainer`, `feature_perturbation="tree_path_dependent"`, `model_output="raw"`, with no external background dataset. The classifier output space is recorded as class probability.
 - Library versions, explainer modes, output spaces, and maximum local additivity residuals are recorded in the C2 JSON.
-- Every evaluated matrix must satisfy \`sum_j(phi[i,j,c]) + phi0[i,c] = f_c(x_i)\` for every row and class; maximum residual must not exceed \`1e-5\`. Any failure aborts before C2 publication.
+- Every evaluated matrix must satisfy `sum_j(phi[i,j,c]) + phi0[i,c] = f_c(x_i)` for every row and class; maximum residual must not exceed `1e-5`. Any failure aborts before C2 publication.
 
 ## 3. Attribution and stability protocol
 
@@ -47,17 +47,17 @@ Test_1 (247), Test_2 (374), and Partial_2026 (88) are strictly post-hoc transfer
 ## 4. Provenance and execution
 
 - C2 implementation commit: **PENDING**
-- Exact checkout SHA == \`GITHUB_SHA\`: **PENDING**
+- Exact checkout SHA == `GITHUB_SHA`: **PENDING**
 - Synthetic/contract CI run: **PENDING**
 - Real-data B1-hardened workflow run: **PENDING**
 - Artifact ID and ZIP SHA-256: **PENDING**
-- C2 JSON path: \`layer3_results/layer3_c2_shap_stability_v1_4.json\`
+- C2 JSON path: `layer3_results/layer3_c2_shap_stability_v1_4.json`
 - C2 JSON SHA-256: **PENDING**
 - Source v1.2 JSON SHA-256: **PENDING**
 - Source C1 JSON SHA-256: **PENDING**
 - Owner-pinned external source download and dual-SHA verification: **PENDING**
-- \`cp1252/strict\` decode: **PENDING**
-- \`TEMP_ARCHIVE_CLEANUP=SUCCESS\`: **PENDING**
+- `cp1252/strict` decode: **PENDING**
+- `TEMP_ARCHIVE_CLEANUP=SUCCESS`: **PENDING**
 - Raw ZIP/TXT absent from uploaded artifact: **PENDING**
 - v1.1 / v1.2 / v1.3 byte-identical preservation: **PENDING**
 
@@ -70,4 +70,4 @@ Test_1 (247), Test_2 (374), and Partial_2026 (88) are strictly post-hoc transfer
 
 ## 6. Stop rules
 
-C2 does not authorize Package C3 (ACI / delayed feedback), Mondrian modifications, hyperparameter tuning, model re-selection, promotion of CROSSING, or promotion of any of the 16 DESIGN_CANDIDATE fields. Frozen \`main\` and \`v1.0-retrospective-audit\` must remain unchanged. No PR, merge, force-push, or history rewrite is permitted.
+C2 does not authorize Package C3 (ACI / delayed feedback), Mondrian modifications, hyperparameter tuning, model re-selection, promotion of CROSSING, or promotion of any of the 16 DESIGN_CANDIDATE fields. Frozen `main` and `v1.0-retrospective-audit` must remain unchanged. No PR, merge, force-push, or history rewrite is permitted.
