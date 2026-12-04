@@ -130,6 +130,7 @@ jobs:
       - name: Fetch owner-pinned PHMSA source and run C3 only
         env:
           PHMSA_LOCKED_ARCHIVE_URL: ${{ secrets.PHMSA_LOCKED_ARCHIVE_URL }}
+          PYTHONPATH: src:.
         shell: bash
         run: |
           set -euo pipefail
