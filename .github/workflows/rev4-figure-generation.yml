@@ -1,0 +1,61 @@
+name: TP-Cause Rev4 Figure Regeneration
+
+on:
+  push:
+    branches: [docs/manuscript-ress-v1]
+    paths:
+      - 'docs/manuscript/scripts/generate_rev4_publication_figures.py'
+      - '.github/workflows/rev4-figure-generation.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: rev4-figure-regeneration-full
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: docs/manuscript-ress-v1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install plotting dependency
+        run: python -m pip install --disable-pip-version-check matplotlib==3.10.7
+      - name: Download exact Phase C evidence artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          base="https://api.github.com/repos/sadtor/TP-Cause/actions/artifacts"
+          curl -fsSL -L -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$base/15820499875/zip" -o /tmp/c1.zip
+          curl -fsSL -L -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$base/15827310449/zip" -o /tmp/c2.zip
+          curl -fsSL -L -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$base/15837551928/zip" -o /tmp/c3.zip
+          echo "ffe88e999dce136774da5618c93b79555fcada8ad0a696a9833c678f77341ddc  /tmp/c1.zip" | sha256sum -c -
+          echo "8fd3f41153049338ff40f57f7f355804bc7ebe85a1d8ff0d31bccdc9124b1442  /tmp/c2.zip" | sha256sum -c -
+          echo "775ec20075b8ff79e27678ab70a3bd7b86409effc03ba18bcfd573b9c3e12976  /tmp/c3.zip" | sha256sum -c -
+      - name: Regenerate publication figures
+        run: |
+          python docs/manuscript/scripts/generate_rev4_publication_figures.py \
+            --c1-zip /tmp/c1.zip --c2-zip /tmp/c2.zip --c3-zip /tmp/c3.zip \
+            --output-dir docs/manuscript/figures --manifest docs/manuscript/supplementary/PROVENANCE_MANIFEST.md
+      - name: Commit regenerated figures and hashes
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/manuscript/figures/*.pdf docs/manuscript/figures/rev4_figure_hashes.json docs/manuscript/supplementary/PROVENANCE_MANIFEST.md
+          if git diff --cached --quiet; then echo "No generated changes"; exit 0; fi
+          git commit -m "Regenerate Rev4 publication figures from verified Phase C artifacts"
+          git push origin docs/manuscript-ress-v1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tp-cause-rev4-full-figure-audit
+          path: docs/manuscript/figures/rev4_figure_hashes.json
+          retention-days: 30
