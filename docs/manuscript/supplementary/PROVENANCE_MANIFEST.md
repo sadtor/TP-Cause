@@ -4,9 +4,9 @@
 
 **Input revision audited for this update**
 - Manuscript branch: `docs/manuscript-ress-v1`
-- Input commit: `b748d0e63e9dd0d556e78d0d1366b3438d58b822`
+- Input commit: `97a096731900b200442f0ec6399873ee884f091b`
 - Input manuscript path: `docs/manuscript/latex/TP-Cause_manuscript_rev4_phase_c.tex`
-- Input Git blob: `254ac11ef9453017abe2cddf6f1bf815fc7e2fab`
+- Input Git blob: `f8c7133659da5ecb2ae9a6f6b64fcd21300ed164`
 
 ## 1. Locked source and data identity
 
@@ -38,7 +38,7 @@ The ZIP digest and primary-JSON digest identify different files and must not be 
 | C2 — TreeSHAP rank stability | 47306519556 | 15827310449 | `layer3_results/layer3_c2_shap_stability_v1_4.json` | `d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72` | `8fd3f41153049338ff40f57f7f355804bc7ebe85a1d8ff0d31bccdc9124b1442` |
 | C3 — ACI and delayed feedback | 47327137360 | 15837551928 | `layer3_c3_aci_delayed_feedback_v1_5.json` | `588beb3f83699dbbb07e5f7542168df5e5df8c67582fe9e95e4112116b914d93` | `775ec20075b8ff79e27678ab70a3bd7b86409effc03ba18bcfd573b9c3e12976` |
 
-**Digest verification note.** The primary-JSON digests above are the values recorded in the corresponding project evidence/governance records. The three ZIP digests are transcribed from the existing manuscript registry. The ZIP byte streams were not downloaded and independently re-hashed during this manuscript-editing turn; independently verify each ZIP digest against the exact downloaded artifact before making a claim of binary-level verification or publishing this manifest as a verified checksum list.
+**Digest verification note.** On 2026-12-05, the exact C1, C2, and C3 ZIP byte streams were downloaded from GitHub Actions artifacts 15820499875, 15827310449, and 15837551928 and independently re-hashed. All three ZIP SHA-256 values matched the registry above. The primary JSON members for C1, C2, and C3 also matched their recorded SHA-256 values. The MDM primary-set CSV and MDM quality-report members, plus the C1 model-upgrade v1.2 JSON used for temporal evaluation, were independently hashed and matched the values enforced by the figure-regeneration script. ZIP digests and member JSON digests identify different byte streams and must not be interchanged.
 
 ## 4. Governance records and immutable project references
 
