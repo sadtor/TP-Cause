@@ -159,7 +159,7 @@ environment changes over time. Changes in cause prevalence, predictor
 distributions, reporting practices, and missingness can alter the
 evidence presented to a model. Concept drift and dataset shift are
 well-established concerns in non-stationary learning
-\citep{gama2014drift, webb2016drift, moreno2012shift}. Accordingly,
+\citep{gama2014drift, webb2016drift, moreno2012shift, lipton2018labelshift}. Accordingly,
 temporal monitoring should distinguish observed distributional change
 from an explanation of its cause: prevalence or missingness drift alone
 does not identify a physical degradation mechanism or establish a
@@ -183,7 +183,7 @@ Uncertainty sets introduce a further reliability trade-off. Split
 conformal prediction provides a finite-sample marginal-coverage result
 under exchangeability, but temporal separation and distribution shift
 limit the direct interpretation of nominal coverage on later periods
-\citep{shafer2008conformal, angelopoulos2023conformal, vovk2019predictive}.
+\citep{shafer2008conformal, angelopoulos2023conformal, vovk2019predictive, fontana2023conformal}.
 Adaptive conformal inference (ACI) updates a target miscoverage level
 using feedback as labels become available \citep{gibbs2021aci}. In operational settings,
 feedback may be delayed; the timing rule and persistence of the adaptive
@@ -517,14 +517,14 @@ measures. No bootstrap confidence interval for ECE is asserted.
 Conformal scores are calibrated on the disjoint 181-record
 Validation-Conformal subset, which remains a fixed anchor throughout
 the online evaluation. The primary nonconformity score is least
-ambiguous class (LAC),
+ambiguous class (LAC) \citep{sadinle2019leastambiguous},
 \[
 s_i^{\mathrm{LAC}}=1-\widetilde p_{i,y_i},
 \qquad
 \Gamma_{\mathrm{LAC}}(x)
 =\{c:1-\widetilde p_c(x)\leq\widehat q_{1-\alpha}\}.
 \]
-The second score is regularized adaptive prediction sets (RAPS), with
+The second score is regularized adaptive prediction sets (RAPS) \citep{angelopoulos2021raps}, with
 $k_{\mathrm{reg}}=1$ and $\lambda_{\mathrm{reg}}=0.01$. If
 $r_i(y_i)$ is the rank of the true class under descending probability
 (with exact ties resolved by ascending locked class index), its score is
@@ -576,7 +576,7 @@ For each released feedback index $j$, define the error indicator
 e_j=\mathbb{1}\{y_j\notin\Gamma_j\}.
 \]
 Let $A_t$ be the set of earlier stream indices whose feedback has
-become available before prediction $t$. The ACI update is
+become available before prediction $t$. The ACI update follows Gibbs and Candès \citep{gibbs2021aci}:
 \[
 \alpha_t
 =\alpha+\gamma\sum_{j\in A_t}(\alpha-e_j)
@@ -810,7 +810,8 @@ future coverage.
 \subsection*{4.5 TreeSHAP predictor rankings and stability}\label{treeshap-predictor-rankings-and-stability}
 
 C2 evaluates grouped TreeSHAP explanations for the 12 predictive
-fields in CatBoost and Random Forest. Encoded child contributions are
+fields in CatBoost and Random Forest; related pipeline-cause SHAP
+applications have also been reported \citep{liu2026interpretable}. Encoded child contributions are
 summed with their signs before the absolute value is taken at the raw
 predictor level. The two explainers use different output spaces:
 CatBoost uses \texttt{RawFormulaVal margin}, whereas Random Forest
@@ -882,7 +883,7 @@ state most consistent with a completeness gap. Gate-unknown-parent
 means applicability cannot be resolved because the relevant parent
 state is unknown; it is not equivalent to a confirmed eligible blank.
 A single aggregate missingness percentage would conceal these
-distinctions. The observed temporal changes should therefore be
+distinctions \citep{zhou2023missingness}. The observed temporal changes should therefore be
 reported by state and field, not converted into a claim of missing-at-
 random behavior or a physical integrity mechanism.
 
@@ -920,7 +921,9 @@ eight-configuration slice; it must not be generalized to all 320
 configurations.
 
 The conventional split-conformal marginal-coverage interpretation
-depends on exchangeability. The later temporal partitions do not
+depends on exchangeability. The limits of distribution-free conditional
+predictive inference are discussed by Barber et al.
+\citep{barber2021conditional}. The later temporal partitions do not
 provide a basis for claiming a distribution-free temporal guarantee,
 and the observed coverage values are empirical outcomes for the
 specified stream and delay rules. The immediate-feedback algebraic
@@ -1436,7 +1439,7 @@ workflows are available in the
 \href{https://github.com/sadtor/TP-Cause}{TP-Cause GitHub repository}.
 The current computational baseline and the historical archival release
 are distinguished in the provenance manifest; the historical Zenodo
-v1.0.0 release is not the current Phase C baseline. The manifest also
+v1.0.0 release is archived in Zenodo \citep{tp_cause_zenodo_2026}; it is not the current Phase C baseline. The manifest also
 records the Phase C workflow artifacts and their separate ZIP and
 primary-JSON digests.
 
@@ -1741,6 +1744,34 @@ G.~Ke, Q.~Meng, T.~Finley, T.~Wang, W.~Chen, W.~Ma, Q.~Ye, T.-Y. Liu,
 LightGBM: a highly efficient gradient boosting decision tree, in:
 Advances in Neural Information Processing Systems 30, 2017,
 pp. 3146--3154.
+
+\bibitem{lipton2018labelshift}
+Z.~C. Lipton, Y.-X. Wang, A.~Smola, Detecting and correcting for label
+shift with black box predictors, in: Proceedings of the 35th
+International Conference on Machine Learning, Vol.~80 of Proceedings
+of Machine Learning Research, 2018, pp. 3122--3130.
+\newblock \href{https://proceedings.mlr.press/v80/lipton18a.html}
+{\path{https://proceedings.mlr.press/v80/lipton18a.html}}.
+
+\bibitem{fontana2023conformal}
+M.~Fontana, G.~Zeni, S.~Vantini, Conformal prediction: A unified review
+of theory and new challenges, Bernoulli 29~(1) (2023) 1--23.
+\newblock \href{https://doi.org/10.3150/21-BEJ1447}
+{\path{doi:10.3150/21-BEJ1447}}.
+
+\bibitem{barber2021conditional}
+R.~F. Barber, E.~J. Cand\`es, A.~Ramdas, R.~J. Tibshirani, The limits
+of distribution-free conditional predictive inference, Information
+and Inference: A Journal of the IMA 10~(2) (2021) 455--482.
+\newblock \href{https://doi.org/10.1093/imaiai/iaaa017}
+{\path{doi:10.1093/imaiai/iaaa017}}.
+
+\bibitem{tp_cause_zenodo_2026}
+S.~Torfi, \textit{TP-Cause: Retrospective audit of PHMSA gas
+transmission and gathering incident-cause classification}, version
+1.0.0, Zenodo (2026).
+\newblock \href{https://doi.org/10.5281/zenodo.24693160}
+{\path{doi:10.5281/zenodo.24693160}}.
 
 \end{thebibliography}
 
