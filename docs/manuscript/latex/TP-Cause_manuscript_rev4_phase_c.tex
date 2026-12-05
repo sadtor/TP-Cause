@@ -810,8 +810,7 @@ future coverage.
 \subsection*{4.5 TreeSHAP predictor rankings and stability}\label{treeshap-predictor-rankings-and-stability}
 
 C2 evaluates grouped TreeSHAP explanations for the 12 predictive
-fields in CatBoost and Random Forest; related pipeline-cause SHAP
-applications have also been reported \citep{liu2026interpretable}. Encoded child contributions are
+fields in CatBoost and Random Forest. Encoded child contributions are
 summed with their signs before the absolute value is taken at the raw
 predictor level. The two explainers use different output spaces:
 CatBoost uses \texttt{RawFormulaVal margin}, whereas Random Forest
@@ -948,7 +947,8 @@ models.
 \subsection*{5.5 TreeSHAP rank stability and interpretation limits}
 
 C2 evaluates grouped TreeSHAP explanations for the 12 predictive
-fields. Cross-model rank association is high on Train OOF
+fields; related pipeline-cause SHAP applications have also been
+reported \citep{liu2026interpretable}. Cross-model rank association is high on Train OOF
 (Spearman \(\rho=0.9580\), Kendall \(\tau=0.8788\)) and on the
 disjoint Validation probability-evaluation subset
 (\(\rho=0.9510\), \(\tau=0.8788\)); top-five Jaccard similarity is
