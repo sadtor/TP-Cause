@@ -12,24 +12,24 @@
   },
   "figures": {
     "fig1_temporal_drift.pdf": {
-      "bytes": 35270,
-      "sha256": "782e5886d5dec76b2507528476c3b40cc87c837138f0c9d1641adeaac7e68209"
+      "bytes": 35301,
+      "sha256": "7439a098cdd9b6a6f4905af85a08974121fc6b2bf7e69e6b15e801aa32e08418"
     },
     "fig2_model_selection_temporal_evaluation.pdf": {
-      "bytes": 32884,
-      "sha256": "17168f1529273f46fa4e6d5e59ac021658496e2998d1302b232d8797d0ca35ed"
+      "bytes": 32915,
+      "sha256": "9a4eeb0a40c3479af7733e0844693e823d0c04bb67c95124cb827d2ec4051a88"
     },
     "fig3_nested_oof_reliability.pdf": {
-      "bytes": 27206,
-      "sha256": "a31e79bb1242b24df40e2f632ccfdbf1343b46b63edde1e96f89553ea395c41b"
+      "bytes": 27237,
+      "sha256": "417b8ebd38e8ea82fe1980468d16b2370e63a412f5cab5b8a4417f1ac40a6001"
     },
     "fig4_aci_delayed_feedback.pdf": {
-      "bytes": 26970,
-      "sha256": "9d15b7ae043f816fa2e3cf04456facee837e6891bb8382726ea33692514ce822"
+      "bytes": 27001,
+      "sha256": "29dd3dd26b1db59f2e31a3033809d0ea21e60c7d112880764c2c2adaea080591"
     },
     "fig5_shap_rank_stability.pdf": {
-      "bytes": 35225,
-      "sha256": "4b6bff5f663fcd5561390bf6c8fc112eead8855cbe5ebd5534764d5dce7b5a94"
+      "bytes": 35256,
+      "sha256": "ab5e507d9e750c4dd0c1b9f8e71b0415722a38d7b555029bc8accb8c5afff050"
     }
   }
 }
