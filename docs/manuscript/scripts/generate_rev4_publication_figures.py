@@ -38,7 +38,7 @@ def inputs(a):
  return c1,m12,c2,c3,mdm,rows
 def fig1(mdm,rows,out):
  cnt={p:Counter(r["CAUSE_ID"] for r in rows if r["PARTITION"]==p) for p in PARTS}; ns={p:sum(cnt[p].values()) for p in PARTS}; x=np.arange(5)
- fig=plt.figure(figsize=(13.2,6.7)); gs=fig.add_gridspec(2,2,width_ratios=[1.08,1],height_ratios=[1.15,.85],wspace=.32,hspace=.38)
+ fig=plt.figure(figsize=(14.2,5.6)); gs=fig.add_gridspec(2,2,width_ratios=[1.08,1],height_ratios=[1.15,.85],wspace=.32,hspace=.38)
  ax=fig.add_subplot(gs[:,0])
  for i in range(1,9): ax.plot(x,[cnt[p][f"C{i:02d}"]/ns[p] for p in PARTS],marker="o",lw=1.5,ms=3.5,label=f"C{i:02d}")
  ax.set_xticks(x,["Train","Validation","Test 1","Test 2","Partial 2026*"]); ax.set_ylabel("Class prevalence"); ax.set_ylim(0,.5); ax.grid(axis="y",alpha=.25); ax.set_title("A. Eight-class CAUSE prevalence",loc="left",fontweight="bold")
@@ -52,7 +52,7 @@ def fig1(mdm,rows,out):
  fig.savefig(out/"fig1_temporal_drift.pdf",bbox_inches="tight",metadata={"Title":"Temporal CAUSE prevalence and missingness-state composition","Creator":"TP-Cause Rev4 deterministic figure generator","CreationDate":FIXED_DATE,"ModDate":FIXED_DATE}); plt.close(fig)
 def fig2(c1,m12,out):
  rank=c1["top2_selection_rule"]["full_ranking"]; labels=[r["display_name"] for r in rank]; ll=[r["log_loss"] for r in rank]; mf=[r["macro_f1"] for r in rank]; ba=[r["balanced_accuracy"] for r in rank]
- fig=plt.figure(figsize=(13.2,8)); gs=fig.add_gridspec(2,2,height_ratios=[.9,1.1],wspace=.28,hspace=.42); a=fig.add_subplot(gs[0,0]); yy=np.arange(5)[::-1]; a.barh(yy,ll,color="#4472C4",height=.58); a.set_yticks(yy,labels); a.set_xlabel("Nested Outer OOF log-loss (lower is better)"); a.set_title("A. Primary selection metric (n=371)",loc="left",fontweight="bold"); a.grid(axis="x",alpha=.25)
+ fig=plt.figure(figsize=(14.2,6.4)); gs=fig.add_gridspec(2,2,height_ratios=[.9,1.1],wspace=.28,hspace=.42); a=fig.add_subplot(gs[0,0]); yy=np.arange(5)[::-1]; a.barh(yy,ll,color="#4472C4",height=.58); a.set_yticks(yy,labels); a.set_xlabel("Nested Outer OOF log-loss (lower is better)"); a.set_title("A. Primary selection metric (n=371)",loc="left",fontweight="bold"); a.grid(axis="x",alpha=.25)
  for y,v in zip(yy,ll): a.text(v+.012,y,f"{v:.4f}",va="center",fontsize=7.5)
  b=fig.add_subplot(gs[0,1]); xx=np.arange(5); w=.36; b.bar(xx-w/2,mf,w,label="Macro-F1",color="#4472C4"); b.bar(xx+w/2,ba,w,label="Balanced accuracy",color="#ED7D31"); b.set_xticks(xx,["CB","RF","XGB","LGBM","Logit"]); b.set_ylim(0,.42); b.set_ylabel("Score"); b.set_title("B. Secondary selection metrics",loc="left",fontweight="bold"); b.grid(axis="y",alpha=.25); b.legend(frameon=False)
  x=np.arange(3); parts=["Test_1","Test_2","Partial_2026"]
@@ -86,7 +86,7 @@ def fig5(c2,out):
   ranks[f"{LABEL[m]} Validation"]={r["predictor"]:r["rank"] for r in c2["full_train_model_evaluations"][m]["Validation_probability_eval_196"]["predictor_global_ranking"]}
   ranks[f"{LABEL[m]} fold mean"]={p:v["mean_rank"] for p,v in c2["temporal_model_refit_stability"]["by_model"][m]["predictor_rank_summary"].items()}
  cols=["CatBoost Train OOF","Random Forest Train OOF","CatBoost Validation","Random Forest Validation","CatBoost fold mean","Random Forest fold mean"]; mat=np.array([[ranks[col][p] for col in cols] for p in predictors],float)
- fig,ax=plt.subplots(figsize=(13.2,7)); im=ax.imshow(mat,aspect="auto",cmap="RdYlGn_r",vmin=1,vmax=12); ax.set_xticks(np.arange(6),cols,rotation=22,ha="right"); ax.set_yticks(np.arange(12),[p.replace("_"," ") for p in predictors]); ax.set_title("Rank scale: 1 = highest grouped importance; 12 = lowest",loc="left",fontsize=9,fontweight="bold",pad=12)
+ fig,ax=plt.subplots(figsize=(14.2,6.2)); im=ax.imshow(mat,aspect="auto",cmap="RdYlGn_r",vmin=1,vmax=12); ax.set_xticks(np.arange(6),cols,rotation=22,ha="right"); ax.set_yticks(np.arange(12),[p.replace("_"," ") for p in predictors]); ax.set_title("Rank scale: 1 = highest grouped importance; 12 = lowest",loc="left",fontsize=9,fontweight="bold",pad=12)
  for i in range(12):
   for j in range(6): ax.text(j,i,f"{mat[i,j]:.2f}" if j>=4 else f"{int(mat[i,j])}",ha="center",va="center",fontsize=7.2,color="black")
  cb=fig.colorbar(im,ax=ax,pad=.02); cb.set_label("Rank (lower is higher importance)"); fig.text(.5,.012,"Train OOF n=513; Validation probability evaluation n=196; fold means summarize temporal Train folds. Rank comparison only; SHAP magnitudes are not compared across output spaces.",ha="center",fontsize=7.4); fig.subplots_adjust(left=.22,right=.94,top=.91,bottom=.22)
