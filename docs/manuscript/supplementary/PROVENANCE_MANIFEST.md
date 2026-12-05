@@ -59,13 +59,13 @@ The ZIP digest and primary-JSON digest identify different files and must not be 
 
 | Figure file | SHA-256 |
 |---|---|
-| `fig1_temporal_drift.pdf` | `e6532fab93e2494f902b05916c14a6a7b16592a87bf9df68e4717c8d45994430` |
-| `fig2_model_selection_temporal_evaluation.pdf` | `62dcd2257527649a7e521092c06f9f89e8383287bf6eab98c57d7a203c28a5be` |
-| `fig3_nested_oof_reliability.pdf` | `db42011ebb062f6b1ea5190a15fde4dfd6e8e83b786306d52bdcca95b6e0d3e0` |
-| `fig4_aci_delayed_feedback.pdf` | `3943e3385fc94b6826dfee4ed9b3533e37b094c2ee33d6c19e5db937213474b9` |
-| `fig5_shap_rank_stability.pdf` | `5f00c795f5c0e872ea1865af43bf02951a618afaa4e2a303ccc4880ea5f4c583` |
+| `fig1_temporal_drift.pdf` | `782e5886d5dec76b2507528476c3b40cc87c837138f0c9d1641adeaac7e68209` |
+| `fig2_model_selection_temporal_evaluation.pdf` | `17168f1529273f46fa4e6d5e59ac021658496e2998d1302b232d8797d0ca35ed` |
+| `fig3_nested_oof_reliability.pdf` | `a31e79bb1242b24df40e2f632ccfdbf1343b46b63edde1e96f89553ea395c41b` |
+| `fig4_aci_delayed_feedback.pdf` | `9d15b7ae043f816fa2e3cf04456facee837e6891bb8382726ea33692514ce822` |
+| `fig5_shap_rank_stability.pdf` | `4b6bff5f663fcd5561390bf6c8fc112eead8855cbe5ebd5534764d5dce7b5a94` |
 
-**Figure verification note.** These values are preserved from the previous manuscript registry; the PDF files were not re-downloaded and re-hashed during this editing turn.
+**Figure verification note.** On 2026-12-05, the five publication figures were regenerated from the SHA-256-verified C1, C2, and C3 GitHub Actions artifacts listed in Section 3. The generator verifies the artifact ZIP digests and the primary JSON/MDM input-member digests before plotting. The figure-file digests above were computed from the generated PDF byte streams.
 
 ## 6. Repository and release locations
 

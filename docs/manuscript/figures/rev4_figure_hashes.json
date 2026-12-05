@@ -1,0 +1,35 @@
+{
+  "inputs": {
+    "c1_zip": "ffe88e999dce136774da5618c93b79555fcada8ad0a696a9833c678f77341ddc",
+    "c2_zip": "8fd3f41153049338ff40f57f7f355804bc7ebe85a1d8ff0d31bccdc9124b1442",
+    "c3_zip": "775ec20075b8ff79e27678ab70a3bd7b86409effc03ba18bcfd573b9c3e12976",
+    "c1_json": "6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a",
+    "model_upgrade_v1_2_json": "1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c",
+    "mdm_primary_set_a": "f25f1779a6d5f7034bc63c389efd94b0cfafb32fd70e3e2a96bd8bb1400d70de",
+    "mdm_quality_report": "72d406d989757f0f6a54f86ed4ad2c80fa91c159d6a220e48946f6690985e2de",
+    "c2_json": "d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72",
+    "c3_json": "588beb3f83699dbbb07e5f7542168df5e5df8c67582fe9e95e4112116b914d93"
+  },
+  "figures": {
+    "fig1_temporal_drift.pdf": {
+      "bytes": 35270,
+      "sha256": "782e5886d5dec76b2507528476c3b40cc87c837138f0c9d1641adeaac7e68209"
+    },
+    "fig2_model_selection_temporal_evaluation.pdf": {
+      "bytes": 32884,
+      "sha256": "17168f1529273f46fa4e6d5e59ac021658496e2998d1302b232d8797d0ca35ed"
+    },
+    "fig3_nested_oof_reliability.pdf": {
+      "bytes": 27206,
+      "sha256": "a31e79bb1242b24df40e2f632ccfdbf1343b46b63edde1e96f89553ea395c41b"
+    },
+    "fig4_aci_delayed_feedback.pdf": {
+      "bytes": 26970,
+      "sha256": "9d15b7ae043f816fa2e3cf04456facee837e6891bb8382726ea33692514ce822"
+    },
+    "fig5_shap_rank_stability.pdf": {
+      "bytes": 35225,
+      "sha256": "4b6bff5f663fcd5561390bf6c8fc112eead8855cbe5ebd5534764d5dce7b5a94"
+    }
+  }
+}
