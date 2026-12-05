@@ -66,8 +66,8 @@ def fig3(c1,out):
  data=c1["ece"]["partitions"]["Nested_Outer_OOF_2015_2017"]; fig,axs=plt.subplots(1,2,figsize=(13,5.2),sharex=True,sharey=True)
  for ax,model,color in zip(axs,MODELS,["#4472C4","#C00000"]):
   obj=data[model]["post_calibration"]; bins=[z for z in obj["bins"] if z["count"]>0 and z["mean_confidence"] is not None]; ax.plot([0,1],[0,1],color="0.35",ls="--",lw=1,label="Ideal"); ax.plot([z["mean_confidence"] for z in bins],[z["accuracy"] for z in bins],marker="o",lw=1.7,color=color,label=LABEL[model])
-  for z in bins: ax.annotate(str(z["count"]),(z["mean_confidence"],z["accuracy"]),xytext=(3,-11) if z["accuracy"]>=.95 else (3,3),textcoords="offset points",fontsize=7)
-  ax.set_xlim(0,1); ax.set_ylim(0,1.06); ax.set_yticks(np.linspace(0,1,6)); ax.set_xlabel("Mean top-label confidence"); ax.grid(alpha=.22); ax.set_title(f"{LABEL[model]} — ECE {obj['ece']:.6f}",loc="left",fontweight="bold"); ax.legend(frameon=False,loc="upper left")
+  for z in bins: ax.annotate(str(z["count"]),(z["mean_confidence"],z["accuracy"]),xytext=(8,-15) if z["accuracy"]>=.95 else (3,3),textcoords="offset points",fontsize=7)
+  ax.set_xlim(0,1); ax.set_ylim(0,1.06); ax.set_yticks(np.linspace(0,1,6)); ax.set_xlabel("Mean top-label confidence"); ax.grid(alpha=.22); ax.set_title(f"{LABEL[model]} — ECE {obj['ece']:.6f}",loc="left",fontweight="bold"); ax.legend(frameon=False,loc="lower right")
  axs[0].set_ylabel("Empirical accuracy"); fig.text(.5,.015,"Ten equal-width bins; only populated bins are plotted and labels show bin counts. ECE is a point estimate on 371 Nested Outer OOF predictions.",ha="center",fontsize=7.7); fig.subplots_adjust(left=.08,right=.98,top=.91,bottom=.17,wspace=.16)
  fig.savefig(out/"fig3_nested_oof_reliability.pdf",bbox_inches="tight",metadata={"Title":"Nested Outer OOF top-label reliability","Creator":"TP-Cause Rev4 deterministic figure generator","CreationDate":FIXED_DATE,"ModDate":FIXED_DATE}); plt.close(fig)
 def fig4(c3,out):
