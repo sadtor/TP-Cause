@@ -765,44 +765,50 @@ boundaries. The C3 result JSON retains the execution-time status
 distinct from the subsequent governance closure recorded on locked
 \texttt{main}.
 
-Table~6A summarizes the complete 709-record stream across the
-static $\gamma=0$ reference, immediate feedback, and positive calendar
-and event-lag delays. All 64 $\gamma=0$ configurations match the
-fixed-anchor marginal Split Conformal reference row by row, including
-the adaptive level, quantile index, threshold, status, and prediction
-set. The 40 zero-delay equivalence checks also pass. At
-$\gamma=0.05$, the full-stream ranges are reported for immediate
-feedback and each positive delay setting; the calendar-day rows cover
-$\Delta\in\{30,90,180\}$ and the event-lag rows cover
-$L\in\{5,15,30\}$. The 192 intermediate-step configurations
-($\gamma\in\{0.005,0.01,0.02\}$) are summarized by their full-stream
-metric ranges in the Table~6A note. These are ranges across model,
-score, and nominal-level combinations, not averages or a selected
-optimum.
+Table~6A gives an exhaustive accounting of all 320 configurations in
+four mutually exclusive groups: 64 static-reference entries at
+$\gamma=0$, 64 immediate-feedback entries at $\gamma>0$, 48
+positive-delay entries at $\gamma=0.05$, and 144 positive-delay entries
+at intermediate step sizes
+$\gamma\in\{0.005,0.01,0.02\}$. Panel A reports the eight distinct
+model--score--nominal-level combinations for the static reference;
+each combination is repeated over the eight delay encodings, giving
+64 entries. Panel B reports the four positive step sizes under
+immediate feedback; each step size contains 16 entries, representing
+the eight combinations under both calendar-day and event-lag
+zero-delay encodings. Panel C reports the six positive-delay settings
+at $\gamma=0.05$, with eight model--score--nominal-level combinations
+per setting. The intermediate-step positive-delay group is reported
+in the Table~6A note. Ranges are across configurations, not averages
+or selected optima.
 
-For immediate feedback only ($\Delta=0$ or $L=0$), all 64
-configurations with $\gamma>0$ pass the finite-sequence algebraic
-miscoverage-bound check. The maximum observed absolute miscoverage
-gap is 0.01537 and the largest calculated bound is 0.26939. The bound
-is not asserted for positive delays and is not a distribution-free
-temporal coverage guarantee.
+All 64 $\gamma=0$ entries have zero rowwise mismatches against the
+fixed-anchor marginal Split Conformal reference for the adaptive level,
+quantile index, threshold, status, and prediction set. The 40 paired
+calendar/event zero-delay equivalence checks also pass: eight at
+$\gamma=0$ and 32 at $\gamma>0$. For immediate feedback only
+($\Delta=0$ or $L=0$), all 64 configurations with $\gamma>0$ pass the
+finite-sequence algebraic miscoverage-bound check. The maximum observed
+absolute miscoverage gap is 0.01537; the largest calculated bound is
+0.26939; and the maximum observed-gap-to-corresponding-bound ratio is
+6.7391%. These maxima occur in different configurations. This
+algebraic check is not asserted for positive delays and is not a
+distribution-free temporal coverage guarantee.
 
 Table~6B retains the eight configurations at $\gamma=0.05$ and
 calendar delay $\Delta=180$ days, including the continuous
-Partial\_2026 segment and within-partition reset diagnostic. Three of
-the eight continuous Partial\_2026 configurations saturate: coverage
-is 1.000, mean set size is 8.000, and full-set rate is 1.000. All
-three are Random Forest or CatBoost LAC configurations. This is
-saturation, not evidence of useful discrimination. The reset
-diagnostic changes these outcomes, which is consistent with
-sensitivity to state carried into Partial\_2026; it is a diagnostic
-comparison and does not establish a causal effect of state carryover.
-Figure~4 compares the requested metrics between continuous and reset
-trajectories. The C3 algebraic bound remains restricted to immediate
-feedback; empirical coverage and set-size results under positive
-delays are stress diagnostics under temporal change, not guaranteed
-future coverage.
-
+Partial\_2026 segment and within-partition reset diagnostic. Three
+of the eight continuous Partial\_2026 configurations saturate:
+coverage is 1.000, mean set size is 8.000, and full-set rate is 1.000.
+All three are LAC configurations (CatBoost at $\alpha=0.10$ and
+Random Forest at $\alpha\in\{0.05,0.10\}$). This is set saturation,
+not evidence of useful discrimination. The reset diagnostic changes
+these outcomes, which is consistent with sensitivity to state carried
+into Partial\_2026; it is a diagnostic comparison and does not
+establish a causal effect of state carryover. Figure~4 compares the
+requested metrics between continuous and reset trajectories. Empirical
+coverage and set-size results under positive delays are stress
+diagnostics under temporal change, not guaranteed future coverage.
 
 \subsection*{4.5 TreeSHAP predictor rankings and stability}\label{treeshap-predictor-rankings-and-stability}
 
@@ -1228,42 +1234,60 @@ evaluation samples.
 \clearpage
 \section*{Table 6A. Full-stream summary across ACI feedback settings}\label{table-6a-delayed-feedback-grid-summary}
 
-Each row reports the range across the eight model--score--nominal-level
-combinations (CatBoost/Random Forest, LAC/RAPS, and
-$\alpha\in\{0.05,0.10\}$) for the indicated feedback setting. The
-$\gamma=0$ row spans all eight delay settings; the immediate
-$\gamma=0.05$ row includes the calendar-day and event-lag zero-delay
-representations.
+All metrics are computed on the continuous 709-record stream. Panel A
+shows the eight model--score--nominal-level combinations at $\gamma=0$;
+each row represents eight identical delay encodings (64 entries total).
+Panel B shows immediate feedback at each positive $\gamma$; each row
+contains 16 entries (eight combinations under two zero-delay
+representations). Panel C shows the six positive-delay settings at
+$\gamma=0.05$ (eight combinations per row).
 
 \small
-\begin{longtable}{@{}p{0.32\linewidth}r p{0.16\linewidth}p{0.18\linewidth}p{0.16\linewidth}@{}}
+\begin{longtable}{@{}p{0.23\linewidth}p{0.23\linewidth}r p{0.14\linewidth}p{0.14\linewidth}p{0.14\linewidth}@{}}
 \toprule
-Feedback setting & Configurations & Coverage range & Mean set-size range & Full-set-rate range \\
+Configuration / feedback setting & Model / score / $\alpha$ & Entries & Coverage & Mean set size & Full-set rate \\
 \midrule
 \endhead
-$\gamma=0$; all eight delay settings (static reference) & 64 & 0.8702--0.9718 & 4.3526--6.7179 & 0.0000--0.0550 \\
-$\gamma=0.05$; immediate ($\Delta=0$ or $L=0$) & 16 & 0.8984--0.9492 & 4.5698--6.4767 & 0.0056--0.2849 \\
-$\gamma=0.05$; calendar delay $\Delta=30$ days & 8 & 0.8999--0.9492 & 4.9690--6.7221 & 0.0606--0.4683 \\
-$\gamma=0.05$; calendar delay $\Delta=90$ days & 8 & 0.8984--0.9492 & 5.1481--6.5585 & 0.0889--0.5317 \\
-$\gamma=0.05$; calendar delay $\Delta=180$ days & 8 & 0.8801--0.9506 & 4.7066--6.4711 & 0.1340--0.5825 \\
-$\gamma=0.05$; event lag $L=5$ & 8 & 0.8984--0.9492 & 4.7137--6.6276 & 0.0099--0.3865 \\
-$\gamma=0.05$; event lag $L=15$ & 8 & 0.8984--0.9506 & 5.0099--6.5755 & 0.0395--0.5148 \\
-$\gamma=0.05$; event lag $L=30$ & 8 & 0.8970--0.9492 & 5.0127--6.7066 & 0.0832--0.5388 \\
+\multicolumn{6}{@{}l}{\textbf{Panel A. Static reference ($\gamma=0$); eight delay encodings per row}}\\
+Static reference & CatBoost / LAC / 0.05 & 8 & 0.921016 & 5.078984 & 0.043724 \\
+Static reference & CatBoost / LAC / 0.10 & 8 & 0.901269 & 4.534556 & 0.019746 \\
+Static reference & CatBoost / RAPS / 0.05 & 8 & 0.959097 & 6.548660 & 0.023977 \\
+Static reference & CatBoost / RAPS / 0.10 & 8 & 0.940762 & 5.720733 & 0.000000 \\
+Static reference & Random Forest / LAC / 0.05 & 8 & 0.935120 & 5.737659 & 0.055007 \\
+Static reference & Random Forest / LAC / 0.10 & 8 & 0.870240 & 4.352609 & 0.000000 \\
+Static reference & Random Forest / RAPS / 0.05 & 8 & 0.971791 & 6.717913 & 0.021157 \\
+Static reference & Random Forest / RAPS / 0.10 & 8 & 0.921016 & 5.465444 & 0.000000 \\
+\midrule
+\multicolumn{6}{@{}l}{\textbf{Panel B. Immediate feedback ($\Delta=0$ or $L=0$); 16 entries per $\gamma$}}\\
+$\gamma=0.005$ & Both models / all 8 combinations & 16 & 0.8872--0.9520 & 4.4062--6.3583 & 0.0000--0.1128 \\
+$\gamma=0.010$ & Both models / all 8 combinations & 16 & 0.8928--0.9506 & 4.4217--6.2186 & 0.0000--0.1283 \\
+$\gamma=0.020$ & Both models / all 8 combinations & 16 & 0.8956--0.9492 & 4.4528--6.3371 & 0.0000--0.1805 \\
+$\gamma=0.050$ & Both models / all 8 combinations & 16 & 0.8984--0.9492 & 4.5698--6.4767 & 0.0056--0.2849 \\
+\midrule
+\multicolumn{6}{@{}l}{\textbf{Panel C. Positive delays at $\gamma=0.05$; eight entries per setting}}\\
+Calendar $\Delta=30$ days & Both models / all 8 combinations & 8 & 0.8999--0.9492 & 4.9690--6.7221 & 0.0606--0.4683 \\
+Calendar $\Delta=90$ days & Both models / all 8 combinations & 8 & 0.8984--0.9492 & 5.1481--6.5585 & 0.0889--0.5317 \\
+Calendar $\Delta=180$ days & Both models / all 8 combinations & 8 & 0.8801--0.9506 & 4.7066--6.4711 & 0.1340--0.5825 \\
+Event lag $L=5$ & Both models / all 8 combinations & 8 & 0.8984--0.9492 & 4.7137--6.6276 & 0.0099--0.3865 \\
+Event lag $L=15$ & Both models / all 8 combinations & 8 & 0.8984--0.9506 & 5.0099--6.5755 & 0.0395--0.5148 \\
+Event lag $L=30$ & Both models / all 8 combinations & 8 & 0.8970--0.9492 & 5.0127--6.7066 & 0.0832--0.5388 \\
 \bottomrule
 \end{longtable}
 \normalsize
-\noindent\textit{Note.} All metrics are for the continuous 709-record
-stream. Ranges are not averages and do not rank configurations. The
-192 configurations at intermediate step sizes
-$\gamma\in\{0.005,0.01,0.02\}$ span coverage 0.8843--0.9535, mean
-set size 4.3441--6.5910, and full-set rate 0.0000--0.3738. All 64
-$\gamma=0$ configurations have zero rowwise mismatches against the
-fixed-anchor marginal Split Conformal reference. Forty zero-delay
-equivalence checks passed. Among the 64 immediate-feedback
-configurations with $\gamma>0$, all algebraic-bound checks passed;
-the maximum observed absolute miscoverage gap was 0.01537 and the
-largest computed bound was 0.26939. This finite-sequence check applies
-only to immediate feedback and is not a temporal coverage guarantee.
+\noindent\textit{Note.} The 144 positive-delay configurations at
+intermediate step sizes $\gamma\in\{0.005,0.01,0.02\}$ span coverage
+0.8843--0.9535, mean set size 4.3441--6.5910, and full-set rate
+0.0000--0.3738. The complete grid accounting is
+$64+64+48+144=320$: 64 static-reference entries (Panel A), 64
+immediate-feedback entries (Panel B), 48 positive-delay entries at
+$\gamma=0.05$ (Panel C), and 144 positive-delay entries at intermediate
+$\gamma$. For immediate feedback, all 64 positive-$\gamma$ entries
+pass the algebraic bound check; the maximum observed absolute
+miscoverage gap is 0.01537, the largest bound is 0.26939, and the
+maximum ratio of observed gap to its corresponding bound is 0.067391
+(6.7391%). The maxima are from different configurations. This
+finite-sequence result applies only to immediate feedback and is not a
+temporal coverage guarantee.
 
 \begin{landscape}
 \scriptsize
