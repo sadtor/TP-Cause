@@ -20,12 +20,12 @@
       "sha256": "ad5ebda813308a81c464371331f0e1c80acacada041865a015c0a8cb488316b8"
     },
     "fig3_nested_oof_reliability.pdf": {
-      "bytes": 27237,
-      "sha256": "417b8ebd38e8ea82fe1980468d16b2370e63a412f5cab5b8a4417f1ac40a6001"
+      "bytes": 27326,
+      "sha256": "f5d9973abcd7ef8c417bc7623066ec547221b1799702119398356c022b7db834"
     },
     "fig4_aci_delayed_feedback.pdf": {
-      "bytes": 27001,
-      "sha256": "29dd3dd26b1db59f2e31a3033809d0ea21e60c7d112880764c2c2adaea080591"
+      "bytes": 26984,
+      "sha256": "62953fd820b4b0bd412d9095bc84882de5c69f1e637fc01d6ce5c0a78ddb21e2"
     },
     "fig5_shap_rank_stability.pdf": {
       "bytes": 35392,
