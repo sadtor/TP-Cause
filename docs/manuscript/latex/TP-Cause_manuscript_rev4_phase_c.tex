@@ -22,7 +22,7 @@
   citecolor=blue!60!black,
   urlcolor=blue!60!black,
   bookmarksopen=true,
-  pdftitle={Temporal Distribution Monitoring, Nested Probabilistic Model Selection, and Delayed-Feedback Conformal Prediction with TreeSHAP Rank Stability in PHMSA Gas Transmission and Gathering Incident-Cause Classification: A Retrospective Audit},
+  pdftitle={Temporal Shift, Nested Model Selection, and Delayed-Feedback Conformal Prediction for Pipeline Incident-Cause Classification: A Retrospective PHMSA Audit},
   pdfauthor={Anonymous}
 }
 \usepackage{natbib}
@@ -49,7 +49,7 @@
 
 \begin{document}
 \begin{frontmatter}
-\title{Temporal Distribution Monitoring, Nested Probabilistic Model Selection, and Delayed-Feedback Conformal Prediction with TreeSHAP Rank Stability in PHMSA Gas Transmission and Gathering Incident-Cause Classification: A Retrospective Audit}
+\title{Temporal Shift, Nested Model Selection, and Delayed-Feedback Conformal Prediction for Pipeline Incident-Cause Classification: A Retrospective PHMSA Audit}
 \author{Anonymous}
 \begin{abstract}
 This retrospective audit examines temporal distribution monitoring,
@@ -128,11 +128,9 @@ delay. \(A_t\) is the set of earlier feedback indices released before
 prediction \(t\), \(e_j\) is the error indicator for released index
 \(j\), and \(\tau_j\) is its event timestamp. \(k_t\) is the adaptive
 conformal order-statistic index and \(\widehat q_{1-\alpha_t}\) the
-associated threshold. For prevalence comparison, \(\mathbf p\) and
-\(\mathbf q\) are class-prevalence vectors and \(D_{\mathrm{KL},2}\)
-is base-2 Kullback--Leibler divergence. For raw missingness,
-\(r_j^{(t)}\) is the blank rate for field \(j\) in partition \(t\), and
-\(\Delta_j^{(t)}\) is its difference from Train. The symbols
+associated threshold. \(P_s\) and \(P_{\mathrm{Train}}\) denote the class-prevalence
+distributions for partition \(s\) and Train, respectively;
+\(D_{\mathrm{KL},2}\) is base-2 Kullback--Leibler divergence. The symbols
 \(\lceil\cdot\rceil\), \(\lfloor\cdot\rfloor\), \(\arg\max\), and
 \(\arg\min\) denote ceiling, floor, maximizer, and minimizer,
 respectively.
@@ -184,10 +182,11 @@ under exchangeability, but temporal separation and distribution shift
 limit the direct interpretation of nominal coverage on later periods
 \citep{shafer2008conformal, angelopoulos2023conformal, vovk2019predictive}.
 Adaptive conformal inference (ACI) updates a target miscoverage level
-using feedback as labels become available. In operational settings,
+using feedback as labels become available \citep{gibbs2021aci}. In operational settings,
 feedback may be delayed; the timing rule and persistence of the adaptive
 state therefore matter. LAC and regularized adaptive prediction sets
-(RAPS) provide two distinct nonconformity constructions, while coverage
+(RAPS) provide two distinct nonconformity constructions
+\citep{sadinle2019leastambiguous,angelopoulos2021raps}, while coverage
 must be considered jointly with prediction-set size and full-set
 frequency.
 
@@ -197,17 +196,19 @@ not applicable, applicable but blank, or unresolved because a gate
 parent is unknown. Combining these states into one missing-value count
 can obscure whether a model lacks an applicable measurement, a value
 that should have been recorded, or sufficient parent information to
-determine applicability. Moreover, later PHMSA report completeness is
+determine applicability \citep{zhou2023missingness}. Moreover, later PHMSA report completeness is
 not evidence that a field was available to an operator at initial
 incident notification. Such availability requires timestamped
 notification or contemporaneous operator-system evidence.
 
 Model explanations can help characterize which recorded predictors
 drive a fitted model, but explanation stability and physical
-interpretation are separate questions. TreeSHAP attribution depends on
-the explainer and model-output space; cross-model comparisons should
-therefore emphasize rank agreement rather than raw attribution
-magnitudes when output spaces differ. Stable rankings do not establish
+interpretation are separate questions. SHAP and TreeSHAP provide
+model-attribution frameworks, including recent pipeline-cause
+applications \citep{lundberg2017shap,lundberg2020treeshap,liu2026interpretable}.
+TreeSHAP attribution depends on the explainer and model-output space;
+cross-model comparisons should therefore emphasize rank agreement
+rather than raw attribution magnitudes when output spaces differ. Stable rankings do not establish
 causal effects, physical failure mechanisms, or real-world risk
 direction.
 
@@ -321,7 +322,7 @@ Jensen--Shannon divergence is calculated with base-2 logarithms and
 reported in bits; Jensen--Shannon distance is its square root. These
 quantities describe distributional differences and do not by themselves
 identify their causes. Table~1 reports the class frequencies and both
-Jensen--Shannon quantities. Figure~1 will display the corresponding
+Jensen--Shannon quantities. Figure~1 displays the corresponding
 partition-level prevalence and missingness summaries.
 
 \subsection*{2.3 Feature view and leakage boundary}\label{feature-view-and-leakage-boundary}
@@ -414,11 +415,10 @@ initial-notification model. This boundary is central to interpretation.
 
 The candidate set comprises five multiclass probabilistic classifiers:
 CatBoost, Random Forest, XGBoost, LightGBM, and multinomial logistic
-regression. All candidates use the locked 12-predictor C1 feature
+regression \citep{prokhorenkova2018catboost,breiman2001randomforest,chen2016xgboost,ke2017lightgbm}.
+All candidates use the locked 12-predictor C1 feature
 contract and the Train-only preprocessing representation described in
-Section~2.3. The empirical-prior reference is retained as a descriptive
-baseline where reported, but it is not one of the five candidate models
-ranked by the C1 selection rule. The primary procedure uses no class-reweighting probability
+Section~2.3. The primary procedure uses no class-reweighting probability
 correction; its only post-fit probability calibration is the Train-only
 temperature scaling described in Section~3.2. No weighted-logistic arm
 is included.
@@ -631,7 +631,8 @@ from this result snapshot.
 \subsection*{3.4 TreeSHAP explanation protocol}\label{treeshap-protocol}
 
 Explanation analysis is restricted to the two C1-selected models,
-CatBoost and Random Forest, and to the same 12 raw predictors and
+CatBoost and Random Forest, using TreeSHAP \citep{lundberg2017shap,lundberg2020treeshap},
+and to the same 12 raw predictors and
 75-column encoded feature contract. CatBoost explanations use native
 CatBoost \texttt{ShapValues} in the \texttt{RawFormulaVal margin}
 output space, with exact tree-path-dependent TreeSHAP. Random Forest
@@ -764,27 +765,44 @@ boundaries. The C3 result JSON retains the execution-time status
 distinct from the subsequent governance closure recorded on locked
 \texttt{main}.
 
-Table~6 focuses on the eight configurations at $\gamma=0.05$ and
-calendar delay $\Delta=180$ days. It reports coverage, mean set size,
-and full-set rate for the complete 709-record stream, the continuous
-Partial\_2026 segment, and the within-partition reset diagnostic.
-Three of the eight continuous Partial\_2026 configurations saturate:
-coverage is 1.000, mean set size is 8.000, and full-set rate is 1.000.
-All three are Random Forest or CatBoost LAC configurations. This
-combination of perfect empirical inclusion and full eight-class sets
-is saturation, not evidence of useful discrimination. The reset
-diagnostic changes these outcomes, which is consistent with sensitivity
-to state carried into Partial\_2026; it is a diagnostic comparison and
-does not establish a causal effect of state carryover. Figure~4 compares
-the requested metrics between continuous and reset trajectories.
+Table~6A summarizes the complete 709-record stream across the
+static $\gamma=0$ reference, immediate feedback, and positive calendar
+and event-lag delays. All 64 $\gamma=0$ configurations match the
+fixed-anchor marginal Split Conformal reference row by row, including
+the adaptive level, quantile index, threshold, status, and prediction
+set. The 40 zero-delay equivalence checks also pass. At
+$\gamma=0.05$, the full-stream ranges are reported for immediate
+feedback and each positive delay setting; the calendar-day rows cover
+$\Delta\in\{30,90,180\}$ and the event-lag rows cover
+$L\in\{5,15,30\}$. The 192 intermediate-step configurations
+($\gamma\in\{0.005,0.01,0.02\}$) are summarized by their full-stream
+metric ranges in the Table~6A note. These are ranges across model,
+score, and nominal-level combinations, not averages or a selected
+optimum.
 
-The C3 algebraic cumulative-miscoverage bound is restricted to immediate
-feedback ($\Delta=0$ calendar days or $L=0$ event lag), with
-$\gamma>0$ and $T=709$. It is not asserted for positive delays and is
-not a distribution-free temporal coverage guarantee. The empirical
-coverage and set-size results should therefore be read as delayed-label
-stress diagnostics under temporal change, not as guaranteed future
-coverage.
+For immediate feedback only ($\Delta=0$ or $L=0$), all 64
+configurations with $\gamma>0$ pass the finite-sequence algebraic
+miscoverage-bound check. The maximum observed absolute miscoverage
+gap is 0.01537 and the largest calculated bound is 0.26939. The bound
+is not asserted for positive delays and is not a distribution-free
+temporal coverage guarantee.
+
+Table~6B retains the eight configurations at $\gamma=0.05$ and
+calendar delay $\Delta=180$ days, including the continuous
+Partial\_2026 segment and within-partition reset diagnostic. Three of
+the eight continuous Partial\_2026 configurations saturate: coverage
+is 1.000, mean set size is 8.000, and full-set rate is 1.000. All
+three are Random Forest or CatBoost LAC configurations. This is
+saturation, not evidence of useful discrimination. The reset
+diagnostic changes these outcomes, which is consistent with
+sensitivity to state carried into Partial\_2026; it is a diagnostic
+comparison and does not establish a causal effect of state carryover.
+Figure~4 compares the requested metrics between continuous and reset
+trajectories. The C3 algebraic bound remains restricted to immediate
+feedback; empirical coverage and set-size results under positive
+delays are stress diagnostics under temporal change, not guaranteed
+future coverage.
+
 
 \subsection*{4.5 TreeSHAP predictor rankings and stability}\label{treeshap-predictor-rankings-and-stability}
 
@@ -984,49 +1002,6 @@ feature availability, or authorize deployment. The results support
 careful monitoring and further prospective validation, not
 safety-critical decisions based on classifier outputs or conformal
 sets alone.
-
-\section*{Declaration of competing
-interest}\label{declaration-of-competing-interest}
-
-The author declares that they have no known competing financial
-interests or personal relationships that could have appeared to
-influence the work reported in this paper.
-
-\section*{Funding}\label{funding}
-
-This research did not receive any specific grant from funding agencies
-in the public, commercial, or not-for-profit sectors.
-
-\section*{7. Reproducibility and Governance
-Statement}\label{reproducibility-and-governance-statement}
-
-A detailed provenance manifest is maintained separately from this
-blinded manuscript. It records the locked source snapshot, MDM sidecars,
-feature-name sequence, Phase C execution artifacts, workflow and
-governance references, and publication-figure file digests. It can be
-provided confidentially to the editor if required; it is not included in
-the blinded review copy.
-
-The C3 execution snapshot retains the status
-\texttt{C3 NOT CLOSED --- AUDIT HOLD}. A later governance record
-documents formal C3 closure and completion of Phase C. These entries
-describe distinct execution-time and subsequent governance events and
-are not contradictory.
-
-Manuscript revisions are maintained separately from the frozen
-computational baseline. The manuscript branch does not modify the
-baseline branch, frozen tags, Phase C execution artifacts, or
-computational workflows. Governance acceptance and closure document
-project authorization and provenance; they do not constitute independent
-scientific review, peer-review acceptance, or evidence of operational
-predictive validity.
-
-\noindent\textbf{Scope and governance boundary.} This manuscript
-reports retrospective evidence only. None of the 13 READY fields is
-certified as available at initial notification. Model attributions are
-not causal or physical explanations, and no model output or conformal
-set is independently sufficient to justify inspection, repair,
-enforcement, or another safety-critical action.
 
 \clearpage
 \section*{Table 1. CAUSE class frequencies and temporal prevalence drift}\label{table-1-cause-class-frequencies-and-temporal-prevalence-drift}
@@ -1246,9 +1221,50 @@ evaluation samples.
 
 \end{landscape}
 
+
+\clearpage
+\section*{Table 6A. Full-stream summary across ACI feedback settings}\label{table-6a-delayed-feedback-grid-summary}
+
+Each row reports the range across the eight model--score--nominal-level
+combinations (CatBoost/Random Forest, LAC/RAPS, and
+$\alpha\in\{0.05,0.10\}$) for the indicated feedback setting. The
+$\gamma=0$ row spans all eight delay settings; the immediate
+$\gamma=0.05$ row includes the calendar-day and event-lag zero-delay
+representations.
+
+\small
+\begin{longtable}{@{}p{0.32\linewidth}r p{0.16\linewidth}p{0.18\linewidth}p{0.16\linewidth}@{}}
+\toprule
+Feedback setting & Configurations & Coverage range & Mean set-size range & Full-set-rate range \\
+\midrule
+\endhead
+$\gamma=0$; all eight delay settings (static reference) & 64 & 0.8702--0.9718 & 4.3526--6.7179 & 0.0000--0.0550 \\
+$\gamma=0.05$; immediate ($\Delta=0$ or $L=0$) & 16 & 0.8984--0.9492 & 4.5698--6.4767 & 0.0056--0.2849 \\
+$\gamma=0.05$; calendar delay $\Delta=30$ days & 8 & 0.8999--0.9492 & 4.9690--6.7221 & 0.0606--0.4683 \\
+$\gamma=0.05$; calendar delay $\Delta=90$ days & 8 & 0.8984--0.9492 & 5.1481--6.5585 & 0.0889--0.5317 \\
+$\gamma=0.05$; calendar delay $\Delta=180$ days & 8 & 0.8801--0.9506 & 4.7066--6.4711 & 0.1340--0.5825 \\
+$\gamma=0.05$; event lag $L=5$ & 8 & 0.8984--0.9492 & 4.7137--6.6276 & 0.0099--0.3865 \\
+$\gamma=0.05$; event lag $L=15$ & 8 & 0.8984--0.9506 & 5.0099--6.5755 & 0.0395--0.5148 \\
+$\gamma=0.05$; event lag $L=30$ & 8 & 0.8970--0.9492 & 5.0127--6.7066 & 0.0832--0.5388 \\
+\bottomrule
+\end{longtable}
+\normalsize
+\noindent\textit{Note.} All metrics are for the continuous 709-record
+stream. Ranges are not averages and do not rank configurations. The
+192 configurations at intermediate step sizes
+$\gamma\in\{0.005,0.01,0.02\}$ span coverage 0.8843--0.9535, mean
+set size 4.3441--6.5910, and full-set rate 0.0000--0.3738. All 64
+$\gamma=0$ configurations have zero rowwise mismatches against the
+fixed-anchor marginal Split Conformal reference. Forty zero-delay
+equivalence checks passed. Among the 64 immediate-feedback
+configurations with $\gamma>0$, all algebraic-bound checks passed;
+the maximum observed absolute miscoverage gap was 0.01537 and the
+largest computed bound was 0.26939. This finite-sequence check applies
+only to immediate feedback and is not a temporal coverage guarantee.
+
 \begin{landscape}
 \scriptsize
-\section*{Table 6. Delayed-feedback ACI: 180-day, $\gamma=0.05$ diagnostic slice}\label{table-6-delayed-feedback-aci-diagnostic-slice}
+\section*{Table 6B. Delayed-feedback ACI: 180-day, $\gamma=0.05$ diagnostic slice}\label{table-6b-delayed-feedback-aci-diagnostic-slice}
 
 The eight rows are the two selected models, two nonconformity scores,
 and two nominal levels at calendar delay $\Delta=180$ days and
@@ -1330,6 +1346,50 @@ on Train OOF and Validation, with mean temporal-fold ranks. The heatmap
 encodes ranks only; absolute SHAP magnitudes are not compared across
 the two explainer output spaces.}
 \end{figure}
+
+\clearpage
+\section*{Declaration of competing
+interest}\label{declaration-of-competing-interest}
+
+The author declares that they have no known competing financial
+interests or personal relationships that could have appeared to
+influence the work reported in this paper.
+
+\section*{Funding}\label{funding}
+
+This research did not receive any specific grant from funding agencies
+in the public, commercial, or not-for-profit sectors.
+
+\section*{7. Reproducibility and Governance
+Statement}\label{reproducibility-and-governance-statement}
+
+A detailed provenance manifest is maintained separately from this
+blinded manuscript. It records the locked source snapshot, MDM sidecars,
+feature-name sequence, Phase C execution artifacts, workflow and
+governance references, and publication-figure file digests. It can be
+provided confidentially to the editor if required; it is not included in
+the blinded review copy.
+
+The C3 execution snapshot retains the status
+\texttt{C3 NOT CLOSED --- AUDIT HOLD}. A later governance record
+documents formal C3 closure and completion of Phase C. These entries
+describe distinct execution-time and subsequent governance events and
+are not contradictory.
+
+Manuscript revisions are maintained separately from the frozen
+computational baseline. The manuscript branch does not modify the
+baseline branch, frozen tags, Phase C execution artifacts, or
+computational workflows. Governance acceptance and closure document
+project authorization and provenance; they do not constitute independent
+scientific review, peer-review acceptance, or evidence of operational
+predictive validity.
+
+\noindent\textbf{Scope and governance boundary.} This manuscript
+reports retrospective evidence only. None of the 13 READY fields is
+certified as available at initial notification. Model attributions are
+not causal or physical explanations, and no model output or conformal
+set is independently sufficient to justify inspection, repair,
+enforcement, or another safety-critical action.
 
 \section*{Declaration of Generative AI and AI-Assisted Technologies in
 the Writing
@@ -1451,7 +1511,6 @@ evaluation using only demonstrably available values. Until then, do not
 claim operational deployment readiness.
 
 
-\nocite{*}
 \bibliographystyle{elsarticle-num}
 \begin{thebibliography}{10}
 \expandafter\ifx\csname url\endcsname\relax
@@ -1513,49 +1572,11 @@ J.~G. Moreno-Torres, T.~Raeder, R.~Alaiz-Rodriguez, N.~V. Chawla, F.~Herrera, A
 \newblock \href {https://doi.org/10.1016/j.patcog.2011.06.019}
   {\path{doi:10.1016/j.patcog.2011.06.019}}.
 
-\bibitem{lipton2018labelshift}
-Z.~C. Lipton, Y.-X. Wang, A.~Smola, Detecting and correcting for label shift
-  with black box predictors, in: Proceedings of the 35th International
-  Conference on Machine Learning, Vol.~80 of Proceedings of Machine Learning
-  Research, 2018, pp. 3122--3130, DOI resolves to the corresponding arXiv
-  preprint; conference publication metadata verified separately.
-\newblock \href {https://doi.org/10.48550/arXiv.1802.03916}
-  {\path{doi:10.48550/arXiv.1802.03916}}.
 
-\bibitem{he2009imbalance}
-H.~He, E.~A. Garcia, Learning from imbalanced data, IEEE Transactions on
-  Knowledge and Data Engineering 21~(9) (2009) 1263--1284.
-\newblock \href {https://doi.org/10.1109/TKDE.2008.239}
-  {\path{doi:10.1109/TKDE.2008.239}}.
 
-\bibitem{buda2018imbalance}
-M.~Buda, A.~Maki, M.~A. Mazurowski, A systematic study of the class imbalance
-  problem in convolutional neural networks, Neural Networks 106 (2018)
-  249--259.
-\newblock \href {https://doi.org/10.1016/j.neunet.2018.07.011}
-  {\path{doi:10.1016/j.neunet.2018.07.011}}.
 
-\bibitem{cui2019classbalanced}
-Y.~Cui, M.~Jia, T.-Y. Lin, Y.~Song, S.~Belongie, Class-balanced loss based on
-  effective number of samples, in: Proceedings of the IEEE/CVF Conference on
-  Computer Vision and Pattern Recognition, 2019, pp. 9268--9277.
-\newblock \href {https://doi.org/10.1109/CVPR.2019.00949}
-  {\path{doi:10.1109/CVPR.2019.00949}}.
 
-\bibitem{saerens2002prior}
-M.~Saerens, P.~Latinne, C.~Decaestecker, Adjusting the outputs of a classifier
-  to new a priori probabilities: A simple procedure, Neural Computation 14~(1)
-  (2002) 21--41.
-\newblock \href {https://doi.org/10.1162/089976602753284446}
-  {\path{doi:10.1162/089976602753284446}}.
 
-\bibitem{menon2021logit}
-A.~K. Menon, S.~Jayasumana, A.~S. Rawat, H.~Jain, A.~Veit, S.~Kumar, Long-tail
-  learning via logit adjustment, in: International Conference on Learning
-  Representations, 2021, DOI resolves to the corresponding arXiv preprint; ICLR
-  2021 conference publication verified separately.
-\newblock \href {https://doi.org/10.48550/arXiv.2007.07314}
-  {\path{doi:10.48550/arXiv.2007.07314}}.
 
 \bibitem{gneiting2007proper}
 T.~Gneiting, A.~E. Raftery, Strictly proper scoring rules, prediction, and
@@ -1613,18 +1634,7 @@ M.~Sadinle, J.~Lei, L.~Wasserman, Least ambiguous set-valued classifiers with
 \newblock \href {https://doi.org/10.1080/01621459.2017.1395341}
   {\path{doi:10.1080/01621459.2017.1395341}}.
 
-\bibitem{barber2021conditional}
-R.~F. Barber, E.~J. Candes, A.~Ramdas, R.~J. Tibshirani, The limits of
-  distribution-free conditional predictive inference, Information and
-  Inference: A Journal of the IMA 10~(2) (2021) 455--482.
-\newblock \href {https://doi.org/10.1093/imaiai/iaaa017}
-  {\path{doi:10.1093/imaiai/iaaa017}}.
 
-\bibitem{fontana2023conformal}
-M.~Fontana, G.~Zeni, S.~Vantini, Conformal prediction: A unified review of
-  theory and new challenges, Bernoulli 29~(1) (2023) 1--23.
-\newblock \href {https://doi.org/10.3150/21-BEJ1447}
-  {\path{doi:10.3150/21-BEJ1447}}.
 
 \bibitem{angelopoulos2023conformal}
 A.~N. Angelopoulos, S.~Bates, Conformal prediction: A gentle introduction,
@@ -1639,26 +1649,13 @@ V.~Vovk, J.~Shen, V.~Manokhin, M.-g. Xie, Nonparametric predictive
 \newblock \href {https://doi.org/10.1007/s10994-018-5755-8}
   {\path{doi:10.1007/s10994-018-5755-8}}.
 
-\bibitem{ding2023classconditional}
-T.~Ding, A.~N. Angelopoulos, S.~Bates, M.~I. Jordan, R.~J. Tibshirani,
-  Class-conditional conformal prediction with many classes, in: Advances in
-  Neural Information Processing Systems, Vol.~36, 2023, pp. 64555--64576.
-\newblock \href {https://doi.org/10.52202/075280-2817}
-  {\path{doi:10.52202/075280-2817}}.
 
-\bibitem{gibbs2025conditional}
-I.~Gibbs, J.~J. Cherian, E.~J. Candes, Conformal prediction with conditional
-  guarantees, Journal of the Royal Statistical Society: Series B (Statistical
-  Methodology) 87~(4) (2025) 1100--1126.
-\newblock \href {https://doi.org/10.1093/jrsssb/qkaf008}
-  {\path{doi:10.1093/jrsssb/qkaf008}}.
 
 \bibitem{zhou2023missingness}
 H.~Zhou, S.~Balakrishnan, Z.~C. Lipton, Domain adaptation under missingness
   shift, in: Proceedings of the 26th International Conference on Artificial
   Intelligence and Statistics, Vol. 206 of Proceedings of Machine Learning
-  Research, 2023, pp. 9577--9606, DOI resolves to the corresponding arXiv
-  preprint; AISTATS 2023 conference publication metadata verified separately.
+  Research, 2023, pp. 9577--9606.
 \newblock \href {https://doi.org/10.48550/arXiv.2211.02093}
   {\path{doi:10.48550/arXiv.2211.02093}}.
 
@@ -1669,6 +1666,57 @@ S.~Liu, S.~Qian, Y.~Qiu, Y.~Zhang, Interpretable machine learning framework
   12 July 2026; issue publication November 2026 (2026).
 \newblock \href {https://doi.org/10.1061/JPSEA2.PSENG-2191}
   {\path{doi:10.1061/JPSEA2.PSENG-2191}}.
+
+
+\bibitem{gibbs2021aci}
+I.~Gibbs, E.~J. Cand\`es, Adaptive conformal inference under distribution
+shift, in: Advances in Neural Information Processing Systems 34, 2021,
+pp. 1660--1672.
+
+\bibitem{angelopoulos2021raps}
+A.~N. Angelopoulos, S.~Bates, M.~I. Jordan, J.~Malik, Uncertainty sets for
+image classifiers using conformal prediction, in: International
+Conference on Learning Representations (ICLR), 2021.
+\newblock \href{https://doi.org/10.48550/arXiv.2009.14193}
+{\path{doi:10.48550/arXiv.2009.14193}}.
+
+\bibitem{lundberg2017shap}
+S.~M. Lundberg, S.-I. Lee, A unified approach to interpreting model
+predictions, in: Advances in Neural Information Processing Systems 30,
+2017, pp. 4765--4774.
+
+\bibitem{lundberg2020treeshap}
+S.~M. Lundberg, G.~Erion, H.~Chen, A.~DeGrave, J.~M. Prutkin, B.~Nair,
+R.~Katz, J.~Himmelfarb, N.~Bansal, S.-I. Lee, From local explanations to
+global understanding with explainable AI for trees, Nature Machine
+Intelligence 2 (2020) 56--67.
+\newblock \href{https://doi.org/10.1038/s42256-019-0138-9}
+{\path{doi:10.1038/s42256-019-0138-9}}.
+
+\bibitem{prokhorenkova2018catboost}
+L.~Prokhorenkova, G.~Gusev, A.~Vorobev, A.~V. Dorogush, A.~Gulin,
+CatBoost: unbiased boosting with categorical features, in: Advances in
+Neural Information Processing Systems 31, 2018, pp. 6638--6648.
+\newblock \href{https://doi.org/10.48550/arXiv.1706.09516}
+{\path{doi:10.48550/arXiv.1706.09516}}.
+
+\bibitem{breiman2001randomforest}
+L.~Breiman, Random forests, Machine Learning 45 (2001) 5--32.
+\newblock \href{https://doi.org/10.1023/A:1010933404324}
+{\path{doi:10.1023/A:1010933404324}}.
+
+\bibitem{chen2016xgboost}
+T.~Chen, C.~Guestrin, XGBoost: a scalable tree boosting system, in:
+Proceedings of the 22nd ACM SIGKDD International Conference on
+Knowledge Discovery and Data Mining, 2016, pp. 785--794.
+\newblock \href{https://doi.org/10.1145/2939672.2939785}
+{\path{doi:10.1145/2939672.2939785}}.
+
+\bibitem{ke2017lightgbm}
+G.~Ke, Q.~Meng, T.~Finley, T.~Wang, W.~Chen, W.~Ma, Q.~Ye, T.-Y. Liu,
+LightGBM: a highly efficient gradient boosting decision tree, in:
+Advances in Neural Information Processing Systems 30, 2017,
+pp. 3146--3154.
 
 \end{thebibliography}
 
