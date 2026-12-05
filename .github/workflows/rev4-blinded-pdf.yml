@@ -3,6 +3,7 @@
 name: TP-Cause Rev4 Blinded PDF Build
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - docs/manuscript-ress-v1-blinded
