@@ -1,3 +1,4 @@
+# Final Rev4 build trigger after identical, wide-format figures were regenerated and hash-matched across Full and Blinded.
 # Rebuild trigger: consume the deterministic figure PDFs regenerated on 2026-12-05.
 name: TP-Cause Rev4 Blinded PDF Build
 
