@@ -59,11 +59,11 @@ The ZIP digest and primary-JSON digest identify different files and must not be 
 
 | Figure file | SHA-256 |
 |---|---|
-| `fig1_temporal_drift.pdf` | `813c5ef84078fc77172b96529fd430183473041d72d1c718c26d2978fae3bda5` |
-| `fig2_model_selection_temporal_evaluation.pdf` | `ad5ebda813308a81c464371331f0e1c80acacada041865a015c0a8cb488316b8` |
-| `fig3_nested_oof_reliability.pdf` | `f5d9973abcd7ef8c417bc7623066ec547221b1799702119398356c022b7db834` |
-| `fig4_aci_delayed_feedback.pdf` | `62953fd820b4b0bd412d9095bc84882de5c69f1e637fc01d6ce5c0a78ddb21e2` |
-| `fig5_shap_rank_stability.pdf` | `0f08073be4e7a3fd54171b57f2a76b45a11b9c5d44fa4a9fbb0959af9dd164fb` |
+| `fig1_temporal_drift.pdf` | `7177673cbfb522148b146006d2c31688e658faf552c13c517e3ece26811e88d0` |
+| `fig2_model_selection_temporal_evaluation.pdf` | `6b6ed1d67bbfdf9684e3daaa08a118134173d8fefd4baffb061187b63c42d4ea` |
+| `fig3_nested_oof_reliability.pdf` | `29e7c5af8a8e965d645ab03ecb4596ddb99e52d1545b1a555ba1c83eed0d53fc` |
+| `fig4_aci_delayed_feedback.pdf` | `be0707ff81c2d62a6e760f025051a860625ff98b74ef21b9508d1f6ff22354a3` |
+| `fig5_shap_rank_stability.pdf` | `f9bbdfb09680ba3eb905f39c0c218c9444174a58d5b03e3c145a7d5198dee272` |
 
 **Figure verification note.** On 2026-12-05, the five publication figures were regenerated from the SHA-256-verified C1, C2, and C3 GitHub Actions artifacts listed in Section 3. The generator verifies the artifact ZIP digests and the primary JSON/MDM input-member digests before plotting. The figure-file digests above were computed from the generated PDF byte streams.
 
