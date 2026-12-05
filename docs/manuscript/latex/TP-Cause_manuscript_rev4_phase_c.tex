@@ -86,6 +86,7 @@ gas transmission pipelines \sep incident-cause classification \sep temporal dist
 \end{keyword}
 \end{frontmatter}
 
+\clearpage
 \section*{Nomenclature and
 Abbreviations}\label{nomenclature-and-abbreviations}
 
@@ -97,17 +98,21 @@ Term & Definition \\
 ACI & Adaptive conformal inference. \\
 CAUSE & PHMSA incident-cause target field, mapped to the fixed eight-class label set. \\
 ECE & Expected calibration error; here, ten-bin top-label ECE. \\
+GIS & Geographic Information System. \\
 GTGG & Gas Transmission \& Gathering. \\
 JSD & Jensen--Shannon divergence; base-2 logarithms (bits). \\
 LAC & Least-ambiguous-class nonconformity score and prediction-set method. \\
 MDM & Model Design Matrix; the project's Layer 2 model-feature design contract. \\
 NLL & Negative log-likelihood. \\
+OOF & Out-of-fold. \\
 PHMSA & Pipeline and Hazardous Materials Safety Administration (United States). \\
 PIM & Pipeline integrity management. \\
 RAPS & Regularized adaptive prediction sets. \\
 READY & Project-defined field-readiness status; not evidence of initial-notification availability. \\
+RF & Random Forest. \\
 SHA-256 & Secure Hash Algorithm with a 256-bit digest. \\
 SHAP & SHapley Additive exPlanations. \\
+TreeSHAP & Tree-based SHAP explanation method. \\
 TVD & Total-variation distance. \\
 \bottomrule
 \end{longtable}
@@ -134,6 +139,9 @@ conformal order-statistic index and \(\widehat q_{1-\alpha_t}\) the
 associated threshold. \(P_s\) and \(P_{\mathrm{Train}}\) denote the class-prevalence
 distributions for partition \(s\) and Train, respectively;
 \(D_{\mathrm{KL},2}\) is base-2 Kullback--Leibler divergence. The symbols
+\\(\\rho\\) and \\(\\tau\\) denote the Spearman and Kendall rank-correlation
+coefficients, respectively; the indexed event timestamp \\(\\tau_j\\) is
+a distinct quantity, not the Kendall coefficient. The symbols
 \(\lceil\cdot\rceil\), \(\lfloor\cdot\rfloor\), \(\arg\max\), and
 \(\arg\min\) denote ceiling, floor, maximizer, and minimizer,
 respectively.
@@ -1304,6 +1312,8 @@ Partial\_2026. Reset diagnostic recomputes the Partial\_2026 segment
 with the within-partition reset diagnostic. The reset comparison is not
 a causal intervention.
 
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{1.16}
 \begin{longtable}{@{}llr|rrr|rrr|rrr@{}}
 \toprule
 & & & \multicolumn{3}{c|}{Full stream (n=709)} & \multicolumn{3}{c|}{Partial\_2026 continuous (n=88)} & \multicolumn{3}{c}{Partial\_2026 reset diagnostic (n=88)} \\
@@ -1320,7 +1330,8 @@ Random Forest & RAPS & 0.10 & 0.8801 & 5.141 & 0.2666 & 0.6932 & 4.273 & 0.1250 
 Random Forest & RAPS & 0.05 & 0.9450 & 6.423 & 0.3850 & 0.8864 & 5.705 & 0.1477 & 0.9659 & 6.489 & 0.0114 \\
 \bottomrule
 \end{longtable}
-\end{landscape}
+\setlength{\tabcolsep}{1.5pt}
+\renewcommand{\arraystretch}{1.08}
 
 \noindent\textit{Note.} Three of eight continuous Partial\_2026
 configurations have full-set rate 1.0000 and mean set size 8.000.
@@ -1328,6 +1339,7 @@ The table is a focused delay/step-size slice of the 320 C3
 configurations, not a selected optimum. The C3 JSON execution-time
 status is \texttt{C3 NOT CLOSED --- AUDIT HOLD}; the later governance
 closure on locked \texttt{main} is a separate record.
+\end{landscape}
 
 \begin{figure}[htbp]
 \centering
@@ -1448,6 +1460,7 @@ through automated tests and cryptographic hash checks. After using these
 tools, the author reviewed, verified, and edited the content as needed
 and takes full responsibility for the content of the published article.
 
+\clearpage
 \section*{Data and Code
 Availability}\label{data-and-code-availability}
 
@@ -1468,6 +1481,7 @@ computational baseline. The provenance manifest records the current
 baseline and historical release separately, together with the Phase C
 workflow artifacts and their separate ZIP and primary-JSON digests.
 
+\clearpage
 \appendix
 
 \section*{Supplementary Operational Availability and Leakage
