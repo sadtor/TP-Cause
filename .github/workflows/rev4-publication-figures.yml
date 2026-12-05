@@ -1,0 +1,115 @@
+name: Rev4 Publication Figures
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - docs/manuscript-ress-v1
+    paths:
+      - docs/manuscript/scripts/generate_rev4_publication_figures.py
+      - .github/workflows/rev4-publication-figures.yml
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: rev4-publication-figures
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Full manuscript branch
+        uses: actions/checkout@v4
+        with:
+          ref: docs/manuscript-ress-v1
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install plotting dependencies
+        run: python -m pip install --disable-pip-version-check numpy matplotlib
+      - name: Download and verify locked C1-C3 artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tp-cause-inputs"
+          cd "$RUNNER_TEMP/tp-cause-inputs"
+          download_artifact() {
+            local id="$1" name="$2" expected="$3"
+            curl --fail --silent --show-error --location \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" \
+              -o "$name"
+            echo "$expected  $name" | sha256sum --check -
+          }
+          download_artifact 15820499875 c1.zip ffe88e999dce136774da5618c93b79555fcada8ad0a696a9833c678f77341ddc
+          download_artifact 15827310449 c2.zip 8fd3f41153049338ff40f57f7f355804bc7ebe85a1d8ff0d31bccdc9124b1442
+          download_artifact 15837551928 c3.zip 775ec20075b8ff79e27678ab70a3bd7b86409effc03ba18bcfd573b9c3e12976
+      - name: Regenerate figures from verified artifact ZIPs
+        shell: bash
+        run: |
+          set -euo pipefail
+          INPUT="$RUNNER_TEMP/tp-cause-inputs"
+          python docs/manuscript/scripts/generate_rev4_publication_figures.py \
+            --c1-zip "$INPUT/c1.zip" \
+            --c2-zip "$INPUT/c2.zip" \
+            --c3-zip "$INPUT/c3.zip" \
+            --output-dir "$RUNNER_TEMP/rev4-figures" \
+            --manifest docs/manuscript/supplementary/PROVENANCE_MANIFEST.md
+          test "$(find "$RUNNER_TEMP/rev4-figures" -maxdepth 1 -name '*.pdf' | wc -l)" -eq 5
+          python -m json.tool "$RUNNER_TEMP/rev4-figures/rev4_figure_hashes.json" >/dev/null
+      - name: Upload generated figures and hash inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: rev4-publication-figures
+          path: |
+            ${{ runner.temp }}/rev4-figures/*.pdf
+            ${{ runner.temp }}/rev4-figures/rev4_figure_hashes.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Commit generated figures and Full provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp "$RUNNER_TEMP"/rev4-figures/*.pdf docs/manuscript/figures/
+          cp "$RUNNER_TEMP"/rev4-figures/rev4_figure_hashes.json docs/manuscript/figures/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/manuscript/figures/fig1_temporal_drift.pdf docs/manuscript/figures/fig2_model_selection_temporal_evaluation.pdf docs/manuscript/figures/fig3_nested_oof_reliability.pdf docs/manuscript/figures/fig4_aci_delayed_feedback.pdf docs/manuscript/figures/fig5_shap_rank_stability.pdf docs/manuscript/figures/rev4_figure_hashes.json docs/manuscript/supplementary/PROVENANCE_MANIFEST.md
+          git commit -m "Regenerate Rev4 publication figures from locked C1-C3 artifacts"
+          git push origin HEAD:docs/manuscript-ress-v1
+      - name: Synchronize identical figure outputs to Blinded branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin docs/manuscript-ress-v1-blinded
+          git worktree add "$RUNNER_TEMP/blinded" origin/docs/manuscript-ress-v1-blinded
+          mkdir -p "$RUNNER_TEMP/blinded/docs/manuscript/figures"
+          for file in fig1_temporal_drift.pdf fig2_model_selection_temporal_evaluation.pdf fig3_nested_oof_reliability.pdf fig4_aci_delayed_feedback.pdf fig5_shap_rank_stability.pdf rev4_figure_hashes.json; do
+            cp "docs/manuscript/figures/$file" "$RUNNER_TEMP/blinded/docs/manuscript/figures/$file"
+          done
+          cd "$RUNNER_TEMP/blinded"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/manuscript/figures/
+          git commit -m "Sync Rev4 publication figures from Full branch"
+          git push origin HEAD:docs/manuscript-ress-v1-blinded
+      - name: Verify identical output blobs across branches
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin docs/manuscript-ress-v1 docs/manuscript-ress-v1-blinded
+          for file in fig1_temporal_drift.pdf fig2_model_selection_temporal_evaluation.pdf fig3_nested_oof_reliability.pdf fig4_aci_delayed_feedback.pdf fig5_shap_rank_stability.pdf rev4_figure_hashes.json; do
+            full="$(git rev-parse origin/docs/manuscript-ress-v1:docs/manuscript/figures/$file)"
+            blind="$(git rev-parse origin/docs/manuscript-ress-v1-blinded:docs/manuscript/figures/$file)"
+            test "$full" = "$blind"
+            echo "$file $full"
+          done
