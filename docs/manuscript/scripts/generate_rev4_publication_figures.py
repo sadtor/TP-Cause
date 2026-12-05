@@ -67,7 +67,7 @@ def fig3(c1,out):
  for ax,model,color in zip(axs,MODELS,["#4472C4","#C00000"]):
   obj=data[model]["post_calibration"]; bins=[z for z in obj["bins"] if z["count"]>0 and z["mean_confidence"] is not None]; ax.plot([0,1],[0,1],color="0.35",ls="--",lw=1,label="Ideal"); ax.plot([z["mean_confidence"] for z in bins],[z["accuracy"] for z in bins],marker="o",lw=1.7,color=color,label=LABEL[model])
   for z in bins: ax.annotate(str(z["count"]),(z["mean_confidence"],z["accuracy"]),xytext=(3,-11) if z["accuracy"]>=.95 else (3,3),textcoords="offset points",fontsize=7)
-  ax.set_xlim(0,1); ax.set_ylim(0,1); ax.set_xlabel("Mean top-label confidence"); ax.grid(alpha=.22); ax.set_title(f"{LABEL[model]} — ECE {obj['ece']:.6f}",loc="left",fontweight="bold"); ax.legend(frameon=False,loc="upper left")
+  ax.set_xlim(0,1); ax.set_ylim(0,1.06); ax.set_yticks(np.linspace(0,1,6)); ax.set_xlabel("Mean top-label confidence"); ax.grid(alpha=.22); ax.set_title(f"{LABEL[model]} — ECE {obj['ece']:.6f}",loc="left",fontweight="bold"); ax.legend(frameon=False,loc="upper left")
  axs[0].set_ylabel("Empirical accuracy"); fig.text(.5,.015,"Ten equal-width bins; only populated bins are plotted and labels show bin counts. ECE is a point estimate on 371 Nested Outer OOF predictions.",ha="center",fontsize=7.7); fig.subplots_adjust(left=.08,right=.98,top=.91,bottom=.17,wspace=.16)
  fig.savefig(out/"fig3_nested_oof_reliability.pdf",bbox_inches="tight",metadata={"Title":"Nested Outer OOF top-label reliability","Creator":"TP-Cause Rev4 deterministic figure generator","CreationDate":FIXED_DATE,"ModDate":FIXED_DATE}); plt.close(fig)
 def fig4(c3,out):
@@ -76,7 +76,7 @@ def fig4(c3,out):
  for c in cs: reset.append(diag[c["model"]][c["score"]][str(c["alpha"])][str(c["gamma"])]["calendar_day:180"]["metrics"])
  fig,axs=plt.subplots(1,3,figsize=(14.2,5.2)); x=np.arange(8); w=.36
  for ax,(key,title,ylim) in zip(axs,[("coverage","Coverage",(0,1.03)),("mean_set_size","Mean set size",(0,8.4)),("full_rate","Full-set rate",(0,1.03))]):
-  ax.bar(x-w/2,[m[key] for m in cont],w,label="Continuous stream",color="#4472C4"); ax.bar(x+w/2,[m[key] for m in reset],w,label="Within-partition reset",color="#ED7D31"); ax.set_title(title,loc="left",fontweight="bold"); ax.set_ylim(*ylim); ax.set_xticks(x,labels,rotation=55,ha="right",fontsize=6.7); ax.grid(axis="y",alpha=.22)
+  ax.bar(x-w/2,[m[key] for m in cont],w,label="Continuous stream",color="#4472C4"); ax.bar(x+w/2,[m[key] for m in reset],w,label="Within-partition reset",color="#ED7D31"); ax.set_title(title,loc="left",fontweight="bold"); ax.set_ylim(*ylim); ax.set_xticks(x,labels,rotation=45,ha="right",fontsize=7.3); ax.grid(axis="y",alpha=.22)
  axs[0].set_ylabel("Empirical proportion"); axs[1].set_ylabel("Classes per prediction set"); axs[2].set_ylabel("Empirical proportion"); h,l=axs[0].get_legend_handles_labels(); fig.legend(h,l,loc="lower center",ncol=2,frameon=False,bbox_to_anchor=(.5,.015)); fig.text(.5,.105,"Partial_2026 (n=88); γ=0.05; calendar delay Δ=180 days. Reset is a diagnostic comparison, not a causal intervention.",ha="center",fontsize=7.5); fig.subplots_adjust(left=.06,right=.99,top=.94,bottom=.30,wspace=.24)
  fig.savefig(out/"fig4_aci_delayed_feedback.pdf",bbox_inches="tight",metadata={"Title":"Delayed-feedback ACI continuous versus reset diagnostic","Creator":"TP-Cause Rev4 deterministic figure generator","CreationDate":FIXED_DATE,"ModDate":FIXED_DATE}); plt.close(fig)
 def fig5(c2,out):
