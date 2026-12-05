@@ -4,6 +4,8 @@ from __future__ import annotations
 import argparse,csv,hashlib,io,json,zipfile
 from pathlib import Path
 from collections import Counter
+from datetime import datetime, timezone
+FIXED_DATE=datetime(2026,12,5,tzinfo=timezone.utc)
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -47,7 +49,7 @@ def fig1(mdm,rows,out):
  a.bar(x,structural,width=.62); a.set_ylabel("Cells (count)"); a.set_xticks(x,["Train","Val.","Test 1","Test 2","2026*"]); a.set_title("B1. Structural N/A cells (linear count scale)",loc="left",fontweight="bold"); a.grid(axis="y",alpha=.25); a.tick_params(axis="x",labelbottom=False)
  w=.34; b.bar(x-w/2,eligible,w,label="Eligible but blank"); b.bar(x+w/2,gate,w,label="Gate-unknown parent"); b.set_ylabel("Cells (count; separate scale)"); b.set_xticks(x,["Train","Val.","Test 1","Test 2","2026*"]); b.set_title("B2. Low-frequency blank states (separate scale)",loc="left",fontweight="bold"); b.grid(axis="y",alpha=.25); b.set_ylim(0,max(gate+eligible)+8); b.legend(frameon=False,ncol=2,loc="upper left")
  fig.text(.53,.012,"12 predictive fields only; totals: 8,589 structural N/A, 6 eligible-but-blank, and 59 gate-unknown-parent cells. Partial_2026 is incomplete and unpooled.",fontsize=7.5); fig.subplots_adjust(left=.07,right=.98,top=.95,bottom=.15)
- fig.savefig(out/"fig1_temporal_drift.pdf",bbox_inches="tight",metadata={"Title":"Temporal CAUSE prevalence and missingness-state composition"}); plt.close(fig)
+ fig.savefig(out/"fig1_temporal_drift.pdf",bbox_inches="tight",metadata={"Title":"Temporal CAUSE prevalence and missingness-state composition","Creator":"TP-Cause Rev4 deterministic figure generator","CreationDate":FIXED_DATE,"ModDate":FIXED_DATE}); plt.close(fig)
 def fig2(c1,m12,out):
  rank=c1["top2_selection_rule"]["full_ranking"]; labels=[r["display_name"] for r in rank]; ll=[r["log_loss"] for r in rank]; mf=[r["macro_f1"] for r in rank]; ba=[r["balanced_accuracy"] for r in rank]
  fig=plt.figure(figsize=(13.2,8)); gs=fig.add_gridspec(2,2,height_ratios=[.9,1.1],wspace=.28,hspace=.42); a=fig.add_subplot(gs[0,0]); yy=np.arange(5)[::-1]; a.barh(yy,ll,color="#4472C4",height=.58); a.set_yticks(yy,labels); a.set_xlabel("Nested Outer OOF log-loss (lower is better)"); a.set_title("A. Primary selection metric (n=371)",loc="left",fontweight="bold"); a.grid(axis="x",alpha=.25)
@@ -59,7 +61,7 @@ def fig2(c1,m12,out):
    vals=[m12["evaluation"][p][model]["unweighted_temperature_scaled"][metric] for p in parts]; ax.plot(x[:2],vals[:2],marker="o",lw=1.7,color=color,label=LABEL[model]); ax.plot(x[1:],vals[1:],marker="o",lw=1.7,ls="--",color=color)
   ax.axvline(1.5,color="0.45",ls=":",lw=1); ax.set_xticks(x,["Test 1","Test 2","Partial 2026*"]); ax.set_title(title,loc="left",fontweight="bold"); ax.grid(axis="y",alpha=.25); ax.legend(frameon=False)
  fig.axes[2].set_ylabel("Log-loss"); fig.axes[3].set_ylabel("Macro-F1"); fig.text(.5,.015,"Solid segments: Test_1 to Test_2. Dashed segment: separate incomplete Partial_2026 slice (n=88); not a continuous annual trend.",ha="center",fontsize=8); fig.subplots_adjust(left=.09,right=.98,top=.96,bottom=.13)
- fig.savefig(out/"fig2_model_selection_temporal_evaluation.pdf",bbox_inches="tight",metadata={"Title":"Nested model selection and temporal evaluation"}); plt.close(fig)
+ fig.savefig(out/"fig2_model_selection_temporal_evaluation.pdf",bbox_inches="tight",metadata={"Title":"Nested model selection and temporal evaluation","Creator":"TP-Cause Rev4 deterministic figure generator","CreationDate":FIXED_DATE,"ModDate":FIXED_DATE}); plt.close(fig)
 def fig3(c1,out):
  data=c1["ece"]["partitions"]["Nested_Outer_OOF_2015_2017"]; fig,axs=plt.subplots(1,2,figsize=(13,5.2),sharex=True,sharey=True)
  for ax,model,color in zip(axs,MODELS,["#4472C4","#C00000"]):
@@ -67,7 +69,7 @@ def fig3(c1,out):
   for z in bins: ax.annotate(str(z["count"]),(z["mean_confidence"],z["accuracy"]),xytext=(3,-11) if z["accuracy"]>=.95 else (3,3),textcoords="offset points",fontsize=7)
   ax.set_xlim(0,1); ax.set_ylim(0,1); ax.set_xlabel("Mean top-label confidence"); ax.grid(alpha=.22); ax.set_title(f"{LABEL[model]} — ECE {obj['ece']:.6f}",loc="left",fontweight="bold"); ax.legend(frameon=False,loc="upper left")
  axs[0].set_ylabel("Empirical accuracy"); fig.text(.5,.015,"Ten equal-width bins; only populated bins are plotted and labels show bin counts. ECE is a point estimate on 371 Nested Outer OOF predictions.",ha="center",fontsize=7.7); fig.subplots_adjust(left=.08,right=.98,top=.91,bottom=.17,wspace=.16)
- fig.savefig(out/"fig3_nested_oof_reliability.pdf",bbox_inches="tight",metadata={"Title":"Nested Outer OOF top-label reliability"}); plt.close(fig)
+ fig.savefig(out/"fig3_nested_oof_reliability.pdf",bbox_inches="tight",metadata={"Title":"Nested Outer OOF top-label reliability","Creator":"TP-Cause Rev4 deterministic figure generator","CreationDate":FIXED_DATE,"ModDate":FIXED_DATE}); plt.close(fig)
 def fig4(c3,out):
  cs=[c for c in c3["aci"]["configurations"] if c["gamma"]==.05 and c["delay_kind"]=="calendar_day" and c["delay"]==180]; cs=sorted(cs,key=lambda c:(0 if c["model"]=="catboost" else 1,0 if c["score"]=="LAC" else 1,-c["alpha"]))
  labels=[f"{'CB' if c['model']=='catboost' else 'RF'} {c['score']} {c['alpha']:.2f}" for c in cs]; cont=[c["partial_2026_continuous_stream"] for c in cs]; diag=c3["aci"]["partial_2026_within_partition_reset_diagnostic"]; reset=[]
@@ -76,7 +78,7 @@ def fig4(c3,out):
  for ax,(key,title,ylim) in zip(axs,[("coverage","Coverage",(0,1.03)),("mean_set_size","Mean set size",(0,8.4)),("full_rate","Full-set rate",(0,1.03))]):
   ax.bar(x-w/2,[m[key] for m in cont],w,label="Continuous stream",color="#4472C4"); ax.bar(x+w/2,[m[key] for m in reset],w,label="Within-partition reset",color="#ED7D31"); ax.set_title(title,loc="left",fontweight="bold"); ax.set_ylim(*ylim); ax.set_xticks(x,labels,rotation=55,ha="right",fontsize=6.7); ax.grid(axis="y",alpha=.22)
  axs[0].set_ylabel("Empirical proportion"); axs[1].set_ylabel("Classes per prediction set"); axs[2].set_ylabel("Empirical proportion"); h,l=axs[0].get_legend_handles_labels(); fig.legend(h,l,loc="lower center",ncol=2,frameon=False,bbox_to_anchor=(.5,.015)); fig.text(.5,.105,"Partial_2026 (n=88); γ=0.05; calendar delay Δ=180 days. Reset is a diagnostic comparison, not a causal intervention.",ha="center",fontsize=7.5); fig.subplots_adjust(left=.06,right=.99,top=.94,bottom=.30,wspace=.24)
- fig.savefig(out/"fig4_aci_delayed_feedback.pdf",bbox_inches="tight",metadata={"Title":"Delayed-feedback ACI continuous versus reset diagnostic"}); plt.close(fig)
+ fig.savefig(out/"fig4_aci_delayed_feedback.pdf",bbox_inches="tight",metadata={"Title":"Delayed-feedback ACI continuous versus reset diagnostic","Creator":"TP-Cause Rev4 deterministic figure generator","CreationDate":FIXED_DATE,"ModDate":FIXED_DATE}); plt.close(fig)
 def fig5(c2,out):
  predictors=[r["predictor"] for r in c2["train_oof_513"]["catboost"]["predictor_global_ranking"]]; ranks={}
  for m in MODELS:
@@ -88,7 +90,7 @@ def fig5(c2,out):
  for i in range(12):
   for j in range(6): ax.text(j,i,f"{mat[i,j]:.2f}" if j>=4 else f"{int(mat[i,j])}",ha="center",va="center",fontsize=7.2,color="black")
  cb=fig.colorbar(im,ax=ax,pad=.02); cb.set_label("Rank (lower is higher importance)"); fig.text(.5,.012,"Train OOF n=513; Validation probability evaluation n=196; fold means summarize temporal Train folds. Rank comparison only; SHAP magnitudes are not compared across output spaces.",ha="center",fontsize=7.4); fig.subplots_adjust(left=.22,right=.94,top=.91,bottom=.22)
- fig.savefig(out/"fig5_shap_rank_stability.pdf",bbox_inches="tight",metadata={"Title":"Grouped TreeSHAP predictor-rank stability"}); plt.close(fig)
+ fig.savefig(out/"fig5_shap_rank_stability.pdf",bbox_inches="tight",metadata={"Title":"Grouped TreeSHAP predictor-rank stability","Creator":"TP-Cause Rev4 deterministic figure generator","CreationDate":FIXED_DATE,"ModDate":FIXED_DATE}); plt.close(fig)
 def main():
  p=argparse.ArgumentParser(); p.add_argument("--c1-zip",required=True); p.add_argument("--c2-zip",required=True); p.add_argument("--c3-zip",required=True); p.add_argument("--output-dir",required=True); p.add_argument("--manifest"); a=p.parse_args()
  out=Path(a.output_dir); out.mkdir(parents=True,exist_ok=True); c1,m12,c2,c3,mdm,rows=inputs(a); fig1(mdm,rows,out); fig2(c1,m12,out); fig3(c1,out); fig4(c3,out); fig5(c2,out)
