@@ -54,32 +54,30 @@
 \ead{storfi@gmail.com}
 \cortext[cor1]{Corresponding author}
 \affiliation[1]{organization={National Iranian Gas Company},addressline={South Aban Street, Karimkhan Zand Avenue},city={Tehran},postcode={1598753113},country={Iran}}
-\begin{abstract}
-We audit temporal distribution monitoring, nested probabilistic model
+\begin{abstract}We examine temporal distribution monitoring, nested probabilistic model
 selection, delayed-feedback conformal inference, and TreeSHAP rank
-stability in eight-category PHMSA Gas Transmission and Gathering (GTGG)
-incident-cause classification. We evaluate 2,071 reports across
-chronological partitions. Relative to Train, prevalence total-variation
-distance is 0.1679 in Test\_1, 0.0794 in Test\_2, and 0.1767 in the
-incomplete Partial\_2026 slice. Across 13 raw READY fields, 8,885 blank
-cells comprise 8,820 structural-not-applicable cells, six
-eligible-but-blank cells, and 59 gate-unknown-parent cells. Nested
-Train-only selection over 371 outer out-of-fold predictions ranks
-CatBoost and Random Forest first and second by log-loss (1.4243 and
-1.4374); XGBoost leads Macro-F1 and balanced accuracy. Top-label
-expected calibration error is a point estimate from nested outer
-predictions. Delayed-feedback adaptive conformal evaluation covers 320
+stability for eight-category incident-cause classification using U.S.
+Pipeline and Hazardous Materials Safety Administration (PHMSA) Gas
+Transmission and Gathering (GTGG) records. We evaluate 2,071 reports
+chronologically. Relative to Train, prevalence total-variation
+distance is 0.1679 in Test\_1, 0.0794 in Test\_2, and 0.1767 in
+incomplete Partial\_2026. Across 13 project-defined READY fields,
+8,885 blank cells comprise 8,820 structural-not-applicable, six
+eligible-but-blank, and 59 gate-unknown-parent cells. Nested Train-only
+selection over 371 outer out-of-fold predictions ranks CatBoost and
+Random Forest first and second by log-loss (1.4243, 1.4374); XGBoost
+leads Macro-F1 and balanced accuracy. Top-label expected calibration
+error is a point estimate from nested outer predictions.
+Delayed-feedback adaptive conformal evaluation covers 320
 configurations using least-ambiguous-class and regularized adaptive
-prediction sets. In a 180-day, $\gamma=0.05$ diagnostic slice, three of
-eight continuous Partial\_2026 configurations saturate at full
-eight-class sets, consistent with a state-carryover warning rather than
-a general coverage guarantee. TreeSHAP rank comparisons show
-cross-model association (Spearman $\rho=0.9580$ on Train OOF and
-$0.9510$ on Validation), while model output spaces differ. No READY
-field is certified as available at initial notification; failure
-probability prediction and causal or physical-mechanism inference are
-not claimed.
-\end{abstract}
+prediction sets. In the 180-day, $\gamma=0.05$ diagnostic slice, three
+of eight continuous Partial\_2026 configurations saturate at full
+eight-class sets, consistent with a state-carryover warning, not a
+general coverage guarantee. TreeSHAP rank comparisons show cross-model
+association (Spearman $\rho=0.9580$ on Train OOF; $0.9510$ on
+Validation), although model output spaces differ. No READY field is
+certified as available at initial notification; failure-probability
+prediction and causal or physical-mechanism inference are not claimed.\end{abstract}
 \begin{keyword}
 gas transmission pipelines \sep incident-cause classification \sep temporal distribution monitoring \sep probabilistic model selection \sep delayed-feedback conformal prediction \sep adaptive conformal inference \sep TreeSHAP rank stability
 \end{keyword}
@@ -687,6 +685,13 @@ the direction of real-world risk.
 The SHAP protocol, result-file identity, and integrity digest are
 documented in the supplementary provenance manifest.
 
+\noindent\textbf{AI-assisted software-development support.} ChatGPT and
+Gemini were used to support software code review and workflow scripting.
+The author reviewed and verified suggested code and workflow changes.
+All reported data processing, model fitting, diagnostic calculations,
+and publication-figure generation were executed by version-controlled
+Python scripts; the resulting outputs were checked using automated
+tests and cryptographic hashes.
 
 \section*{4. Empirical Results}\label{empirical-results}
 
@@ -1447,33 +1452,33 @@ enforcement, or another safety-critical action.
 
 \section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}\label{declaration-of-generative-ai-and-ai-assisted-technologies-in-the-manuscript-preparation-process}
 
-During the preparation of this work, the author used generative AI tools
-(ChatGPT and Gemini) in order to improve readability and language,
-assist with manuscript structuring, and support software code review and
-workflow scripting. All data processing, statistical modeling,
-diagnostic computations, and publication figures were executed
-deterministically via version-controlled Python scripts and verified
-through automated tests and cryptographic hash checks. After using these
-tools, the author reviewed, verified, and edited the content as needed
-and takes full responsibility for the content of the published article.
+During the preparation of this work, the author used generative AI
+tools (ChatGPT and Gemini) to improve language and readability and to
+assist with manuscript organization. The tools were also used to support
+software code review and workflow scripting; the scope and human
+verification of those activities are described in Section~3. After using
+these tools, the author reviewed and edited the content as needed and
+takes full responsibility for the content of the published article.
 
 \clearpage
 \section*{Data and Code
 Availability}\label{data-and-code-availability}
 
 The underlying PHMSA Gas Transmission \& Gathering (GTGG) incident
-data are publicly accessible from the
+records are publicly accessible from the
 \href{https://www.phmsa.dot.gov/data-and-statistics/pipeline/distribution-transmission-gathering-lng-and-liquid-accident-and-incident-data}{PHMSA
-Pipeline Incident Data portal}; raw PHMSA data are not redistributed.
-The exact source snapshot and its integrity digest are documented in
-the supplementary provenance manifest.
+Pipeline Incident Data portal}. The manuscript and repository do not
+redistribute the raw source archive; readers can obtain the source data
+from PHMSA. The exact archived input snapshot is identified by its
+SHA-256 digest and source-member details in the supplementary provenance
+manifest. No separate downloadable copy of the complete row-level
+analysis dataset is currently deposited.
 
 The code, feature specifications, governance records, and reproducibility
 workflows are available in the
 \href{https://github.com/sadtor/TP-Cause}{TP-Cause GitHub repository}.
-The historical Zenodo v1.0.0 archival release is available at
-\href{https://doi.org/10.5281/zenodo.24693160}{Zenodo}
-\citep{tp_cause_zenodo_2026}; it is distinct from the current Phase C
+The historical Zenodo v1.0.0 record is an archived software release,
+not a deposit of the current analysis dataset or the current Phase C
 computational baseline. The provenance manifest records the current
 baseline and historical release separately, together with the Phase C
 workflow artifacts and their separate ZIP and primary-JSON digests.
@@ -1495,7 +1500,6 @@ initial-notification inputs. The 13 rows below are the raw MDM READY
 fields; \texttt{CROSSING} is metadata-only and non-predictive, while the
 other 12 fields form the C1 model-predictor set.
 
-{\def\LTcaptype{none} % do not increment counter
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
@@ -1547,7 +1551,6 @@ reassessment/current value. \\
 semantics/timing unverified & Obtain source-field definition and
 effective interval; may be assigned post-event. \\
 \end{longtable}
-}
 
 Leakage exclusion summary from the audit: 16 candidate-only fields, 4
 blocked fields and 10 conditional fields remain excluded from the
