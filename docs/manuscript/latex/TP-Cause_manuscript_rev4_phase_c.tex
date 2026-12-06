@@ -1489,6 +1489,7 @@ workflow artifacts and their separate ZIP and primary-JSON digests.
 \section{Operational Availability and Leakage Audit}\label{appendix-a-operational-availability-and-leakage-audit}
 
 \renewcommand{\thetable}{A.\arabic{table}}
+\renewcommand{\theHtable}{A.\arabic{table}}
 \setcounter{table}{0}
 
 Prediction time is defined as initial incident notification, before
@@ -1502,11 +1503,13 @@ other 12 fields form the C1 model-predictor set. The field-by-field
 classifications and evidence requirements are summarized in
 Table~\ref{table-a-1-operational-feature-availability-and-leakage-boundary}.
 
+\refstepcounter{table}\label{table-a-1-operational-feature-availability-and-leakage-boundary}
+\noindent\textbf{Table~\thetable. Operational feature availability and leakage boundary}\par
+\medskip
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
-\caption{Operational feature availability and leakage boundary}\label{table-a-1-operational-feature-availability-and-leakage-boundary}\\
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 READY field
