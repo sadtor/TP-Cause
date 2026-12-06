@@ -37,7 +37,7 @@
 \renewcommand{\arraystretch}{1.08}
 \providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 \providecommand{\pandocbounded}[1]{#1}
-\graphicspath{{../figures/}}
+\graphicspath{{../figures/}{./}}
 
 \usepackage{calc}
 % Compatibility with Pandoc longtables without captions
@@ -53,33 +53,32 @@
 \author[1]{Sadegh Torfi\corref{cor1}}
 \ead{storfi@gmail.com}
 \cortext[cor1]{Corresponding author}
-\affiliation[1]{organization={National Iranian Gas Company},city={Isfahan},country={Iran}}
+\affiliation[1]{organization={National Iranian Gas Company},addressline={South Aban Street, Karimkhan Zand Avenue},city={Tehran},postcode={1598753113},country={Iran}}
 \begin{abstract}
-This retrospective audit examines temporal distribution monitoring,
-nested probabilistic model selection, delayed-feedback conformal
-inference, and TreeSHAP rank stability for eight-category PHMSA Gas
-Transmission and Gathering (GTGG) incident-cause classification. The
-2,071 report records are evaluated in five chronological partitions.
-Relative to Train, class-prevalence total-variation distance is 0.1679
-in Test\_1, 0.0794 in Test\_2, and 0.1767 in the incomplete
-Partial\_2026 slice. Across 13 raw READY fields, 8,885 blank cells
-comprise 8,820 structural-not-applicable cells, six eligible-but-blank
-cells, and 59 gate-unknown-parent cells. Nested Train-only selection
-over 371 outer out-of-fold predictions ranks CatBoost and Random Forest
-first and second by log-loss (1.4243 and 1.4374); XGBoost leads the
-secondary Macro-F1 and balanced-accuracy metrics. Top-label ECE is
-reported as a point estimate on the nested outer predictions. The
-delayed-feedback adaptive conformal evaluation covers 320
-configurations using LAC and RAPS. In the focused 180-day,
-$\gamma=0.05$ diagnostic slice, three of eight continuous
-Partial\_2026 configurations saturate at full eight-class sets,
-consistent with a state-carryover warning rather than a general
-coverage guarantee. TreeSHAP rank comparisons show high cross-model
-association (Spearman $\rho=0.9580$ on Train OOF and $0.9510$ on
-Validation), while model output spaces differ. The study is
-retrospective: no READY field is certified as available at initial
-notification, and neither failure probability prediction nor causal or
-physical-mechanism inference is claimed.
+We audit temporal distribution monitoring, nested probabilistic model
+selection, delayed-feedback conformal inference, and TreeSHAP rank
+stability in eight-category PHMSA Gas Transmission and Gathering (GTGG)
+incident-cause classification. We evaluate 2,071 reports across
+chronological partitions. Relative to Train, prevalence total-variation
+distance is 0.1679 in Test\_1, 0.0794 in Test\_2, and 0.1767 in the
+incomplete Partial\_2026 slice. Across 13 raw READY fields, 8,885 blank
+cells comprise 8,820 structural-not-applicable cells, six
+eligible-but-blank cells, and 59 gate-unknown-parent cells. Nested
+Train-only selection over 371 outer out-of-fold predictions ranks
+CatBoost and Random Forest first and second by log-loss (1.4243 and
+1.4374); XGBoost leads Macro-F1 and balanced accuracy. Top-label
+expected calibration error is a point estimate from nested outer
+predictions. Delayed-feedback adaptive conformal evaluation covers 320
+configurations using least-ambiguous-class and regularized adaptive
+prediction sets. In a 180-day, $\gamma=0.05$ diagnostic slice, three of
+eight continuous Partial\_2026 configurations saturate at full
+eight-class sets, consistent with a state-carryover warning rather than
+a general coverage guarantee. TreeSHAP rank comparisons show
+cross-model association (Spearman $\rho=0.9580$ on Train OOF and
+$0.9510$ on Validation), while model output spaces differ. No READY
+field is certified as available at initial notification; failure
+probability prediction and causal or physical-mechanism inference are
+not claimed.
 \end{abstract}
 \begin{keyword}
 gas transmission pipelines \sep incident-cause classification \sep temporal distribution monitoring \sep probabilistic model selection \sep delayed-feedback conformal prediction \sep adaptive conformal inference \sep TreeSHAP rank stability
@@ -1446,9 +1445,7 @@ not causal or physical explanations, and no model output or conformal
 set is independently sufficient to justify inspection, repair,
 enforcement, or another safety-critical action.
 
-\section*{Declaration of Generative AI and AI-Assisted Technologies in
-the Writing
-Process}\label{declaration-of-generative-ai-and-ai-assisted-technologies-in-the-writing-process}
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}\label{declaration-of-generative-ai-and-ai-assisted-technologies-in-the-manuscript-preparation-process}
 
 During the preparation of this work, the author used generative AI tools
 (ChatGPT and Gemini) in order to improve readability and language,
@@ -1484,12 +1481,10 @@ workflow artifacts and their separate ZIP and primary-JSON digests.
 \clearpage
 \appendix
 
-\section*{Supplementary Operational Availability and Leakage
-Audit}\label{supplementary-operational-availability-and-leakage-audit}
+\section{Operational Availability and Leakage Audit}\label{appendix-a-operational-availability-and-leakage-audit}
 
-\section*{Table S1. Operational feature availability
-and leakage
-boundary}\label{table-s1-operational-feature-availability-and-leakage-boundary}
+\renewcommand{\thetable}{A.\arabic{table}}
+\setcounter{table}{0}
 
 Prediction time is defined as initial incident notification, before
 investigation. The feature-availability audit states that no timestamped
@@ -1505,6 +1500,7 @@ other 12 fields form the C1 model-predictor set.
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{Operational feature availability and leakage boundary}\label{table-a-1-operational-feature-availability-and-leakage-boundary}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
 READY field
