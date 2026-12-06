@@ -1,7 +1,7 @@
 # Highlights
 
-- 2,071 PHMSA incidents were evaluated across five chronological partitions.
-- Nine READY fields had raw blanks: 8,885 cells in total.
-- Class balancing raised minority metrics but reduced Test_1 accuracy.
-- Prior reweighting restored accuracy, not minority-class discrimination.
-- Conformal sets were often broad; Partial_2026 showed under-coverage.
+- Cause prevalence and raw-field missingness varied across five periods.
+- Of 8,885 raw blanks, 8,820 were structurally not applicable.
+- CatBoost and Random Forest led log-loss; XGBoost led Macro-F1 and balanced accuracy.
+- Three diagnostic Partial_2026 configurations saturated at full eight-class sets.
+- TreeSHAP predictor rankings were strongly associated across models.
