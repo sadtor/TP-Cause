@@ -54,30 +54,30 @@
 \ead{storfi@gmail.com}
 \cortext[cor1]{Corresponding author}
 \affiliation[1]{organization={National Iranian Gas Company},addressline={South Aban Street, Karimkhan Zand Avenue},city={Tehran},postcode={1598753113},country={Iran}}
-\begin{abstract}We examine temporal distribution monitoring, nested probabilistic model
+\begin{abstract}We examine temporal monitoring, nested probabilistic model
 selection, delayed-feedback conformal inference, and TreeSHAP rank
 stability for eight-category incident-cause classification using U.S.
 Pipeline and Hazardous Materials Safety Administration (PHMSA) Gas
-Transmission and Gathering (GTGG) records. We evaluate 2,071 reports
-chronologically. Relative to Train, prevalence total-variation
-distance is 0.1679 in Test\_1, 0.0794 in Test\_2, and 0.1767 in
-incomplete Partial\_2026. Across 13 project-defined READY fields,
-8,885 blank cells comprise 8,820 structural-not-applicable, six
-eligible-but-blank, and 59 gate-unknown-parent cells. Nested Train-only
-selection over 371 outer out-of-fold predictions ranks CatBoost and
-Random Forest first and second by log-loss (1.4243, 1.4374); XGBoost
-leads Macro-F1 and balanced accuracy. Top-label expected calibration
-error is a point estimate from nested outer predictions.
-Delayed-feedback adaptive conformal evaluation covers 320
-configurations using least-ambiguous-class and regularized adaptive
-prediction sets. In the 180-day, $\gamma=0.05$ diagnostic slice, three
-of eight continuous Partial\_2026 configurations saturate at full
-eight-class sets, consistent with a state-carryover warning, not a
-general coverage guarantee. TreeSHAP rank comparisons show cross-model
-association (Spearman $\rho=0.9580$ on Train OOF; $0.9510$ on
-Validation), although model output spaces differ. No READY field is
-certified as available at initial notification; failure-probability
-prediction and causal or physical-mechanism inference are not claimed.\end{abstract}
+Transmission and Gathering (GTGG) records. We evaluate 2,071 reports.
+Relative to Train, prevalence total-variation distance is 0.1679 in
+Test\_1, 0.0794 in Test\_2, and 0.1767 in incomplete Partial\_2026.
+Across 13 READY fields, 8,885 blank cells comprise 8,820
+structural-not-applicable, six eligible-but-blank, and 59
+gate-unknown-parent cells. Nested Train-only selection over 371 outer
+out-of-fold predictions ranks CatBoost and Random Forest first and
+second by log-loss (1.4243, 1.4374); XGBoost leads Macro-F1 and balanced
+accuracy. Top-label expected calibration error is a point estimate
+from nested outer predictions. Delayed-feedback adaptive conformal
+evaluation covers 320 configurations using least-ambiguous-class and
+regularized adaptive prediction sets. In the 180-day,
+$\gamma=0.05$ diagnostic slice, three of eight continuous
+Partial\_2026 configurations saturate at full eight-class sets, a
+state-carryover warning, not a coverage guarantee. TreeSHAP rank
+comparisons show cross-model association (Spearman $\rho=0.9580$ on
+Train OOF; $0.9510$ on Validation), despite different model output
+spaces. No READY field is certified as available at initial
+notification; failure-probability prediction and causal or
+physical-mechanism inference are not claimed.\end{abstract}
 \begin{keyword}
 gas transmission pipelines \sep incident-cause classification \sep temporal distribution monitoring \sep probabilistic model selection \sep delayed-feedback conformal prediction \sep adaptive conformal inference \sep TreeSHAP rank stability
 \end{keyword}
