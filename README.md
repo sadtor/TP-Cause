@@ -4,13 +4,19 @@ Research repository for the TP-Cause retrospective study of PHMSA Gas Transmissi
 
 ## Repository status
 
-**Project freeze: `v1.0-retrospective-audit`.**
+**Baseline freeze: `v1.0-retrospective-audit`.**
 
-This repository records a completed retrospective research and audit state. The frozen `main` baseline is commit `3f0ae550de04fb905252e8eaac692c8290d63edb`, as recorded in the project governance index (Section 67). The release tag `v1.0-retrospective-audit` identifies this retrospective-audit version.
+The v1.0 retrospective-audit baseline is identified by commit `3f0ae550de04fb905252e8eaac692c8290d63edb` and tag `v1.0-retrospective-audit`, as recorded in the project governance index (Section 67). Later Phase C packages are separately governed, with their own owner authorizations, execution records, independent audits, and closure records; they do not rewrite the v1.0 baseline.
 
-**Scope and interpretation boundary:** this is a retrospective research artifact, not a deployment-ready system and not authorized for operational use. The project does not establish prospective performance or certify that any of the 13 READY fields is available in the initial incident notification. The initial-notification feature-availability evidence gap remains open. MC7 / SHAP / explanation-stability work is deferred; no SHAP stability result is claimed by this freeze.
+**Current Phase C status: COMPLETE — C1, C2, AND C3 CLOSED.** C2 TreeSHAP feature-importance stability was explicitly owner-authorized, executed on real data, independently audited, accepted by Reviewer 2 and the Owner, and formally closed. C3 (ACI / delayed feedback) was separately authorized and subsequently closed. The C2 and C3 governance logs are the authoritative records of those later decisions:
+- [Phase C2 TreeSHAP closure log](docs/governance/phase_c_c2_shap_stability_log.md)
+- [Phase C3 / final Phase C completion log](docs/governance/phase_c_c3_aci_delayed_feedback_log.md)
 
-The project freeze does not imply independent scientific review, peer-review acceptance, or operational authorization. Journal-formatting and literature-reference work are separate manuscript activities and are not part of the frozen v1.0 repository baseline.
+**Authorization clarification:** C1's statement that C2 and C3 were not authorized, and C2's statement that C3 was not yet authorized, are historical snapshots made at those respective closure points. They were superseded by later, separate owner authorizations and closure records. C2 is already CLOSED; do not ask the Owner to re-authorize C2 or treat the historical C1 hold as current. This does not authorize any new work beyond the recorded closed packages.
+
+**Scope and interpretation boundary:** this remains a retrospective research artifact, not a deployment-ready system and not authorized for operational use. The project does not establish prospective performance or certify that any READY field was available in the initial incident notification. The initial-notification feature-availability evidence gap remains open. The v1.0 freeze itself contains no SHAP result; the later C2 TreeSHAP result is reported only in its separately governed Phase C2 record.
+
+The v1.0 freeze does not imply independent scientific review, peer-review acceptance, or operational authorization. Journal-formatting and literature-reference work remain separate manuscript activities.
 
 ## Repository structure
 

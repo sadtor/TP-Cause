@@ -1,7 +1,7 @@
 # Phase C — Package C2 TreeSHAP feature-importance stability log
 
 **Status: PHASE C2 CLOSED — DOCS-ONLY CLOSURE RECORDED**  
-**Owner authorization:** Package C2 and the C1 temperature-count erratum only. Package C3 (ACI / delayed feedback) remains NOT AUTHORIZED.  
+**C2-time owner authorization snapshot:** Package C2 and the C1 temperature-count erratum only. At the time this C2 record was closed, Package C3 (ACI / delayed feedback) had not yet been authorized. C3 was later separately authorized, executed, audited, Owner-accepted, and CLOSED; see `phase_c_c3_aci_delayed_feedback_log.md`. This historical C2 statement is not the current Phase C status.  
 **Authorized branch:** `feat/mdm-v1.1-gate-aware-primary-set-a`  
 **Required base before C2 implementation:** `301bd86f14d38f2eb0bf2b844eb2047842b065ad`  
 **C1 erratum commit:** `850303c8eb88b161b07d9941d2852cfb83cc16b1`  
