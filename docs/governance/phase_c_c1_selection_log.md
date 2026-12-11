@@ -1,7 +1,8 @@
 # Phase C — Package C1 execution and closure log
 
 **Status: PHASE C1 CLOSED**  
-**Owner authorization:** Phase C Package C1 docs-only closure accepted; C2 (SHAP) and C3 (ACI / delayed feedback) remain NOT AUTHORIZED.  
+**Historical authorization snapshot:** At the time C1 closed, C2 (SHAP) and C3 (ACI / delayed feedback) had not yet been authorized. This line records the C1-time state only; it is not the current Phase C status. C2 was later separately authorized, executed, audited, Owner-accepted, and CLOSED (see `phase_c_c2_shap_stability_log.md`). C3 was also separately authorized and CLOSED; the final record states `PHASE C COMPLETE (C1, C2, C3 ALL CLOSED)` (see `phase_c_c3_aci_delayed_feedback_log.md`). Do not use this historical C1 snapshot to request renewed C2 authorization.  
+**C1 owner authorization:** Phase C Package C1 docs-only closure accepted.  
 **Authorized branch:** `feat/mdm-v1.1-gate-aware-primary-set-a`  
 **Implementation HEAD audited:** `76e38bb65620115efeb1966f1a13e528cdfbb70e`  
 **Frozen main:** `34b8f5646404aa64e5d97269b6447affdd872292`  
@@ -133,9 +134,11 @@ The two audit qualifications are resolved by the Owner's explicit dispositions i
 **Formal status: PHASE C1 CLOSED.**  
 **Locked Top-2:** `selected_top2_models = ["catboost", "random_forest"]`.
 
-## 8. Authorization boundary and stop rules
+## 8. C1-time authorization boundary and stop rules (historical snapshot)
 
-This closure authorizes no implementation beyond the single documentation-only update to this file. The following remain deferred and **NOT AUTHORIZED**:
+The following statements record the authorization boundary at the time C1 was closed. They were subsequently superseded for C2 and C3 by separate owner authorizations and final closure records. They remain valid as historical evidence of what C1 itself authorized, but they must not be interpreted as the current Phase C status.
+
+At C1 closure, this closure authorized no implementation beyond the single documentation-only update to this file. The following packages were then deferred and **NOT YET AUTHORIZED**:
 
 - **Package C2:** SHAP feature-importance stability.
 - **Package C3:** ACI and delayed-feedback evaluation.
