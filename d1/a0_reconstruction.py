@@ -231,10 +231,19 @@ def run_d1(mdm_dir: Path, c3_reference_path: Path, output_path: Path) -> dict[st
         conf_raw = predictions["Validation_conformal_181"]["raw"]
         conf_scaled = predictions["Validation_conformal_181"]["temperature_scaled"]
         conf_fp = refit["probability_fingerprints"][model_name]["Validation_conformal_181"]
-        if canonical_probability_sha256(conf_raw) != conf_fp["raw"]:
+        conf_raw_sha = canonical_probability_sha256(conf_raw)
+        conf_scaled_sha = canonical_probability_sha256(conf_scaled)
+        if conf_raw_sha != conf_fp["raw"]:
             raise ValueError(f"{model_name}: Validation-Conformal raw fingerprint mismatch")
-        if canonical_probability_sha256(conf_scaled) != conf_fp["temperature_scaled"]:
+        if conf_scaled_sha != conf_fp["temperature_scaled"]:
             raise ValueError(f"{model_name}: Validation-Conformal scaled fingerprint mismatch")
+        fingerprints["Validation_conformal_181"] = {
+            "raw": conf_raw_sha,
+            "temperature_scaled": conf_scaled_sha,
+            "rows": len(conf_raw), "shape": [len(conf_raw), 8],
+            "canonical_dtype": "float64 little-endian C-contiguous",
+            "class_order": list(CLASS_IDS),
+        }
 
         conf_y = [int(r["y"]) for r in validation_conformal]
         thresholds: dict[str, dict[str, float]] = {}
@@ -347,6 +356,7 @@ def run_d1(mdm_dir: Path, c3_reference_path: Path, output_path: Path) -> dict[st
             "row_output_count": len(row_outputs),
             "row_key_policy": "SHA-256 of fixed project namespace plus REPORT_NUMBER; raw REPORT_NUMBER omitted",
         },
+        "feature_names": feature_names,
         "feature_names_sha256": sha256_bytes(
             json.dumps(feature_names, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         ),
