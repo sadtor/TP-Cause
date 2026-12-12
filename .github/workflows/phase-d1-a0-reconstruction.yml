@@ -20,7 +20,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: tp-cause-phase-d1-a0-\${{ github.ref }}
+  group: tp-cause-phase-d1-a0-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
       - name: Checkout exact triggering commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
 
       - name: Verify checkout identity
         shell: bash
@@ -67,7 +67,7 @@ jobs:
 
       - name: Download and verify immutable C2 and C3 reference artifacts
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -212,9 +212,9 @@ jobs:
         if: success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tp-cause-phase-d1-a0-\${{ github.run_id }}
+          name: tp-cause-phase-d1-a0-${{ github.run_id }}
           path: |
-            \${{ runner.temp }}/tp-cause-d1-output/layer3_d1_a0_reconstruction.json
-            \${{ runner.temp }}/tp-cause-d1-output/run_manifest.json
+            ${{ runner.temp }}/tp-cause-d1-output/layer3_d1_a0_reconstruction.json
+            ${{ runner.temp }}/tp-cause-d1-output/run_manifest.json
           if-no-files-found: error
           retention-days: 90
