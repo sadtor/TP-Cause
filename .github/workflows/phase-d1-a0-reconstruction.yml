@@ -1,4 +1,5 @@
 name: TP-Cause Phase D1 A0 Reconstruction
+# D1 row-level conformal audit metadata contract; A0-only workflow remains fail-closed.
 
 on:
   push:
