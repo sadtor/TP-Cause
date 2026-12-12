@@ -104,17 +104,18 @@ def _set_summary(targets, sets) -> dict[str, float]:
 
 def _compare_set_metrics(observed: dict[str, Any], expected: dict[str, Any],
                          *, label: str, rel_tol: float, abs_tol: float) -> dict[str, float]:
-    mapping = {
-        "coverage": "coverage",
-        "mean_set_size": "mean_set_size",
-        "singleton_rate": "singleton_rate",
-        "empty_rate": "empty_rate",
-        "full_rate": "full_rate",
-    }
+    # Validation-Conformal records store direct refit values, while Test/Partial
+    # records store per-metric {v1_2, refit, absolute_delta} objects. Test
+    # reference blocks do not contain full_rate or n, so do not invent parity.
+    nested = isinstance(expected.get("coverage"), dict)
+    keys = ("coverage", "mean_set_size", "singleton_rate", "empty_rate")
+    if not nested:
+        keys = keys + ("full_rate",)
     deltas = {}
-    for actual_key, expected_key in mapping.items():
+    for actual_key in keys:
         actual = float(observed[actual_key])
-        reference = float(expected[expected_key])
+        reference_value = expected[actual_key]
+        reference = float(reference_value["refit"] if nested else reference_value)
         delta = abs(actual - reference)
         if not math.isclose(actual, reference, rel_tol=rel_tol, abs_tol=abs_tol):
             raise ValueError(
@@ -122,7 +123,7 @@ def _compare_set_metrics(observed: dict[str, Any], expected: dict[str, Any],
                 f"reference={reference:.17g}, abs_delta={delta:.17g}"
             )
         deltas[actual_key] = delta
-    if int(observed["n"]) != int(expected["n"]):
+    if "n" in expected and int(observed["n"]) != int(expected["n"]):
         raise ValueError(f"{label}: set-metric sample count mismatch")
     return deltas
 
