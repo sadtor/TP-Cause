@@ -215,8 +215,12 @@ def run_d1(mdm_dir: Path, c3_reference_path: Path, output_path: Path) -> dict[st
             ]
             if reference_block.get("passed") is not True:
                 raise ValueError(f"C3 reference metric parity gate failed: {model_name}/{dataset_name}")
+            reference_metrics = {
+                metric: reference_block["metrics"][metric]["refit"]
+                for metric in METRIC_KEYS
+            }
             metric_checks[dataset_name] = assert_metric_parity(
-                observed_metrics, reference_block["metrics"]["refit"],
+                observed_metrics, reference_metrics,
                 label=f"{model_name}/{dataset_name}", rel_tol=rel_tol, abs_tol=abs_tol,
             )
 
