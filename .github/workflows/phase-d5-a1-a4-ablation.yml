@@ -1,0 +1,201 @@
+name: TP-Cause Phase D5 A1-A4 Feature Ablation
+
+on:
+  push:
+    branches:
+      - feat/phase-d5-a1-a4-ablation
+    paths:
+      - "d5/**"
+      - "d5_tests/**"
+      - ".github/workflows/phase-d5-a1-a4-ablation.yml"
+      - "src/tp_cause/layer3_baseline.py"
+      - "src/tp_cause/layer3_model_upgrade_v1_2.py"
+      - "src/tp_cause/layer3_calibration.py"
+      - "config/class_index_map.json"
+      - "requirements-layer3-models.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: tp-cause-phase-d5-a1-a4-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  d5-feature-ablation:
+    name: D5 A0-A4 — locked paired feature-ablation execution
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout exact triggering commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Verify checkout identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          echo "EXPECTED_GITHUB_SHA=$GITHUB_SHA"
+          echo "ACTUAL_CHECKOUT_SHA=$actual"
+          test "$actual" = "$GITHUB_SHA"
+          echo "CHECKOUT_SHA_MATCH=PASS"
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install locked model dependencies
+        run: |
+          python -m pip install --only-binary=:all: -r requirements-layer3-models.txt
+          python -m pip check
+
+      - name: Run D5 synthetic contract tests
+        env:
+          PYTHONPATH: src:.
+          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONHASHSEED: "0"
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          NUMEXPR_NUM_THREADS: "1"
+        run: python -B -m unittest discover -s d5_tests -p "test_*.py" -v
+
+      - name: Download immutable C2, C3 and accepted D1/A0 artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/tp-cause-d5-input"
+          mkdir -p "$root/mdm"
+          c2_zip="$root/c2-reference.zip"
+          c3_zip="$root/c3-reference.zip"
+          a0_zip="$root/d1-a0-reference.zip"
+
+          curl --fail --location --retry 2 --retry-delay 2 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15827310449/zip" \
+            --output "$c2_zip"
+          echo "C2_ARTIFACT_SHA256=$(sha256sum "$c2_zip" | awk '{print $1}')"
+
+          curl --fail --location --retry 2 --retry-delay 2 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15837551928/zip" \
+            --output "$c3_zip"
+          echo "C3_ARTIFACT_SHA256=$(sha256sum "$c3_zip" | awk '{print $1}')"
+
+          curl --fail --location --retry 2 --retry-delay 2 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/16620798472/zip" \
+            --output "$a0_zip"
+          echo "D1_A0_ARTIFACT_SHA256=$(sha256sum "$a0_zip" | awk '{print $1}')"
+
+          mkdir -p "$root"
+          echo "INPUT_ARTIFACT_DOWNLOAD=PASS"
+
+      - name: Run A0-A4 OOF-calibrated ablation and verify paired reference
+        env:
+          PYTHONPATH: src:.
+          PYTHONDONTWRITEBYTECODE: "1"
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          NUMEXPR_NUM_THREADS: "1"
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/tp-cause-d5-input"
+          output="$RUNNER_TEMP/tp-cause-d5-output/layer3_d5_a0_a4_feature_ablation.json"
+          python -B d5/feature_ablation.py \
+            --c2-zip "$root/c2-reference.zip" \
+            --c3-zip "$root/c3-reference.zip" \
+            --a0-zip "$root/d1-a0-reference.zip" \
+            --mdm-dir "$root/mdm" \
+            --c3-json "$root/c3_reference.json" \
+            --a0-json "$root/a0_reference.json" \
+            --output "$output"
+
+          test -s "$output"
+          output_sha="$(sha256sum "$output" | awk '{print $1}')"
+          echo "D5_OUTPUT_SHA256=$output_sha"
+
+          python - "$output" <<'PY'
+          import json, pathlib, sys
+          path = pathlib.Path(sys.argv[1])
+          data = json.loads(path.read_text(encoding="utf-8"))
+          assert data["status"] == "D5 A0-A4 EXECUTION PASS"
+          assert list(data["arms"]) == ["A0", "A1", "A2", "A3", "A4"]
+          assert data["scope"]["models"] == ["catboost", "random_forest"]
+          assert data["scope"]["test_partitions_used_for_fit_or_calibration"] == []
+          assert data["scope"]["partial_2026_pooled"] is False
+          assert data["data"]["row_output_count"] == 1086
+          assert len(data["row_predictions"]) == 1086
+          keys = [row["record_key_sha256"] for row in data["row_predictions"]]
+          assert len(keys) == len(set(keys)) == 1086
+          for arm in data["arms"].values():
+              assert set(arm["models"]) == {"catboost", "random_forest"}
+              for model in arm["models"].values():
+                  assert model["oof"]["oof_n"] == 513
+                  assert model["temperature"] > 0
+                  assert "Test_1" in model["metrics"] and "Test_2" in model["metrics"]
+                  assert "Partial_2026" in model["metrics"]
+          for model in data["arms"]["A0"]["models"].values():
+              assert model["a0_reference_probability_max_abs_delta"] <= 1e-12
+          def no_raw_identifier(obj):
+              if isinstance(obj, dict):
+                  assert "REPORT_NUMBER" not in obj
+                  for value in obj.values():
+                      no_raw_identifier(value)
+              elif isinstance(obj, list):
+                  for value in obj:
+                      no_raw_identifier(value)
+          no_raw_identifier(data)
+          print("D5_OUTPUT_CONTRACT=PASS")
+          print("A0_ACCEPTED_REFERENCE_PARITY=PASS")
+          print("A1_A4_EXECUTED=TRUE")
+          print("TEST_PARTITIONS_FIT_OR_CALIBRATION=0")
+          print("RAW_REPORT_NUMBER_PERSISTED=FALSE")
+          PY
+
+          cat > "$RUNNER_TEMP/tp-cause-d5-output/run_manifest.json" <<EOF
+          {
+            "workflow_run_id": "$GITHUB_RUN_ID",
+            "workflow_attempt": "$GITHUB_RUN_ATTEMPT",
+            "commit_sha": "$GITHUB_SHA",
+            "ref": "$GITHUB_REF",
+            "phase": "D5",
+            "arms": ["A0", "A1", "A2", "A3", "A4"],
+            "models": ["catboost", "random_forest"],
+            "d5_output_sha256": "$output_sha",
+            "c2_artifact_id": 15827310449,
+            "c3_artifact_id": 15837551928,
+            "a0_artifact_id": 16620798472,
+            "a0_run_id": 48984824181,
+            "a1_a4": "EXECUTED",
+            "mc1_mc5": "NOT_RUN",
+            "aci": "NOT_RUN",
+            "tuning": "NOT_RUN",
+            "raw_phmsa_archive_downloaded": false,
+            "raw_report_number_persisted": false,
+            "test_partitions_used_for_fit_or_calibration": []
+          }
+          EOF
+
+      - name: Upload D5 result and run manifest
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tp-cause-phase-d5-a0-a4-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/tp-cause-d5-output/layer3_d5_a0_a4_feature_ablation.json
+            ${{ runner.temp }}/tp-cause-d5-output/run_manifest.json
+          if-no-files-found: error
+          retention-days: 90
