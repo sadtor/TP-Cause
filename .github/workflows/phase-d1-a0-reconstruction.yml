@@ -174,7 +174,8 @@ jobs:
             --c3-reference "$RUNNER_TEMP/tp-cause-d1-input/c3_reference.json" \
             --output "$output"
           test -s "$output"
-          sha256sum "$output"
+          d1_output_sha="$(sha256sum "$output" | awk '{print $1}')"
+          echo "D1_OUTPUT_SHA256=$d1_output_sha"
           python - "$output" <<'PY'
           import json, pathlib, sys
           d = json.loads(pathlib.Path(sys.argv[1]).read_text())
@@ -198,6 +199,7 @@ jobs:
             "phase": "D1",
             "arm": "A0",
             "models": ["catboost", "random_forest"],
+            "d1_output_sha256": "$d1_output_sha",
             "c2_artifact_id": 15827310449,
             "c3_artifact_id": 15837551928,
             "c3_workflow_run_id": 47327137360,
