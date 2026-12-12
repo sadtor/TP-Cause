@@ -9,7 +9,7 @@ from d1.a0_reconstruction import (
 
 class D1A0ContractTests(unittest.TestCase):
     def test_probability_fingerprint_is_stable_and_class_width_locked(self):
-        rows = [[0.125] * 8, [0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.3]]
+        rows = [[0.125] * 8, [0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.2]]
         first = canonical_probability_sha256(rows)
         second = canonical_probability_sha256(rows)
         self.assertEqual(first, second)
