@@ -1,0 +1,220 @@
+name: TP-Cause Phase D1 A0 Reconstruction
+
+on:
+  push:
+    branches:
+      - feat/phase-d1-a0-reconstruction
+    paths:
+      - "d1/**"
+      - "d1_tests/**"
+      - ".github/workflows/phase-d1-a0-reconstruction.yml"
+      - "src/tp_cause/layer3_baseline.py"
+      - "src/tp_cause/layer3_model_upgrade_v1_2.py"
+      - "src/tp_cause/layer3_calibration.py"
+      - "config/class_index_map.json"
+      - "requirements-layer3-models.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: tp-cause-phase-d1-a0-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  a0-reconstruction:
+    name: D1 A0 only — locked C3 parity reconstruction
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout exact triggering commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: \${{ github.sha }}
+
+      - name: Verify checkout identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          echo "EXPECTED_GITHUB_SHA=$GITHUB_SHA"
+          echo "ACTUAL_CHECKOUT_SHA=$actual"
+          test "$actual" = "$GITHUB_SHA"
+          echo "CHECKOUT_SHA_MATCH=PASS"
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install locked model dependencies
+        run: |
+          python -m pip install --only-binary=:all: -r requirements-layer3-models.txt
+          python -m pip check
+
+      - name: Run D1 synthetic contract tests
+        env:
+          PYTHONPATH: src:.
+          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONHASHSEED: "0"
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          NUMEXPR_NUM_THREADS: "1"
+        run: python -B -m unittest discover -s d1_tests -p "test_*.py" -v
+
+      - name: Download and verify immutable C2 and C3 reference artifacts
+        env:
+          GH_TOKEN: \${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/tp-cause-d1-input"
+          mkdir -p "$root/mdm"
+          c2_zip="$RUNNER_TEMP/tp-cause-c2-reference.zip"
+          c3_zip="$RUNNER_TEMP/tp-cause-c3-reference.zip"
+
+          curl --fail --location --retry 2 --retry-delay 2 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15827310449/zip" \
+            --output "$c2_zip"
+          c2_sha="$(sha256sum "$c2_zip" | awk '{print $1}')"
+          echo "C2_ARTIFACT_SHA256=$c2_sha"
+          test "$c2_sha" = "8fd3f41153049338ff40f57f7f355804bc7ebe85a1d8ff0d31bccdc9124b1442"
+
+          curl --fail --location --retry 2 --retry-delay 2 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/15837551928/zip" \
+            --output "$c3_zip"
+          c3_sha="$(sha256sum "$c3_zip" | awk '{print $1}')"
+          echo "C3_ARTIFACT_SHA256=$c3_sha"
+          test "$c3_sha" = "775ec20075b8ff79e27678ab70a3bd7b86409effc03ba18bcfd573b9c3e12976"
+
+          python - "$c2_zip" "$c3_zip" "$root" <<'PY'
+          import hashlib, pathlib, sys, zipfile
+          c2, c3, root = map(pathlib.Path, sys.argv[1:])
+          c2_required = {
+              "layer2_mdm_v1_1/mdm_primary_set_a.csv",
+              "layer2_mdm_v1_1/mdm_row_manifest.csv",
+              "layer2_mdm_v1_1/mdm_missingness.csv",
+              "layer2_mdm_v1_1/mdm_gate_parent_context.csv",
+          }
+          prior = {
+              "layer3_model_upgrade_v1_1.json": "4ac7b12f2903eeaa4d5b6b26f31637afe5bf7b9ef35457519e192f5d010a9668",
+              "layer3_model_upgrade_v1_2.json": "1dcefc1e897fb105bd9a095e1d2b953b2f91ea9efaa0b4697c6b7e1039f9c00c",
+              "layer3_c1_nested_selection_v1_3.json": "6b361c1cd7dc137c6b6e38001fe9306f5bf50ab087faf18cc3627f391ec6881a",
+              "layer3_c2_shap_stability_v1_4.json": "d21a66adf252a23e585595b0c8e73980524f7e38e56d51a17c7317008788ac72",
+          }
+          with zipfile.ZipFile(c2) as z:
+              if z.testzip():
+                  raise SystemExit("C2 ZIP integrity failure")
+              names = set(z.namelist())
+              if not c2_required.issubset(names):
+                  raise SystemExit(f"C2 artifact missing MDM members: {sorted(c2_required-names)}")
+              forbidden = [n for n in names if n.lower().endswith((".zip", ".txt"))]
+              if forbidden:
+                  raise SystemExit(f"raw ZIP/TXT member prohibited: {forbidden}")
+              for filename, expected in prior.items():
+                  member = "layer3_results/" + filename
+                  observed = hashlib.sha256(z.read(member)).hexdigest()
+                  if observed != expected:
+                      raise SystemExit(f"locked C2 JSON hash mismatch: {filename}")
+              for member in c2_required:
+                  target = root / "mdm" / pathlib.Path(member).name
+                  target.write_bytes(z.read(member))
+          with zipfile.ZipFile(c3) as z:
+              if z.testzip():
+                  raise SystemExit("C3 ZIP integrity failure")
+              expected_members = {
+                  "layer3_c3_aci_delayed_feedback_v1_5.json",
+                  "run_manifest.json",
+              }
+              if set(z.namelist()) != expected_members:
+                  raise SystemExit(f"C3 artifact member set changed: {z.namelist()}")
+              c3_json = z.read("layer3_c3_aci_delayed_feedback_v1_5.json")
+              if hashlib.sha256(c3_json).hexdigest() != "588beb3f83699dbbb07e5f7542168df5e5df8c67582fe9e95e4112116b914d93":
+                  raise SystemExit("C3 JSON SHA-256 mismatch")
+              manifest = z.read("run_manifest.json")
+              (root / "c3_reference.json").write_bytes(c3_json)
+              (root / "c3_run_manifest.json").write_bytes(manifest)
+          print("C2_ZIP_AND_PRIOR_JSON_HASHES=PASS")
+          print("C3_ZIP_AND_JSON_HASH=PASS")
+          print("C2_RAW_ZIP_OR_TXT_MEMBERS=0")
+          PY
+          rm -f "$c2_zip" "$c3_zip"
+
+      - name: Verify C3 provenance and run D1 A0 only
+        env:
+          PYTHONPATH: src:.
+          PYTHONDONTWRITEBYTECODE: "1"
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+          NUMEXPR_NUM_THREADS: "1"
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - "$RUNNER_TEMP/tp-cause-d1-input/c3_run_manifest.json" "$GITHUB_SHA" <<'PY'
+          import json, pathlib, sys
+          manifest = json.loads(pathlib.Path(sys.argv[1]).read_text())
+          assert manifest["workflow_run_id"] == "47327137360"
+          assert manifest["commit_sha"] == "337a9a1d3e348bed8ce16f075d4fcc38026f4912"
+          assert manifest["c2_artifact_id"] == 15827310449
+          assert manifest["mc1_mc5"] == "NOT_RUN"
+          print("C3_ACCEPTED_EXECUTION_PROVENANCE=PASS")
+          print("D1_TRIGGER_COMMIT=" + sys.argv[2])
+          PY
+          output="$RUNNER_TEMP/tp-cause-d1-output/layer3_d1_a0_reconstruction.json"
+          python -B d1/a0_reconstruction.py \
+            --mdm-dir "$RUNNER_TEMP/tp-cause-d1-input/mdm" \
+            --c3-reference "$RUNNER_TEMP/tp-cause-d1-input/c3_reference.json" \
+            --output "$output"
+          test -s "$output"
+          sha256sum "$output"
+          python - "$output" <<'PY'
+          import json, pathlib, sys
+          d = json.loads(pathlib.Path(sys.argv[1]).read_text())
+          assert d["status"] == "D1 A0 RECONSTRUCTION PASS"
+          assert d["scope"]["arms"] == ["A0"]
+          assert d["scope"]["models"] == ["catboost", "random_forest"]
+          assert d["scope"]["aci_mc1_mc5_tuning_or_ablation_arms_run"] is False
+          assert d["data"]["row_output_count"] == 1086
+          assert set(d["models"]) == {"catboost", "random_forest"}
+          print("D1_FAIL_CLOSED_FINAL_ASSERTIONS=PASS")
+          print("A1_A4=NOT_RUN")
+          print("MC1_MC5=NOT_RUN")
+          PY
+          mkdir -p "$RUNNER_TEMP/tp-cause-d1-output"
+          cat > "$RUNNER_TEMP/tp-cause-d1-output/run_manifest.json" <<EOF
+          {
+            "workflow_run_id": "$GITHUB_RUN_ID",
+            "workflow_attempt": "$GITHUB_RUN_ATTEMPT",
+            "commit_sha": "$GITHUB_SHA",
+            "ref": "$GITHUB_REF",
+            "phase": "D1",
+            "arm": "A0",
+            "models": ["catboost", "random_forest"],
+            "c2_artifact_id": 15827310449,
+            "c3_artifact_id": 15837551928,
+            "c3_workflow_run_id": 47327137360,
+            "a1_a4": "NOT_RUN",
+            "mc1_mc5": "NOT_RUN",
+            "raw_phmsa_archive_downloaded": false,
+            "raw_report_number_persisted": false
+          }
+          EOF
+
+      - name: Upload D1 A0 result only
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tp-cause-phase-d1-a0-\${{ github.run_id }}
+          path: |
+            \${{ runner.temp }}/tp-cause-d1-output/layer3_d1_a0_reconstruction.json
+            \${{ runner.temp }}/tp-cause-d1-output/run_manifest.json
+          if-no-files-found: error
+          retention-days: 90
