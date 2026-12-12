@@ -2,7 +2,9 @@
 
 This runner intentionally fits only the locked unweighted CatBoost and Random
 Forest models. It does not invoke run_upgrade(), C3 ACI, MC1-MC5, tuning, or
-any A1-A4 feature-ablation arm.
+any A1-A4 feature-ablation arm. D1 needs the locked C2 MDM tables and C3
+reference JSON; it does not download or parse the raw PHMSA archive because
+LOCAL_DATETIME is not part of this static A0 reconstruction.
 """
 from __future__ import annotations
 
