@@ -185,6 +185,26 @@ jobs:
           assert d["scope"]["aci_mc1_mc5_tuning_or_ablation_arms_run"] is False
           assert d["data"]["row_output_count"] == 1086
           assert set(d["models"]) == {"catboost", "random_forest"}
+          assert d["row_output_contract"]["thresholds_calibrated_only_on"] == "Validation_conformal_181"
+          assert d["row_output_contract"]["validation_probability_prediction_set_exclusion"]["expected_rows"] == 196
+          assert len(d["row_predictions"]) == 1086
+          for row in d["row_predictions"]:
+              assert set(row["models"]) == {"catboost", "random_forest"}
+              for model in row["models"].values():
+                  assert set(model["conformal"]) == {"RAPS", "LAC"}
+                  for score in ("RAPS", "LAC"):
+                      meta = model["conformal"][score]
+                      assert set(meta["thresholds"]) == {"alpha_0.05", "alpha_0.10"}
+                      assert meta["threshold_calibration_partition"] == "Validation_conformal_181"
+                      assert meta["score_role"] == "descriptive_true_label_diagnostic_only"
+                  if row["partition"] == "Validation_probability_eval_196":
+                      assert "prediction_sets" not in model
+                  else:
+                      assert set(model["prediction_sets"]) == {
+                          "RAPS_alpha_0.05", "RAPS_alpha_0.10",
+                          "LAC_alpha_0.05", "LAC_alpha_0.10"
+                      }
+          print("D1_ROW_LEVEL_CONFORMAL_CONTRACT=PASS")
           print("D1_FAIL_CLOSED_FINAL_ASSERTIONS=PASS")
           print("A1_A4=NOT_RUN")
           print("MC1_MC5=NOT_RUN")

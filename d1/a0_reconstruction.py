@@ -89,6 +89,39 @@ def _prediction_sets(probabilities, threshold: float, score: str) -> list[list[i
     raise ValueError(f"unsupported conformal score: {score}")
 
 
+def _row_conformal_metadata(probabilities, true_class: int,
+                            thresholds: dict[str, dict[str, float]]) -> dict[str, Any]:
+    """Return auditable true-label scores and locked q-hats for one row.
+
+    Scores are descriptive diagnostics only; they do not update a model,
+    calibrator, threshold, or prediction set. Every q-hat is calibrated solely
+    on the disjoint Validation-Conformal-181 subset.
+    """
+    if len(probabilities) != 8 or not 0 <= int(true_class) < 8:
+        raise ValueError("row conformal metadata requires an 8-class vector and valid class")
+    if set(thresholds) != set(SCORES):
+        raise ValueError("row conformal metadata requires exactly RAPS and LAC thresholds")
+    result = {}
+    for score in SCORES:
+        if set(thresholds[score]) != {str(alpha) for alpha in ALPHAS}:
+            raise ValueError(f"{score}: threshold alpha keys differ from locked alpha family")
+        nonconformity = (
+            1.0 - float(probabilities[int(true_class)])
+            if score == "LAC"
+            else float(_raps_score(probabilities, int(true_class)))
+        )
+        result[score] = {
+            "nonconformity_score": nonconformity,
+            "thresholds": {
+                f"alpha_{float(alpha):.2f}": float(thresholds[score][str(alpha)])
+                for alpha in ALPHAS
+            },
+            "threshold_calibration_partition": "Validation_conformal_181",
+            "score_role": "descriptive_true_label_diagnostic_only",
+        }
+    return result
+
+
 def _set_summary(targets, sets) -> dict[str, float]:
     if len(targets) != len(sets) or not targets:
         raise ValueError("set summary requires aligned non-empty arrays")
@@ -304,6 +337,10 @@ def run_d1(mdm_dir: Path, c3_reference_path: Path, output_path: Path) -> dict[st
                 model_item = {
                     "predicted_class": CLASS_IDS[max(range(8), key=lambda c: probs[c])],
                     "probabilities_C01_C08": [float(x) for x in probs],
+                    "conformal": _row_conformal_metadata(
+                        probs, int(row["y"]),
+                        model_summaries[model_name]["conformal_thresholds"],
+                    ),
                 }
                 if dataset_name != "Validation_probability_eval_196":
                     model_item["prediction_sets"] = {}
@@ -361,6 +398,22 @@ def run_d1(mdm_dir: Path, c3_reference_path: Path, output_path: Path) -> dict[st
             json.dumps(feature_names, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         ),
         "models": model_summaries,
+        "row_output_contract": {
+            "conformal_row_metadata": (
+                "Each row/model stores true-label RAPS and LAC nonconformity scores, "
+                "both alpha thresholds, and the Validation-Conformal-181 threshold provenance."
+            ),
+            "nonconformity_scores_are_descriptive_only": True,
+            "thresholds_calibrated_only_on": "Validation_conformal_181",
+            "validation_probability_prediction_set_exclusion": {
+                "partition": "Validation_probability_eval_196",
+                "expected_rows": 196,
+                "reason": "reserved for probability calibration/evaluation; no conformal prediction sets are emitted",
+            },
+            "prediction_sets_emitted_for": [
+                "Validation_conformal_181", "Test_1", "Test_2", "Partial_2026"
+            ],
+        },
         "row_predictions": row_outputs,
     }
     payload = (json.dumps(output, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n").encode("utf-8")

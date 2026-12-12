@@ -2,7 +2,7 @@
 import unittest
 
 from d1.a0_reconstruction import (
-    _compare_set_metrics, _prediction_sets, _set_summary,
+    _compare_set_metrics, _prediction_sets, _row_conformal_metadata, _set_summary,
     assert_metric_parity, canonical_probability_sha256, record_key_hash,
 )
 
@@ -49,6 +49,25 @@ class D1A0ContractTests(unittest.TestCase):
         probabilities = [[0.7, 0.2, 0.1, 0, 0, 0, 0, 0]]
         self.assertEqual(_prediction_sets(probabilities, 0.5, "LAC"), [[0]])
         self.assertEqual(_prediction_sets(probabilities, 0.8, "RAPS"), [[0, 1]])
+
+    def test_row_conformal_metadata_contains_scores_thresholds_and_provenance(self):
+        thresholds = {
+            "RAPS": {"0.05": 0.81, "0.1": 0.72},
+            "LAC": {"0.05": 0.91, "0.1": 0.82},
+        }
+        probabilities = [0.7, 0.2, 0.1, 0, 0, 0, 0, 0]
+        metadata = _row_conformal_metadata(probabilities, 0, thresholds)
+        self.assertAlmostEqual(metadata["LAC"]["nonconformity_score"], 0.3)
+        self.assertIn("alpha_0.05", metadata["RAPS"]["thresholds"])
+        self.assertEqual(metadata["RAPS"]["thresholds"]["alpha_0.10"], 0.72)
+        self.assertEqual(
+            metadata["RAPS"]["threshold_calibration_partition"],
+            "Validation_conformal_181",
+        )
+        self.assertTrue(all(v["score_role"] == "descriptive_true_label_diagnostic_only"
+                            for v in metadata.values()))
+        with self.assertRaises(ValueError):
+            _row_conformal_metadata(probabilities, 0, {"RAPS": {}, "LAC": {}})
 
     def test_set_summary_and_parity_include_full_set_rate(self):
         targets = [0, 1, 2, 3]
