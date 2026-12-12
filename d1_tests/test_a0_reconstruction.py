@@ -60,6 +60,17 @@ class D1A0ContractTests(unittest.TestCase):
             observed, observed, label="synthetic", rel_tol=1e-9, abs_tol=1e-10
         )
         self.assertTrue(all(value == 0 for value in deltas.values()))
+        nested_reference = {
+            key: {"refit": observed[key], "v1_2": observed[key], "absolute_delta": 0.0}
+            for key in ("coverage", "mean_set_size", "singleton_rate", "empty_rate")
+        }
+        nested_deltas = _compare_set_metrics(
+            observed, nested_reference, label="synthetic nested",
+            rel_tol=1e-9, abs_tol=1e-10
+        )
+        self.assertEqual(set(nested_deltas), {
+            "coverage", "mean_set_size", "singleton_rate", "empty_rate"
+        })
 
 
 if __name__ == "__main__":
