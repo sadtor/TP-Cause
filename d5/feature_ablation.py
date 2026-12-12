@@ -258,18 +258,22 @@ def paired_bootstrap_delta(reference: Sequence[float], candidate: Sequence[float
     }
 
 
-def load_verified_zip(path: Path, expected_sha: str, expected_members: set[str]):
+def load_verified_zip(path: Path, expected_sha: str, expected_members: set[str] | None):
     raw = path.read_bytes()
     observed = sha256_bytes(raw)
     if observed != expected_sha:
         raise ValueError(f"{path.name}: ZIP SHA-256 mismatch: {observed}")
-    with zipfile.ZipFile(path) as archive:
+    archive = zipfile.ZipFile(path)
+    try:
         if archive.testzip() is not None:
             raise ValueError(f"{path.name}: ZIP integrity check failed")
         names = set(archive.namelist())
-        if names != expected_members:
+        if expected_members is not None and names != expected_members:
             raise ValueError(f"{path.name}: member set mismatch: {sorted(names)}")
         return archive
+    except Exception:
+        archive.close()
+        raise
 
 
 def verify_inputs(c2_zip: Path, c3_zip: Path, a0_zip: Path,
@@ -282,7 +286,7 @@ def verify_inputs(c2_zip: Path, c3_zip: Path, a0_zip: Path,
     }
     c3_members = {"layer3_c3_aci_delayed_feedback_v1_5.json", "run_manifest.json"}
     a0_members = {"layer3_d1_a0_reconstruction.json", "run_manifest.json"}
-    with load_verified_zip(c2_zip, C2_ZIP_SHA256, set(zipfile.ZipFile(c2_zip).namelist())) as c2:
+    with load_verified_zip(c2_zip, C2_ZIP_SHA256, None) as c2:
         names = set(c2.namelist())
         if not c2_members.issubset(names):
             raise ValueError("C2 artifact is missing one or more required MDM inputs")
@@ -426,6 +430,7 @@ def run_ablation(mdm_dir: Path, a0_reference_path: Path, output_path: Path) -> d
                 ]
             arm_predictions[model_name] = predictions
 
+            a0_max_delta = None
             if arm == "A0":
                 if len(feature_names) != 75:
                     raise ValueError(f"A0 expected 75 encoded features; got {len(feature_names)}")
@@ -448,6 +453,7 @@ def run_ablation(mdm_dir: Path, a0_reference_path: Path, output_path: Path) -> d
                             )
                 if max_delta > 1e-12:
                     raise ValueError("A0 probability parity failed")
+                a0_max_delta = max_delta
             arm_summaries[arm]["models"][model_name] = {
                 "configuration": MODEL_CONFIGS[model_name],
                 "temperature": temperature,
@@ -457,7 +463,7 @@ def run_ablation(mdm_dir: Path, a0_reference_path: Path, output_path: Path) -> d
                 "feature_names": feature_names,
                 "feature_names_sha256": sha256_bytes(
                     json.dumps(feature_names, ensure_ascii=False, separators=(",", ":")).encode("utf-8")),
-                "a0_reference_probability_max_abs_delta": 0.0 if arm == "A0" else None,
+                "a0_reference_probability_max_abs_delta": a0_max_delta,
             }
         all_arm_predictions[arm] = arm_predictions
 
