@@ -8,7 +8,11 @@ Research repository for the TP-Cause retrospective study of PHMSA Gas Transmissi
 
 The v1.0 retrospective-audit baseline is identified by commit `3f0ae550de04fb905252e8eaac692c8290d63edb` and tag `v1.0-retrospective-audit`, as recorded in the project governance index (Section 67). Later Phase C packages are separately governed, with their own owner authorizations, execution records, independent audits, and closure records; they do not rewrite the v1.0 baseline.
 
-**Current Phase C status: COMPLETE — C1, C2, AND C3 CLOSED.** C2 TreeSHAP feature-importance stability was explicitly owner-authorized, executed on real data, independently audited, accepted by Reviewer 2 and the Owner, and formally closed. C3 (ACI / delayed feedback) was separately authorized and subsequently closed. The C2 and C3 governance logs are the authoritative records of those later decisions:
+### Phase C complete · Status reviewed 2026-12-13
+
+All three packages (C1–C3) are closed. Reviewer 2 approved C3 and the Owner accepted it. The [final closure record](docs/governance/phase_c_c3_aci_delayed_feedback_log.md) fixes the model pair at `catboost` and `random_forest` and limits the analysis to the 12 `READY` predictors. Model reselection, tuning, and expansion of the predictor set remain outside the approved scope.
+
+C2 TreeSHAP feature-importance stability was explicitly owner-authorized, executed on real data, independently audited, accepted by Reviewer 2 and the Owner, and formally closed. C3 (ACI / delayed feedback) was separately authorized and subsequently closed. The C2 and C3 governance logs are the authoritative records of those later decisions:
 - [Phase C2 TreeSHAP closure log](docs/governance/phase_c_c2_shap_stability_log.md)
 - [Phase C3 / final Phase C completion log](docs/governance/phase_c_c3_aci_delayed_feedback_log.md)
 
